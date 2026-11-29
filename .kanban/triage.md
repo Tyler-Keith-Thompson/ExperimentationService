@@ -1,0 +1,83 @@
+# ExperimentationService: triage charter
+
+## What it is
+A vendor-agnostic Swift library for feature flags, A/B tests and experiments, for apps and services
+on every platform Swift runs on (Apple platforms and Linux). App code asks one typed API for a value
+and listens to its changes through Afluent, whichever vendor answers behind it. It optimizes for a
+small, typed, testable core that no single vendor shapes.
+
+## In scope
+- The core: typed flag, A/B test and experiment definitions, evaluation context (user, attributes),
+  evaluation results and the reasons for them.
+- Reactive listening: every value and every change exposed as Afluent streams.
+- FeatureFlag lock-in: a flag that, once a feature starts, keeps returning the value it started with.
+- CircuitBreaker: a switch that exists only to shut off a misbehaving thing, and nothing else.
+- Overrides: local, layered values above vendor values (debug, tests, QA), with clear precedence.
+- Vendor adapters, each its own module, none required by the core; a local/static vendor and a
+  testing vendor ship with the package.
+- Composing vendors: priority order and fallbacks when one fails or has no answer.
+- The DebugDrawer plugin: view, override and reset flags, experiments and circuit breakers in the app.
+- Test support for adopters (a fake vendor, a way to pin values in tests), docs and examples.
+
+## Not in scope
+- N1. A hosted flag service, dashboard or backend. This is a client library; vendors own the backend.
+- N2. Anything one vendor's model dictates in the core (Split "treatments", LaunchDarkly "contexts"
+  as core types). The core stays vendor-neutral; vendor terms live in that vendor's module.
+- N3. Statistics: significance, experiment analysis, results reporting. Vendors and analytics tools do it.
+- N4. General analytics or event tracking. Analytics belongs to Traffluent; at most an exposure hook here.
+- N5. General remote configuration, app settings or "tweaks" unrelated to flags or experiments.
+  DebugDrawer's Tweaks covers tweaks.
+- N6. Code or names taken from the owner's former employer's ExperimentationService module. Concepts
+  only; nothing copied, no Zillow identifiers, endpoints or types.
+- N7. A CircuitBreaker that does anything besides shut a thing off (gradual rollout, percentage,
+  variants). Those are flags or experiments.
+- N8. Non-Swift clients (Kotlin, JavaScript, ...). Everything here is Swift.
+
+## Rules a request must fit
+- The core module depends on Afluent and the standard library/Foundation only; no vendor SDK and no UI.
+- Each vendor is its own module, depending on the core; the umbrella must not force any vendor on adopters.
+- Overrides always win over vendor values; a tripped circuit breaker always wins over both.
+- Every behaviour is testable without the network: vendors take injected transports and clocks.
+- Public API follows AGENTS.md (typed errors, value types, documented symbols, tests for each example).
+- The DebugDrawer plugin builds on the public API only; no hooks that exist just for it.
+
+## Belongs elsewhere
+- Async/stream primitives missing from Afluent → Afluent.
+- DebugDrawer host, plugin protocol or drawer UI bugs → DebugDrawer.
+- Analytics events, exposure delivery pipelines → Traffluent.
+- Build, CI, Bazel/SwiftPM generator, template machinery → ProjectTemplate.
+- Dependency injection container features → DependencyInjection.
+
+## Kinds, labels and Ready
+- feature: new behaviour or a new vendor adapter. bug: wrong value, wrong precedence, a crash, a
+  stream that misses a change. docs: README, DocC, examples. friction: an API or build step that cost
+  an agent time.
+- A vendor adapter request names the vendor and which of its APIs it uses.
+- Ready: the item says what to build, has acceptance criteria a test or command can show, and does
+  not depend on an open question below.
+
+## Decisions
+- D1. Vendor adapters talk to the vendor's public HTTP/streaming API through an injected transport
+  rather than wrapping the vendor's SDK, so they build on Linux and carry no binary dependencies.
+  An SDK-wrapping adapter waits on Q2.
+- D2. Precedence, highest first: circuit breaker, override, locked-in value, vendor value, default.
+- D3. A locked-in value is held until the feature that locked it ends it (or an override/breaker
+  supersedes it), stored through a pluggable store; in-memory by default.
+- D4. Split is one vendor among many, never the default or the shape of the core (owner: "shouldn't
+  be using Split alone").
+- D5. OpenFeature's Remote Evaluation Protocol (OFREP) is the first remote vendor, since one adapter
+  reaches several backends (flagd, GO Feature Flag, others).
+
+## Open questions
+- Q1. Which named vendors matter most, and in what order, beyond the first batch in the starter
+  backlog (Split, LaunchDarkly, Unleash, PostHog, ConfigCat, Statsig)? Firebase Remote Config,
+  Optimizely, Eppo, GrowthBook, Amplitude Experiment, Flagsmith, DevCycle?
+- Q2. Should any adapter wrap a vendor's own SDK (for vendors whose client-side evaluation is only
+  practical through it), as an Apple-only module?
+- Q3. Should locked-in values survive app relaunch (UserDefaults/file store), and scoped per user?
+- Q4. Who can trip a CircuitBreaker: only local code and overrides, or also a remote vendor flag?
+  And can a tripped breaker reset itself?
+- Q5. Exposure/impression reporting: a hook only, or a Traffluent integration module?
+- Q6. Platforms beyond Apple and Linux: WebAssembly, Android, Windows?
+- Q7. Should flags be declared with a macro (`@FeatureFlag`) or plain types only?
+- Q8. Server-side use (many users per process, per-request context) as a goal, or app-first only?

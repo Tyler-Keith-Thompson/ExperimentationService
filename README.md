@@ -1,0 +1,67 @@
+# ExperimentationService
+
+A vendor-agnostic experimentation service for Swift: feature flags, A/B tests and experiments behind one typed API, on Apple platforms and Linux. Values and their changes arrive through [Afluent](https://github.com/Tyler-Keith-Thompson/Afluent) streams; a feature flag can lock in its value so a feature that has started keeps it; circuit breakers shut off a misbehaving feature; overrides sit on top of whatever the vendor says; a [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugin shows and overrides all of it in the app; and adapters connect many vendors, so no app is tied to one.
+
+[Documentation](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/)
+
+## Installation
+
+ExperimentationService requires Swift 6.4 and supports macOS 15, iOS 18, tvOS 18, watchOS 11 and visionOS 2
+or later.
+
+```swift
+dependencies: [
+    .package(url: "https://github.com/Tyler-Keith-Thompson/ExperimentationService", from: "0.0.1"),
+],
+```
+
+Then add a product to your target, either the umbrella or individual modules:
+
+```swift
+.target(name: "MyApp", dependencies: [
+    .product(name: "ExperimentationService", package: "ExperimentationService"),
+    // or, for example:
+    // .product(name: "Greetings", package: "ExperimentationService"),
+]),
+```
+
+## Usage
+
+Every example here is a test in `Tests/ExperimentationServiceTests`, so it cannot drift from the code.
+
+```swift
+import ExperimentationService
+
+let greeting = try Greeting(name: "Ada").formal().punctuated(with: "!")
+print(greeting.text)  // Good day, Ada!
+```
+
+## Modules
+
+| Module | Holds |
+|---|---|
+| `Greetings` | `Greeting`: a greeting composed from a name and modifiers |
+| `GreetingsUI` | `GreetingCard`: a SwiftUI view of a greeting, on macOS and iOS |
+
+## Development
+
+Bazel is the development build; SwiftPM is the published package. Both are generated from
+`scripts/modules.py`.
+
+| Command | Does |
+|---|---|
+| `just test` | Build and run every test |
+| `just verify` | The tests under Bazel and under SwiftPM |
+| `just modules` | Regenerate `Package.swift` and every `BUILD.bazel` |
+| `just docs` | The DocC site into `.build/docs` |
+| `just bench` | The benchmarks (`Benchmarks/README.md`) |
+| `just lint` | SwiftLint and a11y-check over every first-party target |
+| `just record-snapshots` | Every snapshot reference, re-recorded into the workspace |
+| `just generate` | An Xcode project from the Bazel graph, in `xcode/` |
+
+`AGENTS.md` describes the layout, the workflow and the house rules; `docs/agents/` holds its
+step-by-step how-tos.
+
+## License
+
+Apache 2.0. See `LICENSE`.
