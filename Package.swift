@@ -9,8 +9,25 @@ import PackageDescription
 // Every target directory holds a BUILD.bazel, which SwiftPM must be told to ignore.
 let bazelFiles = ["BUILD.bazel"]
 
-// Where the Apple-only packages' products are linked (APPLE_ONLY_PACKAGES in scripts/modules.py).
+// Packages only Apple platforms build (APPLE_ONLY_PACKAGES in scripts/modules.py), declared on an
+// Apple host alone, since SwiftPM builds every package's plugins and theirs may not build
+// elsewhere. Their products link for Apple platforms only, even when a Mac cross-compiles.
 let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS]
+
+#if canImport(Darwin)
+let appleOnlyDependencies: [Package.Dependency] = [
+    .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
+    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
+    .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.5")),
+]
+
+func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
+#else
+let appleOnlyDependencies: [Package.Dependency] = []
+
+func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { [] }
+#endif
 
 // Typed arrays of their own: as one `Package(...)` expression, a large manifest is too big for
 // the type checker.
@@ -28,16 +45,12 @@ let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.55"),
     .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
-    .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
-    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
-    .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.5")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.37")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
     .package(url: "https://github.com/apple/swift-http-types", from: "1.8.0"),
     .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
     .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
-]
+] + appleOnlyDependencies
 
 let targets: [Target] = [
     // Core
@@ -48,7 +61,7 @@ let targets: [Target] = [
     // Testing
     .target(name: "FeatureFlagsTesting", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     // Debug tools
-    .target(name: "FeatureFlagsDebugDrawer", dependencies: ["FeatureFlags", .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms))], exclude: bazelFiles),
+    .target(name: "FeatureFlagsDebugDrawer", dependencies: ["FeatureFlags"] + appleOnly(.product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms))), exclude: bazelFiles),
 
     // Umbrella: `import ExperimentationService` imports every module.
     .target(name: "ExperimentationService", dependencies: ["FeatureFlags", "JSONVendorModule", "OFREPVendorModule"], exclude: bazelFiles),
@@ -60,7 +73,7 @@ let targets: [Target] = [
     .testTarget(name: "JSONVendorModuleTests", dependencies: ["JSONVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
     .testTarget(name: "OFREPVendorModuleTests", dependencies: ["OFREPVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "RESTService", package: "restservice"), .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable"), .product(name: "Clocks", package: "swift-clocks"), .product(name: "HTTPTypes", package: "swift-http-types"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
     .testTarget(name: "FeatureFlagsTestingTests", dependencies: ["FeatureFlagsTesting", "FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
-    .testTarget(name: "FeatureFlagsDebugDrawerTests", dependencies: ["FeatureFlagsDebugDrawer", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))], exclude: ["BUILD.bazel", "__Snapshots__"]),
+    .testTarget(name: "FeatureFlagsDebugDrawerTests", dependencies: ["FeatureFlagsDebugDrawer", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based")] + appleOnly(.product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))), exclude: ["BUILD.bazel", "__Snapshots__"]),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),
 ]
 

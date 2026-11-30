@@ -1,0 +1,126 @@
+{
+  "initignoresdocument": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorPropertyTests/roundTrip()",
+      "JSONVendorTests/fixtureThroughClient()",
+      "JSONVendorTests/fixtureValues()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/identicalReloadReportsNothing()",
+      "JSONVendorTests/ignoresContext()",
+      "JSONVendorTests/malformedInit(document:)",
+      "JSONVendorTests/malformedReload(document:)",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/removedKeyGivesDefault()",
+      "JSONVendorTests/wholeNumberForDouble()"
+    ]
+  },
+  "namedropped": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorTests/fixtureThroughClient()",
+      "JSONVendorTests/givenName()"
+    ]
+  },
+  "malformedaccepted": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorTests/malformedInit(document:)",
+      "JSONVendorTests/malformedReload(document:)"
+    ]
+  },
+  "answersnothing": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorTests/fixtureThroughClient()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/ignoresContext()",
+      "JSONVendorTests/reloadReplacesValues()",
+      "JSONVendorTests/removedKeyGivesDefault()",
+      "JSONVendorTests/wholeNumberForDouble()"
+    ]
+  },
+  "ignoreskey": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorTests/fixtureThroughClient()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/missingKey()",
+      "JSONVendorTests/reloadReplacesValues()"
+    ]
+  },
+  "reloadkeepsvalues": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/reloadReplacesValues()",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()",
+      "JSONVendorTests/removedKeyGivesDefault()"
+    ]
+  },
+  "reloadreportsnothing": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/identicalReloadReportsNothing()",
+      "JSONVendorTests/malformedReload(document:)",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()",
+      "JSONVendorTests/removedKeyGivesDefault()"
+    ]
+  },
+  "reloadreportstwice": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()"
+    ]
+  },
+  "changesheardnowhere": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/identicalReloadReportsNothing()",
+      "JSONVendorTests/malformedReload(document:)",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()",
+      "JSONVendorTests/removedKeyGivesDefault()"
+    ]
+  },
+  "diffagainstitself": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/flagStreamAfterReload()",
+      "JSONVendorTests/identicalReloadReportsNothing()",
+      "JSONVendorTests/malformedReload(document:)",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()",
+      "JSONVendorTests/removedKeyGivesDefault()"
+    ]
+  },
+  "reportsunchanged": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/identicalReloadReportsNothing()",
+      "JSONVendorTests/malformedReload(document:)",
+      "JSONVendorTests/reloadReportsChangedKeys()"
+    ]
+  },
+  "missesremoved": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/removedKeyGivesDefault()"
+    ]
+  },
+  "missesadded": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/reloadReportsChangedKeys()"
+    ]
+  },
+  "reportsdescending": {
+    "//Tests/JSONVendorModuleTests:JSONVendorModuleTests": [
+      "JSONVendorPropertyTests/reloadReportsDifference()",
+      "JSONVendorTests/reloadReportsChangedKeys()",
+      "JSONVendorTests/reloadReportsNestedChanges()"
+    ]
+  }
+}

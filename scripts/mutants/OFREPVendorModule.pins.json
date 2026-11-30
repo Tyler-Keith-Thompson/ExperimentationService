@@ -1,0 +1,382 @@
+{
+  "endpointpath": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/requestShape()",
+      "OFREPVendorTests/trailingSlash()"
+    ]
+  },
+  "configdropsheaders": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/clientConfiguration()"
+    ]
+  },
+  "namedropped": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/fixtureThroughClient()",
+      "OFREPVendorTests/givenName()"
+    ]
+  },
+  "changesheardnowhere": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/changesEndOnRelease()",
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorPollingTests/failureKeepsPolling()",
+      "OFREPVendorPollingTests/pollRefreshes()",
+      "OFREPVendorPollingTests/retryAfterClears()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
+      "OFREPVendorPollingTests/shortestInterval()",
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "contextignored": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/changeContext()",
+      "OFREPVendorRefreshTests/oldContextResponseDroppedBeforeNew()"
+    ]
+  },
+  "reportsnothing": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorPollingTests/failureKeepsPolling()",
+      "OFREPVendorPollingTests/pollRefreshes()",
+      "OFREPVendorPollingTests/retryAfterClears()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
+      "OFREPVendorPollingTests/shortestInterval()",
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "ignoresretryafter": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/serverRetryAfter()"
+    ]
+  },
+  "notloadedanswersnil": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/malformed()",
+      "OFREPVendorFailureTests/rateLimited()",
+      "OFREPVendorFailureTests/unauthorized()",
+      "OFREPVendorFailureTests/unreachable()",
+      "OFREPVendorTests/notLoaded()"
+    ]
+  },
+  "flagerroranswersnil": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/errorCodeOverValue()",
+      "OFREPVendorTests/fixtureThroughClient()",
+      "OFREPVendorTests/flagErrorThrows(errorCode:)"
+    ]
+  },
+  "contextalwayschanges": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/sameContextKeepsETag()"
+    ]
+  },
+  "keepsoldcontext": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/changeContext()"
+    ]
+  },
+  "keepsinflight": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/oldContextResponseDroppedBeforeNew()"
+    ]
+  },
+  "keepsetagonchange": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/changeContext()"
+    ]
+  },
+  "numberstuck": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/clientErrorStatuses(code:failure:)",
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/malformed()",
+      "OFREPVendorFailureTests/malformedBodies(body:)",
+      "OFREPVendorFailureTests/rateLimited()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorFailureTests/serverErrorStatuses(code:)",
+      "OFREPVendorFailureTests/staleAfterFailure()",
+      "OFREPVendorFailureTests/transportFailures(error:)",
+      "OFREPVendorFailureTests/unauthorized()",
+      "OFREPVendorFailureTests/unencodableContext()",
+      "OFREPVendorFailureTests/unexpectedReturnedStatuses(code:)",
+      "OFREPVendorFailureTests/unreachable()",
+      "OFREPVendorPollingTests/failureKeepsPolling()",
+      "OFREPVendorPollingTests/pollRefreshes()",
+      "OFREPVendorPollingTests/retryAfterClears()",
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/serverRetryAfter()",
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
+      "OFREPVendorPollingTests/shortestInterval()",
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/contextValues()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/lateFailureThrows()",
+      "OFREPVendorRefreshTests/lateResponseDropped()",
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/notModifiedFirst()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/notModifiedWithoutETag()",
+      "OFREPVendorRefreshTests/oldContextResponseDropped()",
+      "OFREPVendorRefreshTests/oldContextResponseDroppedBeforeNew()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()",
+      "OFREPVendorRefreshTests/sameContextKeepsETag()",
+      "OFREPVendorRefreshTests/sendsETag()",
+      "OFREPVendorTests/duplicateKey()",
+      "OFREPVendorTests/emptyFlags()",
+      "OFREPVendorTests/errorCodeOverValue()",
+      "OFREPVendorTests/fixtureThroughClient()",
+      "OFREPVendorTests/flagNotFoundFallsThrough()",
+      "OFREPVendorTests/ignoresContext()",
+      "OFREPVendorTests/nullValue()",
+      "OFREPVendorTests/otherSuccessStatus()"
+    ]
+  },
+  "sendsnoetag": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/sameContextKeepsETag()",
+      "OFREPVendorRefreshTests/sendsETag()"
+    ]
+  },
+  "lateapplied": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/lateFailureThrows()",
+      "OFREPVendorRefreshTests/lateResponseDropped()",
+      "OFREPVendorRefreshTests/oldContextResponseDropped()",
+      "OFREPVendorRefreshTests/oldContextResponseDroppedBeforeNew()"
+    ]
+  },
+  "appliedthroughstuck": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/lateFailureThrows()",
+      "OFREPVendorRefreshTests/lateResponseDropped()"
+    ]
+  },
+  "droppedfailuresilent": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/lateFailureThrows()"
+    ]
+  },
+  "diffreportsnothing": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorPollingTests/failureKeepsPolling()",
+      "OFREPVendorPollingTests/pollRefreshes()",
+      "OFREPVendorPollingTests/retryAfterClears()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
+      "OFREPVendorPollingTests/shortestInterval()",
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "notmodifiedwithoutetag": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/notModifiedWithoutETag()"
+    ]
+  },
+  "staleasfailed": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/staleAfterFailure()",
+      "OFREPVendorRefreshTests/contextValues()",
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/notModifiedWithoutETag()"
+    ]
+  },
+  "retryafterdropped": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/serverRetryAfter()"
+    ]
+  },
+  "reportsunchanged": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()"
+    ]
+  },
+  "missesremoved": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "missesadded": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorPollingTests/failureKeepsPolling()",
+      "OFREPVendorPollingTests/pollRefreshes()",
+      "OFREPVendorPollingTests/retryAfterClears()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
+      "OFREPVendorPollingTests/shortestInterval()",
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "reportsdescending": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/failureReportsNothing()",
+      "OFREPVendorFailureTests/recoveryReportsEveryKey()",
+      "OFREPVendorPropertyTests/refreshReportsDifference()",
+      "OFREPVendorRefreshTests/errorTransitionsReported()",
+      "OFREPVendorRefreshTests/identicalReportsNothing()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/reportsChangedKeys()"
+    ]
+  },
+  "notmodifiedfails": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/sameContextKeepsETag()",
+      "OFREPVendorRefreshTests/sendsETag()"
+    ]
+  },
+  "etagignored": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/notModifiedKeepsCache()",
+      "OFREPVendorRefreshTests/sameContextKeepsETag()",
+      "OFREPVendorRefreshTests/sendsETag()"
+    ]
+  },
+  "badrequestunexpected": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/clientErrorStatuses(code:failure:)"
+    ]
+  },
+  "unauthorizedunexpected": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/clientErrorStatuses(code:failure:)",
+      "OFREPVendorFailureTests/staleAfterFailure()",
+      "OFREPVendorFailureTests/unauthorized()"
+    ]
+  },
+  "ratelimitedunexpected": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/clientErrorStatuses(code:failure:)",
+      "OFREPVendorFailureTests/rateLimited()",
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()"
+    ]
+  },
+  "ratelimitnowait": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()"
+    ]
+  },
+  "serverunexpected": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/serverErrorStatuses(code:)",
+      "OFREPVendorPollingTests/serverRetryAfter()",
+      "OFREPVendorRefreshTests/contextValues()",
+      "OFREPVendorRefreshTests/lateFailureThrows()",
+      "OFREPVendorRefreshTests/notModifiedAfterFailure()",
+      "OFREPVendorRefreshTests/oldContextResponseDropped()"
+    ]
+  },
+  "servernowait": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/serverRetryAfter()"
+    ]
+  },
+  "failurebecomesunreachable": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/unencodableContext()"
+    ]
+  },
+  "waitzero": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/retryAfterDate()",
+      "OFREPVendorPollingTests/retryAfterHonoured()",
+      "OFREPVendorPollingTests/serverRetryAfter()"
+    ]
+  },
+  "nocontenttype": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/requestFields()"
+    ]
+  },
+  "noaccept": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/requestFields()"
+    ]
+  },
+  "noifnonematch": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/sameContextKeepsETag()",
+      "OFREPVendorRefreshTests/sendsETag()"
+    ]
+  },
+  "notargetingkey": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRefreshTests/changeContext()",
+      "OFREPVendorTests/requestShape()",
+      "OFREPVendorTests/targetingKeyWins()"
+    ]
+  },
+  "firstduplicatewins": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/duplicateKey()"
+    ]
+  },
+  "notfoundfails": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/fixtureThroughClient()",
+      "OFREPVendorTests/flagNotFoundFallsThrough()"
+    ]
+  },
+  "emptyerrorcodefails": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/errorCodeOverValue()"
+    ]
+  },
+  "malformedaccepted": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/malformed()",
+      "OFREPVendorFailureTests/malformedBodies(body:)"
+    ]
+  },
+  "changesneverend": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/changesEndOnRelease()"
+    ]
+  }
+}

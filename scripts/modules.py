@@ -74,8 +74,10 @@ PACKAGES = [
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
-# identity. SwiftPM links their products on Apple platforms only and Bazel on macOS only (a
-# `select`), so the same targets still build on Linux, where the code using them is left out by
+# identity. Package.swift declares them only on an Apple host (`#if canImport(Darwin)`), since
+# SwiftPM builds every package's plugins and theirs may not build elsewhere, and links their
+# products for Apple platforms only, which also covers a Mac cross-compiling for Linux. Bazel links them on macOS only (a
+# `select`). So the same targets still build on Linux, where the code using them is left out by
 # `#if canImport`. //:package_swift_test leaves their products out of its comparison.
 # The view tests' packages, which need SwiftUI: Linux builds the view tests without them (empty, as
 # their sources sit under `#if os(macOS)`).
@@ -857,9 +859,23 @@ def simulator_labels(name):
 def spm_dep(d):
     if "/" in d:
         package, product = d.split("/")
+        # The manifest's `#if canImport(Darwin)` tests the host, so a Mac cross-compiling for Linux
+        # still declares the package; this condition keeps its products out of that build.
         condition = ", condition: .when(platforms: applePlatforms)" if package in APPLE_ONLY_PACKAGES else ""
         return f'.product(name: "{product}", package: "{package}"{condition})'
     return f'"{d}"'
+
+
+def spm_deps(deps):
+    """A target's `dependencies:` value in Package.swift: a list of its dependencies, with the
+    Apple-only products (APPLE_ONLY_PACKAGES) added through `appleOnly(...)`, which gives none off
+    Apple platforms."""
+    plain = "[" + ", ".join(spm_dep(d) for d in deps if not apple_only(d)) + "]"
+    apple = [spm_dep(d) for d in deps if apple_only(d)]
+    if not apple:
+        return plain
+    added = "appleOnly(" + ", ".join(apple) + ")"
+    return added if plain == "[]" else f"{plain} + {added}"
 
 
 def requirement(version):
@@ -920,6 +936,7 @@ def package_dependencies():
     warns about a dependency no target uses. A package used only outside Package.swift (iOS modules,
     simulator tests, a hand-written Bazel target) is Bazel's alone (swift/Package.swift)."""
     used = {d.split("/")[0] for _, deps in [(m[0], m[3]) for m in package_modules() + MACROS] + [(e[0], e[2]) for e in EXECUTABLES] + package_tests()
+            + [(TEST_SUPPORT, TEST_SUPPORT_DEPENDENCIES)]
             for d in deps if "/" in d and not d.startswith("//")}
     return [p for p in PACKAGES if p[0] in used]
 
@@ -1050,10 +1067,26 @@ def package_swift():
         'let bazelFiles = ["BUILD.bazel"]',
         "",
     ]
-    if APPLE_ONLY_PACKAGES:
+    apple_packages = [p for p in package_dependencies() if p[0] in APPLE_ONLY_PACKAGES]
+    if apple_packages:
+        apple_dependencies = [f'    .package(url: "{url}", {requirement(version)}),' for _, url, version in apple_packages]
         lines += [
-            "// Where the Apple-only packages' products are linked (APPLE_ONLY_PACKAGES in scripts/modules.py).",
+            "// Packages only Apple platforms build (APPLE_ONLY_PACKAGES in scripts/modules.py), declared on an",
+            "// Apple host alone, since SwiftPM builds every package's plugins and theirs may not build",
+            "// elsewhere. Their products link for Apple platforms only, even when a Mac cross-compiles.",
             "let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS]",
+            "",
+            "#if canImport(Darwin)",
+            "let appleOnlyDependencies: [Package.Dependency] = [",
+        ] + apple_dependencies + [
+            "]",
+            "",
+            "func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }",
+            "#else",
+            "let appleOnlyDependencies: [Package.Dependency] = []",
+            "",
+            "func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { [] }",
+            "#endif",
             "",
         ]
     lines += [
@@ -1066,9 +1099,16 @@ def package_swift():
     lines += [f'    .library(name: "{m[0]}", targets: ["{m[0]}"]),' for m in library_modules()]
     lines += [f'    .executable(name: "{e[0]}", targets: ["{e[0]}"]),' for e in EXECUTABLES]
     lines += [f'    .plugin(name: "{p[0]}", targets: ["{p[0]}"]),' for p in PLUGINS]
-    lines += ["]", "", "let dependencies: [Package.Dependency] = ["]
-    lines += [f'    .package(url: "{url}", {requirement(version)}),' for _, url, version in package_dependencies()]
-    lines += ["]", "", "let targets: [Target] = ["]
+    plain_packages = [p for p in package_dependencies() if p[0] not in APPLE_ONLY_PACKAGES]
+    added = " + appleOnlyDependencies" if apple_packages else ""
+    lines += ["]", ""]
+    if plain_packages or not apple_packages:
+        lines += ["let dependencies: [Package.Dependency] = ["]
+        lines += [f'    .package(url: "{url}", {requirement(version)}),' for _, url, version in plain_packages]
+        lines += ["]" + added]
+    else:
+        lines += ["let dependencies: [Package.Dependency] = appleOnlyDependencies"]
+    lines += ["", "let targets: [Target] = ["]
     group = None
     for name, g, _, deps in package_modules():
         if g != group:
@@ -1078,19 +1118,16 @@ def package_swift():
         settings = swift_settings_arg(name, mocking=MOCKING in deps)
         resources = resources_arg(name)
         if deps:
-            dl = ", ".join(spm_dep(d) for d in deps)
-            lines.append(f'    .target(name: "{name}", dependencies: [{dl}]{ex}{resources}{settings}),')
+            lines.append(f'    .target(name: "{name}", dependencies: {spm_deps(deps)}{ex}{resources}{settings}),')
         else:
             lines.append(f'    .target(name: "{name}"{ex}{resources}{settings}),')
     for name, g, _, deps in MACROS:
         lines.append(f"    // {g}: compiler plugin")
-        dl = ", ".join(spm_dep(d) for d in deps)
-        lines.append(f'    .macro(name: "{name}", dependencies: [{dl}]{exclude_arg(f"Sources/{name}")}),')
+        lines.append(f'    .macro(name: "{name}", dependencies: {spm_deps(deps)}{exclude_arg(f"Sources/{name}")}),')
     if EXECUTABLES:
         lines += ["", "    // Executables"]
     for name, _, deps in EXECUTABLES:
-        dl = ", ".join(spm_dep(d) for d in deps)
-        lines.append(f'    .executableTarget(name: "{name}", dependencies: [{dl}]{exclude_arg(f"Sources/{name}")}),')
+        lines.append(f'    .executableTarget(name: "{name}", dependencies: {spm_deps(deps)}{exclude_arg(f"Sources/{name}")}),')
     if PLUGINS:
         lines += ["", "    // Command plugins (PLUGINS in scripts/modules.py), which Bazel doesn't build"]
     for name, verb, description, reason in PLUGINS:
@@ -1098,8 +1135,7 @@ def package_swift():
         permissions = "" if reason is None else f", permissions: [.writeToPackageDirectory(reason: {swift_string(reason)})]"
         lines.append(f'    .plugin(name: "{name}", capability: .command(intent: {intent}{permissions}){exclude_arg(f"Plugins/{name}")}),')
     all_deps = ", ".join(f'"{m[0]}"' for m in umbrella_modules())
-    support_deps = ", ".join(spm_dep(d) for d in TEST_SUPPORT_DEPENDENCIES)
-    support_deps_arg = f"dependencies: [{support_deps}], " if TEST_SUPPORT_DEPENDENCIES else ""
+    support_deps_arg = f"dependencies: {spm_deps(TEST_SUPPORT_DEPENDENCIES)}, " if TEST_SUPPORT_DEPENDENCIES else ""
     if umbrella():
         lines += [
             "",
@@ -1113,10 +1149,9 @@ def package_swift():
         "",
     ]
     for name, deps in package_tests():
-        dl = ", ".join(spm_dep(d) for d in deps)
         files = excluded(f"Tests/{name}")
         ex = "[" + ", ".join(f'"{f}"' for f in files) + "]" if files != ["BUILD.bazel"] else "bazelFiles"
-        lines.append(f'    .testTarget(name: "{name}", dependencies: [{dl}], exclude: {ex}{resources_arg(name)}{swift_settings_arg(name)}),')
+        lines.append(f'    .testTarget(name: "{name}", dependencies: {spm_deps(deps)}, exclude: {ex}{resources_arg(name)}{swift_settings_arg(name)}),')
     if PERFORMANCE_TESTS:
         lines += [
             "",
@@ -1124,8 +1159,7 @@ def package_swift():
         ]
         for name, deps in TEST_TARGETS:
             if name in PERFORMANCE_TESTS:
-                dl = ", ".join(spm_dep(d) for d in deps)
-                lines.append(f'    .testTarget(name: "{performance_target(name)}", dependencies: [{dl}], path: "Tests/{name}/Performance"{resources_arg(performance_target(name))}{swift_settings_arg(performance_target(name))}),')
+                lines.append(f'    .testTarget(name: "{performance_target(name)}", dependencies: {spm_deps(deps)}, path: "Tests/{name}/Performance"{resources_arg(performance_target(name))}{swift_settings_arg(performance_target(name))}),')
     lines += [
         "]",
         "",

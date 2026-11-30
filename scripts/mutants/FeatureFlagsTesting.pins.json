@@ -1,0 +1,59 @@
+{
+  "pinignored": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "FlagValuesSuiteTraitTests/suiteValues()",
+      "FlagValuesSuiteTraitTests/testWinsOverSuite()",
+      "TestVendorTests/pinWinsOverUpdate()",
+      "TestVendorTests/pinnedInChildTask()",
+      "TestVendorTests/pinnedValue()"
+    ]
+  },
+  "pinonly": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "TestVendorTests/changeReachesStream()",
+      "TestVendorTests/removeReachesStream()",
+      "TestVendorTests/unpinnedValue()"
+    ]
+  },
+  "updatedropped": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "TestVendorTests/changeReachesStream()",
+      "TestVendorTests/updateReturnsPrevious()"
+    ]
+  },
+  "removedropped": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "TestVendorTests/removeReachesStream()"
+    ]
+  },
+  "changesdropped": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "TestVendorTests/changeReachesStream()",
+      "TestVendorTests/removeReachesStream()"
+    ]
+  },
+  "namedropped": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "TestVendorTests/name()"
+    ]
+  },
+  "traitpinsnothing": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "FlagValuesSuiteTraitTests/suiteValues()",
+      "FlagValuesSuiteTraitTests/testWinsOverSuite()",
+      "TestVendorTests/pinWinsOverUpdate()",
+      "TestVendorTests/pinnedInChildTask()",
+      "TestVendorTests/pinnedValue()"
+    ]
+  },
+  "traitdropsouter": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "FlagValuesSuiteTraitTests/testWinsOverSuite()"
+    ]
+  },
+  "outerwins": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "FlagValuesSuiteTraitTests/testWinsOverSuite()"
+    ]
+  }
+}
