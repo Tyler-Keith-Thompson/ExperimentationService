@@ -2,6 +2,9 @@
 public struct FlagEvaluation<Value: FlagValueConvertible>: Sendable {
     /// Why a flag has the value it does.
     public enum Reason: Hashable, Sendable {
+        /// A ``CircuitBreaker`` guarding the flag was tripped, so the flag has the off value it
+        /// was guarded with, and neither its override, its lock nor the vendor was asked.
+        case circuitBreaker
         /// The client's ``OverrideStore`` held an override of the flag's type, so the vendor
         /// wasn't asked.
         case override

@@ -18,6 +18,8 @@ X = "EvaluationContext.swift"
 P = "Vendor.swift"
 I = "InMemoryOverrideStore.swift"
 L = "InMemoryLockStore.swift"
+B = "InMemoryCircuitBreakerStore.swift"
+K = "CircuitBreaker.swift"
 
 MUTANTS = [
     # FlagClient
@@ -157,4 +159,58 @@ MUTANTS = [
     Mutant("flagkeydropped", F, "self.key = key", 'self.key = ""', mode="stmt"),
     Mutant("targetingkeydropped", X, "self.targetingKey = targetingKey", "self.targetingKey = nil", mode="stmt"),
     Mutant("attributesdropped", X, "self.attributes = attributes", "self.attributes = [:]", mode="stmt"),
+    # Circuit breakers, after every mutant above, so none of those moves. A mutant whose `new`
+    # repeats the next one's `old` leaves the original as the second copy, which that one picks
+    # with nth=1.
+    Mutant("clientdropsbreakers", C, "self.breakers = breakers", "self.breakers = InMemoryCircuitBreakerStore()",
+           mode="stmt"),
+    Mutant("breakerignored", C, "flag.offValue(trippedIn: breakers)", "nil"),
+    Mutant("breakerreasonoverride", C, "FlagEvaluation(value: offValue, reason: .circuitBreaker)",
+           "FlagEvaluation(value: offValue, reason: .override)"),
+    Mutant("breakeroffisdefault", C, "FlagEvaluation(value: offValue, reason: .circuitBreaker)",
+           "FlagEvaluation(value: flag.defaultValue, reason: .circuitBreaker)"),
+    Mutant("breakerlastguardwins", C, "guards.first { breakers.state(of: $0.breaker) == .tripped }?.offValue",
+           "guards.last { breakers.state(of: $0.breaker) == .tripped }?.offValue"),
+    Mutant("breakeranyguard", C, "breakers.state(of: $0.breaker) == .tripped", "true", nth=1),
+    Mutant("breakerwrongbreaker", C, "$0.breaker", 'CircuitBreaker("")', nth=1),
+    Mutant("valuesignorebreakers", C, "breakers.changes.makeAsyncIterator()",
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()", nth=0),
+    Mutant("valuesanybreaker", C, "breakerNames.contains($0)", "true"),
+    Mutant("valuesnobreaker", C, "breakerNames.contains($0)", "false"),
+    Mutant("stateignoresstore", C, "breakers.state(of: breaker)", ".reset"),
+    # nth=1 of the changes' iterator is states(of:)'s, after values(of:in:)'s.
+    Mutant("statesneverlisten", C, "breakers.changes.makeAsyncIterator()",
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()", nth=1),
+    Mutant("statesinitialreset", C, "Just(state(of: breaker))", "Just(CircuitBreaker.State.reset)"),
+    # `state(of: breaker)` is state(of:)'s body, then the stream's initial read, then its read after
+    # each change.
+    Mutant("stateschangeisreset", C, "state(of: breaker)", "CircuitBreaker.State.reset", nth=2),
+    Mutant("statesanyname", C, "$0 == breaker.name", "true"),
+    Mutant("statesnoname", C, "$0 == breaker.name", "false"),
+    Mutant("statesrepeat", C, "previousState == nextState", "false"),
+    Mutant("resetnothing", C, "breakers.updateState(.reset, of: breaker)", "_ = breaker", mode="stmt"),
+    Mutant("tripnothing", C, "breakers.updateState(.tripped, of: breaker)", "_ = breaker", mode="stmt"),
+    Mutant("tripresets", C, "breakers.updateState(.tripped, of: breaker)", "breakers.updateState(.reset, of: breaker)",
+           mode="stmt"),
+    # FeatureFlag's guards
+    Mutant("guardeddropsbreaker", F, "guards + [Guard(breaker: breaker, offValue: offValue)]", "guards"),
+    Mutant("guardedreplacesguards", F, "guards + [Guard(breaker: breaker, offValue: offValue)]",
+           "[Guard(breaker: breaker, offValue: offValue)]"),
+    Mutant("guardedprepends", F, "guards + [Guard(breaker: breaker, offValue: offValue)]",
+           "[Guard(breaker: breaker, offValue: offValue)] + guards"),
+    Mutant("flagguardsdropped", F, "self.guards = guards", "self.guards = []", mode="stmt"),
+    Mutant("breakernamedropped", K, "self.name = name", 'self.name = ""', mode="stmt"),
+    # InMemoryCircuitBreakerStore. As with the other stores, a store that reports no change leaves
+    # a listener waiting, so those mutants are caught by the suites' time limit.
+    Mutant("breakerstoreinitempty", B, "storage = Mutex(tripped)", "storage = Mutex([])", mode="stmt"),
+    Mutant("breakerstorealwaystripped", B, "storage.withLock { $0.contains(breaker) } ? .tripped : .reset",
+           "CircuitBreaker.State.tripped"),
+    Mutant("breakerstorealwaysreset", B, "storage.withLock { $0.contains(breaker) }", "false"),
+    Mutant("breakerstoretripnothing", B, "tripped.insert(breaker).inserted", "false"),
+    Mutant("breakerstoreresetnothing", B, "tripped.remove(breaker) != nil", "false"),
+    Mutant("breakerstorealwaysreports", B, "if changed {\n            changedNames.send(breaker.name)\n        }",
+           "changedNames.send(breaker.name)", mode="stmt"),
+    Mutant("breakerstorereportsnothing", B, "changedNames.send(breaker.name)", "_ = breaker", mode="stmt", nth=1),
+    Mutant("breakerstorereportswrongname", B, "changedNames.send(breaker.name)", 'changedNames.send("")', mode="stmt",
+           nth=1),
 ]

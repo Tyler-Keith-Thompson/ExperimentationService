@@ -1,7 +1,7 @@
 // Each test is self-contained; see FlagClientTests.swift. No test sleeps: a stream's first element
 // is requested before the vendor, an override or a lock changes, which subscribes the stream to
-// all three. A stream ends only when all three end, so a test that counts what a stream emits ends
-// the vendor's changes itself and gives the client stores whose changes end.
+// all of them and the breakers. A stream ends only when all four end, so a test that counts what a
+// stream emits ends the vendor's changes itself and gives the client stores whose changes end.
 
 import Afluent
 import FeatureFlags
@@ -351,7 +351,9 @@ struct FlagClientLockTests {
         given(locks)
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .value(forKey: .any).willReturn(.value(.int(1)))
-        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks)
+        let breakers = MockCircuitBreakerStore()
+        given(breakers).changes.willReturn([String]().async.eraseToAnyAsyncSequence())
+        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks, breakers: breakers)
         let expectedInitial: Int? = 1
         let expected = [Int]()
         var iterator = sut.values(of: flag).makeAsyncIterator()

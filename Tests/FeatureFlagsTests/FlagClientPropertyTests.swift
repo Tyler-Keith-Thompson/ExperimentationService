@@ -79,6 +79,51 @@ struct FlagClientPropertyTests {
         }
     }
 
+    @Test(
+        "A Bool flag's value is a tripped breaker's off value, else its override, else its lock, else the vendor's, else the default",
+        .tags(.randomized)
+    )
+    func breakerMatchesLookup() async {
+        let key = Gen.element(of: ["a", "b", "c", "d", "e"]).map { $0! }
+        let dictionaries = zip(key, Gen.bool()).dictionary(ofAtMost: 0 ... 5)
+        let lockedValue = Gen.element(of: [LockedValue.default, .value(.bool(false)), .value(.bool(true))]).map { $0! }
+        let locked = zip(key, lockedValue).dictionary(ofAtMost: 0 ... 5)
+        let breakerName = Gen.element(of: ["p", "q", "r"]).map { $0! }
+        let tripped = breakerName.set(ofAtMost: 0 ... 3)
+        let defaultValue = Gen.bool()
+        await propertyCheck(
+            count: 500,
+            input: tripped, dictionaries, locked, dictionaries, key, defaultValue, Gen.bool(), Gen.bool()
+        ) { tripped, overrides, locks, values, key, defaultValue, offP, offQ in
+            let sut = FlagClient(
+                vendor: StaticVendor(values.mapValues(FlagValue.bool)),
+                overrides: InMemoryOverrideStore(overrides.mapValues(FlagValue.bool)),
+                locks: InMemoryLockStore(locks),
+                breakers: InMemoryCircuitBreakerStore(tripped: Set(tripped.map(CircuitBreaker.init)))
+            )
+            let flag = FeatureFlag(key, default: defaultValue)
+                .guarded(by: CircuitBreaker("p"), whenTripped: offP)
+                .guarded(by: CircuitBreaker("q"), whenTripped: offQ)
+            let expected: FlagEvaluation<Bool> = if tripped.contains("p") {
+                FlagEvaluation(value: offP, reason: .circuitBreaker)
+            } else if tripped.contains("q") {
+                FlagEvaluation(value: offQ, reason: .circuitBreaker)
+            } else if let override = overrides[key] {
+                FlagEvaluation(value: override, reason: .override)
+            } else if let locked = locks[key] {
+                FlagEvaluation(value: locked == .default ? defaultValue : locked == .value(.bool(true)), reason: .locked)
+            } else if let value = values[key] {
+                FlagEvaluation(value: value, reason: .resolved)
+            } else {
+                FlagEvaluation(value: defaultValue, reason: .default)
+            }
+
+            let actual = sut.evaluation(of: flag)
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test("An Int flag holds any whole number the vendor answers", .tags(.randomized))
     func intRoundTrip() async {
         let number = Gen.int(in: Int.min ... Int.max)
