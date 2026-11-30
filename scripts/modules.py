@@ -135,6 +135,8 @@ MOCKING = "mockable/Mockable"
 MODULES = [
     # Core
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
+    # Testing
+    ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test.", ["FeatureFlags", "afluent/Afluent"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -173,7 +175,7 @@ EXAMPLE_MODULES = []
 # ones an adopter imports on purpose rather than with `import ExperimentationService`, such as a test-support
 # back end (an in-memory store for their tests). Each keeps its library product, its DocC archive
 # and its place in the docs; only the generated umbrella doesn't import it.
-NON_UMBRELLA_MODULES = []
+NON_UMBRELLA_MODULES = ["FeatureFlagsTesting"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -182,7 +184,7 @@ NON_UMBRELLA_MODULES = []
 # Not `testonly`: their docs and anything shipped that depends on them would have to be as well.
 # A module that depends on one is one too, and the umbrella leaves them out (NON_UMBRELLA_MODULES),
 # so `import ExperimentationService` never needs Testing.
-TESTING_MODULES = []
+TESTING_MODULES = ["FeatureFlagsTesting"]
 
 # Resources, by target name: a module from MODULES, a test target from TEST_TARGETS, or the
 # <X>PerformanceTests target of one in PERFORMANCE_TESTS. Each is a list of (rule, path), the path
@@ -252,6 +254,7 @@ EXECUTABLES = [
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
     ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-property-based/PropertyBased"]),
+    ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     (f"{PROJECT}Tests", [PROJECT]),
 ]
 

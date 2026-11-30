@@ -25,3 +25,4 @@ print(client.value(of: newCheckout))  // true
 ### Modules
 
 - ``/FeatureFlags``
+- ``/FeatureFlagsTesting``

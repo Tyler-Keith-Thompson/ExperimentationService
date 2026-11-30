@@ -17,6 +17,7 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 let products: [Product] = [
     .library(name: "ExperimentationService", targets: ["ExperimentationService"]),
     .library(name: "FeatureFlags", targets: ["FeatureFlags"]),
+    .library(name: "FeatureFlagsTesting", targets: ["FeatureFlagsTesting"]),
 ]
 
 let dependencies: [Package.Dependency] = [
@@ -29,6 +30,8 @@ let dependencies: [Package.Dependency] = [
 let targets: [Target] = [
     // Core
     .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
+    // Testing
+    .target(name: "FeatureFlagsTesting", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
 
     // Umbrella: `import ExperimentationService` imports every module.
     .target(name: "ExperimentationService", dependencies: ["FeatureFlags"], exclude: bazelFiles),
@@ -37,6 +40,7 @@ let targets: [Target] = [
     .target(name: "ExperimentationServiceTestSupport", path: "Tests/ExperimentationServiceTestSupport", exclude: bazelFiles),
 
     .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
+    .testTarget(name: "FeatureFlagsTestingTests", dependencies: ["FeatureFlagsTesting", "FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),
 ]
 

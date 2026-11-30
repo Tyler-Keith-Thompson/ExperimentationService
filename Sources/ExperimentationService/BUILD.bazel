@@ -21,6 +21,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/FeatureFlags:FeatureFlagsDocumentation",
+        "//Sources/FeatureFlagsTesting:FeatureFlagsTestingDocumentation",
     ],
     platform_symbol_graphs = select({
         "@platforms//os:macos": [

@@ -42,6 +42,7 @@ print(client.value(of: newCheckout))  // true
 | Module | Holds |
 |---|---|
 | `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
+| `FeatureFlagsTesting` | `TestVendor` and the `flagValues` trait: flag values your tests set, change and pin for one test (add it to test targets; `import ExperimentationService` leaves it out) |
 
 ## Development
 
