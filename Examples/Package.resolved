@@ -1,5 +1,5 @@
 {
-  "originHash" : "2e43a6a60ab792df45b1acb15d6570669a9d4eb9f9059137645dee0c18b3e8b1",
+  "originHash" : "a25bc0d9f3cbd064c1d807c4878d570ac490a4664a20aa52badd53532826e9ab",
   "pins" : [
     {
       "identity" : "afluent",
@@ -179,6 +179,24 @@
       "state" : {
         "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
         "version" : "603.0.2"
+      }
+    },
+    {
+      "identity" : "swifteventbus",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/cesarferreira/SwiftEventBus.git",
+      "state" : {
+        "revision" : "588722d006bf04dd4e9feec4853cc9d1cc25b656",
+        "version" : "5.3.0"
+      }
+    },
+    {
+      "identity" : "unleash-proxy-client-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Unleash/unleash-proxy-client-swift",
+      "state" : {
+        "revision" : "033bf6dbf5e1605f4839198a3173e77c91360d8b",
+        "version" : "2.5.2"
       }
     },
     {

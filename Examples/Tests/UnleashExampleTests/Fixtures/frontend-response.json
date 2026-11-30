@@ -1,0 +1,28 @@
+{
+  "toggles": [
+    {
+      "name": "new-checkout",
+      "enabled": true,
+      "variant": {
+        "name": "disabled",
+        "enabled": false,
+        "feature_enabled": true
+      },
+      "impressionData": false
+    },
+    {
+      "name": "checkout-layout",
+      "enabled": true,
+      "variant": {
+        "name": "stepped",
+        "enabled": true,
+        "feature_enabled": true,
+        "payload": {
+          "type": "string",
+          "value": "three steps"
+        }
+      },
+      "impressionData": true
+    }
+  ]
+}
