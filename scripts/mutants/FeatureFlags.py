@@ -213,4 +213,14 @@ MUTANTS = [
     Mutant("breakerstorereportsnothing", B, "changedNames.send(breaker.name)", "_ = breaker", mode="stmt", nth=1),
     Mutant("breakerstorereportswrongname", B, "changedNames.send(breaker.name)", 'changedNames.send("")', mode="stmt",
            nth=1),
+    # Experiment and FlagClient's experiment methods
+    Mutant("experimentkeydropped", "Experiment.swift", "FeatureFlag(key, default: control)", 'FeatureFlag("", default: control)'),
+    Mutant("experimentkeyempty", "Experiment.swift", "flag.key", '""'),
+    Mutant("experimentunguarded", "Experiment.swift", "Experiment(flag: flag.guarded(by: breaker, whenTripped: control))", "self"),
+    Mutant("assignmentignorescontext", "FlagClient+Experiment.swift", "evaluation(of: experiment.flag, in: context)",
+           "evaluation(of: experiment.flag)"),
+    Mutant("variantignorescontext", "FlagClient+Experiment.swift", "assignment(of: experiment, in: context).value",
+           "assignment(of: experiment).value"),
+    Mutant("variantsignorecontext", "FlagClient+Experiment.swift", "values(of: experiment.flag, in: context)",
+           "values(of: experiment.flag)"),
 ]
