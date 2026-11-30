@@ -16,6 +16,7 @@ MANIFESTS = [
 LIBRARY_DIRECTORIES = [
     "Sources/ExperimentationService",
     "Sources/FeatureFlags",
+    "Sources/FeatureFlagsDebugDrawer",
     "Sources/FeatureFlagsTesting",
     "Tests/ExperimentationServiceTestSupport",
 ]

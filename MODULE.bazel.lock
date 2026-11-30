@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 1daad8baf1f8fac30c4f1b5b8c382b5f53916b91b674bdda2957d10f27cb399c"
+          "FILE:@@//swift/Package.resolved 4885dd521edfdf55cab8c458517ea1187b3f4862afd3d15656e1c745b623b4a9"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -664,7 +664,8 @@
                 "@swiftpkg_viewinspector//:pkg_info.json": "viewinspector",
                 "@swiftpkg_swift_snapshot_testing//:pkg_info.json": "swift-snapshot-testing",
                 "@swiftpkg_swift_custom_dump//:pkg_info.json": "swift-custom-dump",
-                "@swiftpkg_xctest_dynamic_overlay//:pkg_info.json": "xctest-dynamic-overlay"
+                "@swiftpkg_xctest_dynamic_overlay//:pkg_info.json": "xctest-dynamic-overlay",
+                "@swiftpkg_debugdrawer//:pkg_info.json": "debugdrawer"
               }
             }
           },
@@ -680,7 +681,9 @@
             "attributes": {
               "repo_names": [
                 "swiftpkg_afluent",
+                "swiftpkg_debugdrawer",
                 "swiftpkg_mockable",
+                "swiftpkg_oslogclient",
                 "swiftpkg_swift_async_algorithms",
                 "swiftpkg_swift_collections",
                 "swiftpkg_swift_custom_dump",
@@ -883,6 +886,48 @@
               "binary_target_deps": false
             }
           },
+          "swiftpkg_debugdrawer": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_debugdrawer",
+              "commit": "af27151a06e6dd2033f171186d4c9288c277b616",
+              "remote": "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
+              "version": "0.1.5",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_oslogclient": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_oslogclient",
+              "commit": "062e71717391a8a2c3c10d773654b4e537e5777c",
+              "remote": "https://github.com/CheekyGhost-Labs/OSLogClient",
+              "version": "2.0.1",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
           "swiftpkg_swift_collections": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
@@ -958,6 +1003,7 @@
             "swiftpkg_swift_snapshot_testing",
             "swiftpkg_swift_custom_dump",
             "swiftpkg_xctest_dynamic_overlay",
+            "swiftpkg_debugdrawer",
             "swift_deps_info",
             "swift_package"
           ],

@@ -18,6 +18,7 @@ let products: [Product] = [
     .library(name: "ExperimentationService", targets: ["ExperimentationService"]),
     .library(name: "FeatureFlags", targets: ["FeatureFlags"]),
     .library(name: "FeatureFlagsTesting", targets: ["FeatureFlagsTesting"]),
+    .library(name: "FeatureFlagsDebugDrawer", targets: ["FeatureFlagsDebugDrawer"]),
 ]
 
 let dependencies: [Package.Dependency] = [
@@ -25,6 +26,10 @@ let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.53"),
     .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
+    .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
+    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
+    .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.5")),
 ]
 
 let targets: [Target] = [
@@ -32,6 +37,8 @@ let targets: [Target] = [
     .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
     // Testing
     .target(name: "FeatureFlagsTesting", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
+    // Debug tools
+    .target(name: "FeatureFlagsDebugDrawer", dependencies: ["FeatureFlags", .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms))], exclude: bazelFiles),
 
     // Umbrella: `import ExperimentationService` imports every module.
     .target(name: "ExperimentationService", dependencies: ["FeatureFlags"], exclude: bazelFiles),
@@ -41,6 +48,7 @@ let targets: [Target] = [
 
     .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
     .testTarget(name: "FeatureFlagsTestingTests", dependencies: ["FeatureFlagsTesting", "FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
+    .testTarget(name: "FeatureFlagsDebugDrawerTests", dependencies: ["FeatureFlagsDebugDrawer", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))], exclude: ["BUILD.bazel", "__Snapshots__"]),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),
 ]
 

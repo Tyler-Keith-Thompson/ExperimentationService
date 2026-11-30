@@ -26,3 +26,4 @@ print(client.value(of: newCheckout))  // true
 
 - ``/FeatureFlags``
 - ``/FeatureFlagsTesting``
+- ``/FeatureFlagsDebugDrawer``

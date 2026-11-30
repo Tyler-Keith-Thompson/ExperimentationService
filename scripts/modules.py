@@ -55,6 +55,9 @@ PACKAGES = [
     ("swift-snapshot-testing", "https://github.com/pointfreeco/swift-snapshot-testing", "1.19.7"),
     ("swift-custom-dump", "https://github.com/pointfreeco/swift-custom-dump", "exact:1.7.0"),
     ("xctest-dynamic-overlay", "https://github.com/pointfreeco/xctest-dynamic-overlay", "1.9.0"),
+    # The in-app debug drawer FeatureFlagsDebugDrawer plugs FlagClient into (its Feature Flags
+    # plugin). Apple platforms only: it is SwiftUI, UIKit and AppKit throughout.
+    ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.5"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
@@ -63,12 +66,12 @@ PACKAGES = [
 # `#if canImport`. //:package_swift_test leaves their products out of its comparison.
 # The view tests' packages, which need SwiftUI: Linux builds the view tests without them (empty, as
 # their sources sit under `#if os(macOS)`).
-APPLE_ONLY_PACKAGES = ["viewinspector", "swift-snapshot-testing", "xctest-dynamic-overlay"]
+APPLE_ONLY_PACKAGES = ["viewinspector", "swift-snapshot-testing", "xctest-dynamic-overlay", "debugdrawer"]
 
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by
 # name. Bazel runs them on macOS alone: elsewhere they are incompatible, so `bazel test //...` skips
 # them, where a test binary that ran no tests would fail. SwiftPM still builds them, empty, on Linux.
-APPLE_ONLY_TESTS = []
+APPLE_ONLY_TESTS = ["FeatureFlagsDebugDrawerTests"]
 
 # Test targets that also run in the iOS simulator, by name: tests of a module every platform builds
 # that holds code for UIKit alone (`#if canImport(UIKit)`). Each stays in Package.swift and keeps
@@ -137,6 +140,8 @@ MODULES = [
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test.", ["FeatureFlags", "afluent/Afluent"]),
+    # Debug tools
+    ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -156,10 +161,12 @@ VISIONOS_MINIMUM = "2.0"
 # `#if os(watchOS)` gets a page. Linux documents the host's API alone. Remove a platform whose
 # builds a module can't take. visionOS's deployment target reaches its build through
 # --minimum_os_version, as rules_apple sets it, since Bazel has no --visionos_minimum_os.
+# tvOS is left out while DebugDrawer's feature-flags plugin can't build for tvOS at its declared
+# minimum (DD-302), which FeatureFlagsDebugDrawer's tvOS symbol graph needs; no module here has
+# tvOS-only API, so its pages would add nothing yet. Put it back once DD-302 ships.
 DOCS_PLATFORMS = [
     ("ios", "IOS", IOS_MINIMUM),
     ("watchos", "WatchOS", WATCHOS_MINIMUM),
-    ("tvos", "TVOS", TVOS_MINIMUM),
     ("visionos", "VisionOS", VISIONOS_MINIMUM),
 ]
 
@@ -175,7 +182,9 @@ EXAMPLE_MODULES = []
 # ones an adopter imports on purpose rather than with `import ExperimentationService`, such as a test-support
 # back end (an in-memory store for their tests). Each keeps its library product, its DocC archive
 # and its place in the docs; only the generated umbrella doesn't import it.
-NON_UMBRELLA_MODULES = ["FeatureFlagsTesting"]
+# FeatureFlagsDebugDrawer: an app links the drawer's plugins on purpose, for its debug tools, so
+# `import ExperimentationService` doesn't bring DebugDrawer into every app that reads a flag.
+NON_UMBRELLA_MODULES = ["FeatureFlagsTesting", "FeatureFlagsDebugDrawer"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -255,6 +264,7 @@ EXECUTABLES = [
 TEST_TARGETS = [
     ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
+    ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
     (f"{PROJECT}Tests", [PROJECT]),
 ]
 

@@ -123,8 +123,9 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 
 ## Views
 
-Some modules hold SwiftUI views. None does yet; the DebugDrawer plugin will be the first, and the
-examples below name the template's `GreetingCard` for its shape. View modules are ordinary
+Some modules hold SwiftUI views: `FeatureFlagsDebugDrawer` is the first, with DebugDrawer's
+Feature Flags plugin over a `FlagClient` and a Circuit Breakers plugin of its own. The examples
+below name the template's `GreetingCard` for the shape a view takes. View modules are ordinary
 library modules: in `MODULES` and Package.swift, and in the umbrella module when the package has
 one, built for macOS by Bazel and for every platform by SwiftPM.
 

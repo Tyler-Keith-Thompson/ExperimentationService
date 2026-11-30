@@ -27,7 +27,6 @@ docc_archive(
         "@platforms//os:macos": [
             ":FeatureFlagsIOSSymbolGraph",
             ":FeatureFlagsWatchOSSymbolGraph",
-            ":FeatureFlagsTVOSSymbolGraph",
             ":FeatureFlagsVisionOSSymbolGraph",
         ],
         "//conditions:default": [],
@@ -51,14 +50,6 @@ docc_symbol_graph(
     module = ":FeatureFlags",
     platform = "watchos",
     minimum_os_version = "11.0",
-    tags = ["manual"],
-)
-
-docc_symbol_graph(
-    name = "FeatureFlagsTVOSSymbolGraph",
-    module = ":FeatureFlags",
-    platform = "tvos",
-    minimum_os_version = "18.0",
     tags = ["manual"],
 )
 
