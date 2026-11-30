@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# FeatureFlag, Vendor, StaticVendor, OverrideStore and FlagClient: typed flags a vendor resolves, overrides above the vendor, defaults below it, and streams of their values as they change.
+# FeatureFlag, Vendor, StaticVendor, OverrideStore, LockStore and FlagClient: typed flags a vendor resolves, overrides above the vendor, values locked in while a feature runs, defaults below it, and streams of their values as they change.
 swift_library(
     name = "FeatureFlags",
     srcs = glob(["**/*.swift"]),

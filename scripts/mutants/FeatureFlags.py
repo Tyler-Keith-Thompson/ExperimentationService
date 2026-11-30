@@ -17,6 +17,7 @@ F = "FeatureFlag.swift"
 X = "EvaluationContext.swift"
 P = "Vendor.swift"
 I = "InMemoryOverrideStore.swift"
+L = "InMemoryLockStore.swift"
 
 MUTANTS = [
     # FlagClient
@@ -28,8 +29,9 @@ MUTANTS = [
            "FlagEvaluation(value: try Value(flagValue: answer), reason: .default)"),
     # The first mutant writes a second `.error(.typeMismatch)` above the original.
     Mutant("mismatchisvendorfailure", C, ".error(.typeMismatch)", ".error(.vendorFailure)", nth=1),
-    Mutant("contextdropped", C, "vendor.resolve(flag.key, in: context)", "vendor.resolve(flag.key, in: EvaluationContext())"),
-    Mutant("keydropped", C, "vendor.resolve(flag.key, in: context)", 'vendor.resolve("", in: context)'),
+    # `vendor.resolve(flag.key, in: context)` also captures a lock, further down: nth=0 is the evaluation.
+    Mutant("contextdropped", C, "vendor.resolve(flag.key, in: context)", "vendor.resolve(flag.key, in: EvaluationContext())", nth=0),
+    Mutant("keydropped", C, "vendor.resolve(flag.key, in: context)", 'vendor.resolve("", in: context)', nth=0),
     Mutant("valueofignorescontext", C, "evaluation(of: flag, in: context).value", "evaluation(of: flag).value"),
     # The default contexts go unmutated: a public function's default argument can't call the
     # internal mutant switch. FlagClientTests' "Without a context" test pins them.
@@ -103,6 +105,51 @@ MUTANTS = [
     Mutant("storeupdatereportswrongkey", I, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
     Mutant("storeremovereportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
     Mutant("storeremoveallreportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=2),
+    # FlagClient's locks. nth=0 of `locks.value(forKey: flag.key)` is the evaluation's read;
+    # nth=1 of `vendor.resolve(flag.key, in: context)` is the capture's resolve; nth=1 of
+    # `try? Value(flagValue: answer)` is FeatureFlag.value(lockedAt:)'s, below the capture's check;
+    # nth=2 of `value(of: flag, in: context)` is lock(_:in:)'s return, after the stream's two.
+    # lock(_:in:)'s return ignoring its context would be equivalent: the flag is locked by then,
+    # so the vendor isn't asked. The default context is a default argument, which can't be
+    # mutated; FlagClientLockTests' "Without a context" test pins it.
+    Mutant("clientdropslocks", C, "self.locks = locks", "self.locks = InMemoryLockStore()", mode="stmt"),
+    Mutant("lockignored", C, "locks.value(forKey: flag.key)", "nil", nth=0),
+    Mutant("lockwrongkey", C, "locks.value(forKey: flag.key)", 'locks.value(forKey: "")', nth=0),
+    Mutant("lockreasonresolved", C, "FlagEvaluation(value: value, reason: .locked)",
+           "FlagEvaluation(value: value, reason: .resolved)"),
+    Mutant("lockedtypeunchecked", C, "try? Value(flagValue: answer)", "defaultValue", nth=1),
+    # The last `defaultValue`: the four in the file, and one more from each of the five mutants above
+    # that write it.
+    Mutant("lockeddefaultskipped", C, "defaultValue", "nil", nth=8),
+    Mutant("lockalwaysrecaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "true"),
+    Mutant("locknevercaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "false"),
+    Mutant("lockstoresnothing", C, "locks.updateValue(lockedValue(of: flag, in: context), forKey: flag.key)", "_ = flag",
+           mode="stmt"),
+    Mutant("lockwrongstorekey", C, "locks.updateValue(lockedValue(of: flag, in: context), forKey: flag.key)",
+           'locks.updateValue(lockedValue(of: flag, in: context), forKey: "")', mode="stmt"),
+    # lockwrongstorekey writes a copy of the capture above the original, which is nth=1.
+    Mutant("lockalwaysdefault", C, "lockedValue(of: flag, in: context)", ".default", nth=1),
+    Mutant("lockreturnsdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=2),
+    Mutant("lockcaptureignorescontext", C, "vendor.resolve(flag.key, in: context)",
+           "vendor.resolve(flag.key, in: EvaluationContext())", nth=1),
+    Mutant("lockcapturewrongkey", C, "vendor.resolve(flag.key, in: context)", 'vendor.resolve("", in: context)', nth=1),
+    Mutant("lockcaptureignorestype", C, "(try? Value(flagValue: answer)) != nil", "true"),
+    Mutant("lockcapturedropsanswer", C, "return .value(answer)", "return .default", mode="stmt"),
+    Mutant("unlocknothing", C, "locks.removeValue(forKey: flag.key)", "_ = flag", mode="stmt"),
+    Mutant("valuesignorelocks", C, "locks.changes.makeAsyncIterator()",
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    # InMemoryLockStore, as InMemoryOverrideStore above.
+    Mutant("lockstoreinitempty", L, "storage = Mutex(locks)", "storage = Mutex([:])", mode="stmt"),
+    Mutant("lockstoreanswersnothing", L, "$0[key]", "nil", nth=0),
+    Mutant("lockstoreupdatestoresnothing", L, "storage.withLock { $0[key] = value }", "_ = value", mode="stmt"),
+    Mutant("lockstoreremovekeepsvalue", L, "storage.withLock { $0[key] = nil }", "_ = key", mode="stmt"),
+    Mutant("lockstoreremoveallkeepsvalues", L, "locks.removeAll()", "_ = locks", mode="stmt"),
+    Mutant("lockstoreremoveallunsorted", L, "locks.keys.sorted()", "locks.keys.sorted(by: >)"),
+    Mutant("lockstoreremoveallreportsnone", L, "locks.keys.sorted()", "[String]()"),
+    Mutant("lockstoreupdatereportsnothing", L, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
+    Mutant("lockstoreupdatereportswrongkey", L, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
+    Mutant("lockstoreremovereportsnothing", L, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
+    Mutant("lockstoreremoveallreportsnothing", L, "changedKeys.send(key)", "_ = key", mode="stmt", nth=2),
     # Vendor's default changes. A default that never ends leaves the listener of a vendor without
     # changes waiting, so the suite's time limit catches it.
     Mutant("defaultchangesneverend", P, "[String]().async.eraseToAnyAsyncSequence()",

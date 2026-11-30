@@ -5,6 +5,9 @@ public struct FlagEvaluation<Value: FlagValueConvertible>: Sendable {
         /// The client's ``OverrideStore`` held an override of the flag's type, so the vendor
         /// wasn't asked.
         case override
+        /// The client's ``LockStore`` held the value the flag was locked at when a feature
+        /// started (``FlagClient/lock(_:in:)``), so the vendor wasn't asked.
+        case locked
         /// The vendor answered.
         case resolved
         /// The vendor had no answer, so the flag has its default value.

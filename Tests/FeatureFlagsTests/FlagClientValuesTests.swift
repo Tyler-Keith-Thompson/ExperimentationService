@@ -2,10 +2,11 @@
 // can be copied into another file and still run. Nothing here is shared but the imports.
 //
 // No test sleeps. A stream's first element is requested before the vendor changes, and requesting
-// it subscribes the stream to the vendor's and the overrides' changes, so every change after it is
-// heard. A stream ends only when both end, and an InMemoryOverrideStore's never do, so a test that
-// must see the end of a stream, or count what it emits, ends the vendor's changes itself and gives
-// the client a MockOverrideStore whose changes end.
+// it subscribes the stream to the vendor's, the overrides' and the locks' changes, so every change
+// after it is heard. A stream ends only when all three end, and an InMemoryOverrideStore's and an
+// InMemoryLockStore's never do, so a test that must see the end of a stream, or count what it
+// emits, ends the vendor's changes itself and gives the client a MockOverrideStore and a
+// MockLockStore whose changes end.
 
 import Afluent
 import FeatureFlags
@@ -47,7 +48,11 @@ struct FlagClientValuesTests {
         given(overrides)
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .value(forKey: .any).willReturn(nil)
-        let sut = FlagClient(vendor: vendor, overrides: overrides)
+        let locks = MockLockStore()
+        given(locks)
+            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
+            .value(forKey: .any).willReturn(nil)
+        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks)
         let expected = [2]
         var iterator = sut.values(of: flag).makeAsyncIterator()
         _ = try await iterator.next()
@@ -102,7 +107,11 @@ struct FlagClientValuesTests {
         given(overrides)
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .value(forKey: .any).willReturn(nil)
-        let sut = FlagClient(vendor: vendor, overrides: overrides)
+        let locks = MockLockStore()
+        given(locks)
+            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
+            .value(forKey: .any).willReturn(nil)
+        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks)
         let expected = [2]
         var iterator = sut.values(of: flag).makeAsyncIterator()
         _ = try await iterator.next()
@@ -194,7 +203,7 @@ struct FlagClientValuesTests {
         verify(vendor).resolve(.value("limit"), in: .value(expected)).called(2)
     }
 
-    @Test("The stream ends when both the vendor's changes and the overrides' changes end")
+    @Test("The stream ends when the vendor's, the overrides' and the locks' changes have all ended")
     func endsWithChanges() async throws {
         let flag = FeatureFlag("limit", default: 0)
         let vendorChanges = PassthroughSubject<String>()
@@ -207,13 +216,19 @@ struct FlagClientValuesTests {
         given(overrides)
             .changes.willReturn(overrideChanges.eraseToAnyAsyncSequence())
             .value(forKey: .any).willReturn(nil)
-        let sut = FlagClient(vendor: vendor, overrides: overrides)
+        let lockChanges = PassthroughSubject<String>()
+        let locks = MockLockStore()
+        given(locks)
+            .changes.willReturn(lockChanges.eraseToAnyAsyncSequence())
+            .value(forKey: .any).willReturn(nil)
+        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks)
         let expected: Int? = nil
         var iterator = sut.values(of: flag).makeAsyncIterator()
         _ = try await iterator.next()
 
         vendorChanges.send(completion: .finished)
         overrideChanges.send(completion: .finished)
+        lockChanges.send(completion: .finished)
         let actual = try await iterator.next()
 
         #expect(actual == expected)
@@ -283,7 +298,9 @@ struct FlagClientValuesTests {
         given(vendor).resolve(.any, in: .any).willReturn(.int(1))
         let overrides = MockOverrideStore()
         given(overrides).value(forKey: .any).willReturn(nil)
-        let sut = FlagClient(vendor: vendor, overrides: overrides)
+        let locks = MockLockStore()
+        given(locks).value(forKey: .any).willReturn(nil)
+        let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks)
 
         _ = sut.values(of: flag).makeAsyncIterator()
 
@@ -291,16 +308,22 @@ struct FlagClientValuesTests {
         verify(vendor).changes.called(.never)
         verify(overrides).value(forKey: .any).called(.never)
         verify(overrides).changes.called(.never)
+        verify(locks).value(forKey: .any).called(.never)
+        verify(locks).changes.called(.never)
     }
 
-    @Test("A vendor that doesn't report changes gives the flag's value, then ends with the overrides' changes")
+    @Test("A vendor that doesn't report changes gives the flag's value, then ends with the stores' changes")
     func vendorWithoutChanges() async throws {
         let flag = FeatureFlag("limit", default: 0)
         let overrides = MockOverrideStore()
         given(overrides)
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .value(forKey: .any).willReturn(nil)
-        let sut = FlagClient(vendor: AnswersOne(), overrides: overrides)
+        let locks = MockLockStore()
+        given(locks)
+            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
+            .value(forKey: .any).willReturn(nil)
+        let sut = FlagClient(vendor: AnswersOne(), overrides: overrides, locks: locks)
         let expected = [1]
 
         var actual = [Int]()
