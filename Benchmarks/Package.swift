@@ -15,12 +15,12 @@ let package = Package(
     ],
     targets: [
         .executableTarget(
-            name: "GreetingsBenchmarks",
+            name: "FeatureFlagsBenchmarks",
             dependencies: [
                 .product(name: "Benchmark", package: "benchmark"),
-                .product(name: "Greetings", package: "ExperimentationService"),
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
             ],
-            path: "Benchmarks/GreetingsBenchmarks",
+            path: "Benchmarks/FeatureFlagsBenchmarks",
             plugins: [.plugin(name: "BenchmarkPlugin", package: "benchmark")]
         ),
     ]

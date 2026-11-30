@@ -16,32 +16,26 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 // the type checker.
 let products: [Product] = [
     .library(name: "ExperimentationService", targets: ["ExperimentationService"]),
-    .library(name: "Greetings", targets: ["Greetings"]),
-    .library(name: "GreetingsUI", targets: ["GreetingsUI"]),
+    .library(name: "FeatureFlags", targets: ["FeatureFlags"]),
 ]
 
 let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/x-sheep/swift-property-based", from: "2.0.1"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", .upToNextMinor(from: "0.0.1")),
-    .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
-    .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.19.7"),
-    .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
+    .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
 ]
 
 let targets: [Target] = [
-    // Example
-    .target(name: "Greetings", exclude: bazelFiles),
-    .target(name: "GreetingsUI", dependencies: ["Greetings"], exclude: bazelFiles),
+    // Core
+    .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
 
     // Umbrella: `import ExperimentationService` imports every module.
-    .target(name: "ExperimentationService", dependencies: ["Greetings", "GreetingsUI"], exclude: bazelFiles),
+    .target(name: "ExperimentationService", dependencies: ["FeatureFlags"], exclude: bazelFiles),
 
     // Shared fixtures (data only) for every test target.
     .target(name: "ExperimentationServiceTestSupport", path: "Tests/ExperimentationServiceTestSupport", exclude: bazelFiles),
 
-    .testTarget(name: "GreetingsTests", dependencies: ["Greetings", "ExperimentationServiceTestSupport", .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "Generators", package: "swiftprng"), .product(name: "Sampling", package: "swiftprng")], exclude: bazelFiles),
+    .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),
-    .testTarget(name: "GreetingsUITests", dependencies: ["GreetingsUI", "Greetings", .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))], exclude: ["BUILD.bazel", "__Snapshots__"]),
 ]
 
 let package = Package(

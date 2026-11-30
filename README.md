@@ -21,7 +21,7 @@ Then add a product to your target, either the umbrella or individual modules:
 .target(name: "MyApp", dependencies: [
     .product(name: "ExperimentationService", package: "ExperimentationService"),
     // or, for example:
-    // .product(name: "Greetings", package: "ExperimentationService"),
+    // .product(name: "FeatureFlags", package: "ExperimentationService"),
 ]),
 ```
 
@@ -32,16 +32,16 @@ Every example here is a test in `Tests/ExperimentationServiceTests`, so it canno
 ```swift
 import ExperimentationService
 
-let greeting = try Greeting(name: "Ada").formal().punctuated(with: "!")
-print(greeting.text)  // Good day, Ada!
+let newCheckout = FeatureFlag("new-checkout", default: false)
+let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
+print(client.value(of: newCheckout))  // true
 ```
 
 ## Modules
 
 | Module | Holds |
 |---|---|
-| `Greetings` | `Greeting`: a greeting composed from a name and modifiers |
-| `GreetingsUI` | `GreetingCard`: a SwiftUI view of a greeting, on macOS and iOS |
+| `FeatureFlags` | `FeatureFlag`, `Vendor`, `StaticVendor` and `FlagClient`: typed flags a vendor resolves, falling back to their defaults |
 
 ## Development
 

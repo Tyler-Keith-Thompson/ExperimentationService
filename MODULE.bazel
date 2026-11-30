@@ -59,6 +59,7 @@ use_repo(
     "swift_deps_info",
     "swift_package",
     "swiftpkg_swift_property_based",
+    "swiftpkg_mockable",
     "swiftpkg_swiftprng",
     "swiftpkg_swift_snapshot_testing",
     "swiftpkg_viewinspector",

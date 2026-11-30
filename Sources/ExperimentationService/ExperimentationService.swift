@@ -2,5 +2,4 @@
 //
 // Umbrella: `import ExperimentationService` imports every module.
 
-@_exported import Greetings
-@_exported import GreetingsUI
+@_exported import FeatureFlags

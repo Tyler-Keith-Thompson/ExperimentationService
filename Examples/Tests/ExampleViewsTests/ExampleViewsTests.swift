@@ -1,12 +1,12 @@
 import ExampleViews
-import Greetings
+import FeatureFlags
 import Testing
 
 @Suite struct ExampleViewsTests {
-    @Test func `The example apps open by greeting the world casually`() throws {
-        let expected = "Hi, World!"
+    @Test func `The example apps open with the greeting the static vendor holds`() {
+        let expected = FlagEvaluation(value: "Hello, World!", reason: .resolved)
 
-        let actual = try Greeting.example().text
+        let actual = FlagClient.example.evaluation(of: .greeting)
 
         #expect(actual == expected)
     }

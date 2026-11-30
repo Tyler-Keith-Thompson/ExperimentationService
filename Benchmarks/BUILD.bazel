@@ -15,21 +15,20 @@ MANIFESTS = [
 # Every target directory SwiftPM needs to load the root manifest.
 LIBRARY_DIRECTORIES = [
     "Sources/ExperimentationService",
-    "Sources/Greetings",
-    "Sources/GreetingsUI",
+    "Sources/FeatureFlags",
     "Tests/ExperimentationServiceTestSupport",
 ]
 
 # Every benchmark target, each of which SwiftPM needs to load this package's manifest.
 BENCHMARKS = [
-    "GreetingsBenchmarks",
+    "FeatureFlagsBenchmarks",
 ]
 
 simulated_benchmark(
-    name = "GreetingsBenchmarks",
-    srcs = glob(["Benchmarks/GreetingsBenchmarks/**"]),
+    name = "FeatureFlagsBenchmarks",
+    srcs = glob(["Benchmarks/FeatureFlagsBenchmarks/**"]),
     modules = [
-        "//Sources/Greetings",
+        "//Sources/FeatureFlags",
     ],
     manifests = MANIFESTS,
     library_directories = LIBRARY_DIRECTORIES,

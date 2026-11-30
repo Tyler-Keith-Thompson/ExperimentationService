@@ -18,12 +18,12 @@ let package = Package(
     targets: [
         .target(
             name: "ExampleViews",
-            dependencies: [.product(name: "Greetings", package: "ExperimentationService")],
+            dependencies: [.product(name: "FeatureFlags", package: "ExperimentationService")],
             exclude: bazelFiles
         ),
         .testTarget(
             name: "ExampleViewsTests",
-            dependencies: ["ExampleViews", .product(name: "Greetings", package: "ExperimentationService")]
+            dependencies: ["ExampleViews", .product(name: "FeatureFlags", package: "ExperimentationService")]
         ),
     ]
 )

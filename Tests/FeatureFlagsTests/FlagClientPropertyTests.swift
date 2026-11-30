@@ -1,0 +1,41 @@
+// Property tests against a naive reference: a dictionary lookup with a fallback.
+// Each test is self-contained; see FlagClientTests.swift.
+
+import FeatureFlags
+import ExperimentationServiceTestSupport
+import PropertyBased
+import Testing
+
+@Suite("FlagClient: properties")
+struct FlagClientPropertyTests {
+    @Test("A Bool flag's value is the vendor's when it has one, else the default", .tags(.randomized))
+    func matchesLookup() async {
+        let key = Gen.element(of: ["a", "b", "c", "d", "e"]).map { $0! }
+        let dictionaries = zip(key, Gen.bool()).dictionary(ofAtMost: 0 ... 5)
+        let defaultValue = Gen.bool()
+        await propertyCheck(count: 500, input: dictionaries, key, defaultValue) { values, key, defaultValue in
+            let sut = FlagClient(vendor: StaticVendor(values.mapValues(FlagValue.bool)))
+            let expected = FlagEvaluation(
+                value: values[key] ?? defaultValue,
+                reason: values[key] == nil ? .default : .resolved
+            )
+
+            let actual = sut.evaluation(of: FeatureFlag(key, default: defaultValue))
+
+            #expect(actual == expected)
+        }
+    }
+
+    @Test("An Int flag holds any whole number the vendor answers", .tags(.randomized))
+    func intRoundTrip() async {
+        let number = Gen.int(in: Int.min ... Int.max)
+        await propertyCheck(count: 500, input: number) { number in
+            let sut = FlagClient(vendor: StaticVendor(["limit": .int(number)]))
+            let expected = number
+
+            let actual = sut.value(of: FeatureFlag("limit", default: 0))
+
+            #expect(actual == expected)
+        }
+    }
+}

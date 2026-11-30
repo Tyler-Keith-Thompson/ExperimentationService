@@ -6,8 +6,9 @@ import Testing
 @Suite("README examples")
 struct READMEExamplesTests {
     @Test("Usage")
-    func usage() throws {
-        let greeting = try Greeting(name: "Ada").formal().punctuated(with: "!")
-        #expect(greeting.text == "Good day, Ada!")
+    func usage() {
+        let newCheckout = FeatureFlag("new-checkout", default: false)
+        let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
+        #expect(client.value(of: newCheckout) == true)
     }
 }

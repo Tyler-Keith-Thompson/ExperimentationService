@@ -9,5 +9,5 @@ swift_library(
     module_name = "ExampleViews",
     tags = ["manual"],
     visibility = ["//Examples:__subpackages__"],
-    deps = ["//Sources/Greetings"],
+    deps = ["//Sources/FeatureFlags"],
 )

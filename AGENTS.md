@@ -21,8 +21,7 @@ tools/tvos/                      The tvOS simulator tests' runner (TVOS_SIMULATO
 tools/visionos/                  The visionOS simulator tests' runner (VISIONOS_SIMULATOR_TESTS) and the hosted ones' app
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
 tools/docc_platforms/            The DocC rules' test: a UIKit-only type reaches an archive through its iOS symbol graph
-Sources/GreetingsUI/             GreetingCard, a SwiftUI view of a Greeting for macOS and iOS
-Tests/GreetingsUITests/          Its ViewInspector and snapshot tests, run on the Mac; __Snapshots__ the references
+Sources/FeatureFlags/            FeatureFlag, Vendor, StaticVendor and FlagClient: the vendor-neutral core
 tools/lint.bzl                   `just lint`: SwiftLint (.swiftlint.yml) and a11y-check over first-party targets
 Tests/ExperimentationServiceTests/          The README examples, verbatim
 Tests/ExperimentationServiceTestSupport/    Shared test fixtures (data only)
@@ -124,8 +123,8 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 
 ## Views
 
-Some modules hold SwiftUI views. The template's example is `GreetingsUI` (`GreetingCard`, a view
-of a `Greeting`), to be replaced by the project's first real view module. View modules are ordinary
+Some modules hold SwiftUI views. None does yet; the DebugDrawer plugin will be the first, and the
+examples below name the template's `GreetingCard` for its shape. View modules are ordinary
 library modules: in `MODULES` and Package.swift, and in the umbrella module when the package has
 one, built for macOS by Bazel and for every platform by SwiftPM.
 
@@ -193,7 +192,7 @@ have.
    - a property test against a naive reference (`swift-property-based`).
    - planted bugs in `scripts/mutants/<Module>.py` for the new code, then `just mutate <Module>`:
      every mutant caught, or a note in the spec on why a survivor is equivalent. A new module
-     gets a spec of its own, copied from `Greetings.py`. A simulator test target in the spec's
+     gets a spec of its own, copied from `FeatureFlags.py`. A simulator test target in the spec's
      `TESTS` runs through Bazel, in a copy of the workspace, for the mutants the Mac tests let
      through, so a mutant in code under `#if canImport(UIKit)` is caught there.
 3. **A README example**, if the feature changes how the package is introduced, copied verbatim

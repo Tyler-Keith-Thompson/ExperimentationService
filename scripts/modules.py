@@ -44,7 +44,7 @@ PACKAGES = [
     ("swiftprng", "https://github.com/Tyler-Keith-Thompson/SwiftPRNG", "minor:0.0.1"),
     # Mocks generated from protocols (`@Mockable`). Uncomment when a module first needs one; see
     # MOCKING below.
-    # ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
+    ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
     # View tests only: view inspection, snapshots, and the issue reporting snapshot failures go
     # through (IssueReportingTestSupport routes it to Swift Testing).
     ("viewinspector", "https://github.com/nalexn/ViewInspector", "minor:0.10.5"),
@@ -64,7 +64,7 @@ APPLE_ONLY_PACKAGES = ["viewinspector", "swift-snapshot-testing", "xctest-dynami
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by
 # name. Bazel runs them on macOS alone: elsewhere they are incompatible, so `bazel test //...` skips
 # them, where a test binary that ran no tests would fail. SwiftPM still builds them, empty, on Linux.
-APPLE_ONLY_TESTS = ["GreetingsUITests"]
+APPLE_ONLY_TESTS = []
 
 # Test targets that also run in the iOS simulator, by name: tests of a module every platform builds
 # that holds code for UIKit alone (`#if canImport(UIKit)`). Each stays in Package.swift and keeps
@@ -86,9 +86,9 @@ SIMULATOR_TESTS = []
 # !os(visionOS)`, as none of those has them. Needs tools/<platform> and tools/apple_simulator, which
 # --watchos, --tvos and --visionos ship. A target in PERFORMANCE_TESTS too takes only its debug
 # tests into the simulator.
-WATCH_SIMULATOR_TESTS = ["GreetingsTests"]
-TVOS_SIMULATOR_TESTS = ["GreetingsTests"]
-VISIONOS_SIMULATOR_TESTS = ["GreetingsTests"]
+WATCH_SIMULATOR_TESTS = ["FeatureFlagsTests"]
+TVOS_SIMULATOR_TESTS = ["FeatureFlagsTests"]
+VISIONOS_SIMULATOR_TESTS = ["FeatureFlagsTests"]
 # Of the test targets in TVOS_SIMULATOR_TESTS and VISIONOS_SIMULATOR_TESTS, those whose tests run
 # inside a host app (tools/<platform>:test_host) rather than hostless: tests of code that needs a
 # running application or a scene (UIApplication.shared, connectedScenes, a window). A hosted run goes
@@ -129,9 +129,8 @@ MOCKING = "mockable/Mockable"
 
 # (name, group, description, dependencies)
 MODULES = [
-    # Example
-    ("Greetings", "Example", "Greeting: a greeting composed from a name and modifiers. Replace with the first real module.", []),
-    ("GreetingsUI", "Example", "GreetingCard: a SwiftUI view of a greeting, on macOS and iOS. Replace with the first real view module.", ["Greetings"]),
+    # Core
+    ("FeatureFlags", "Core", "FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults.", ["mockable/Mockable"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -248,9 +247,8 @@ EXECUTABLES = [
 # Test targets. SwiftPM rejects a target with no sources, so list a target only once its directory
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
-    ("GreetingsTests", ["Greetings", TEST_SUPPORT, "swift-property-based/PropertyBased", "swiftprng/Generators", "swiftprng/Sampling"]),
+    ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased"]),
     (f"{PROJECT}Tests", [PROJECT]),
-    ("GreetingsUITests", ["GreetingsUI", "Greetings", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from
@@ -301,7 +299,7 @@ SIMULATOR_TEST_TAG = "resources:simulator:1"
 # Benchmarks/Benchmarks/<name>; its Bazel target (tools/benchmarks.bzl) caches its simulated counts,
 # so `just bench-simulated` measures again only the targets whose modules or sources changed.
 BENCHMARKS = [
-    ("GreetingsBenchmarks", ["Greetings"]),
+    ("FeatureFlagsBenchmarks", ["FeatureFlags"]),
 ]
 BENCHMARK_PACKAGE = ("https://github.com/ordo-one/benchmark", "1.27.0")
 

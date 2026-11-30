@@ -1,6 +1,15 @@
 {
-  "originHash" : "3d1efc8d7d9b69ffcdb6703db67279f8a28b5861236e93549f1e9799f7e7814c",
+  "originHash" : "bb7f88c4e8eb176be805f87aa7462f929c64e6f6e2fa51232e9e7d13fb8e054c",
   "pins" : [
+    {
+      "identity" : "mockable",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Kolos65/Mockable",
+      "state" : {
+        "revision" : "274f1cd6e982cd51aef227d7e7c45ddf4ce3f191",
+        "version" : "0.6.5"
+      }
+    },
     {
       "identity" : "swift-custom-dump",
       "kind" : "remoteSourceControl",
@@ -42,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/swiftlang/swift-syntax",
       "state" : {
-        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
-        "version" : "604.0.0"
+        "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
+        "version" : "603.0.2"
       }
     },
     {

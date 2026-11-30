@@ -5,7 +5,7 @@ library by path (`..`), so the published package never depends on what the examp
 
 | Path | What it is |
 |---|---|
-| `Sources/ExampleViews` | `ExampleView`, the SwiftUI screen the apps share, and `Greeting.example` |
+| `Sources/ExampleViews` | `ExampleView`, the SwiftUI screen the apps share, and `FlagClient.example`, the flags it reads |
 | `Tests/ExampleViewsTests` | Its tests (`just examples-test`) |
 | `Apps/ExampleApp` | The app: one `@main` source; Bazel applications for iPhone and iPad, Mac, visionOS and watchOS |
 

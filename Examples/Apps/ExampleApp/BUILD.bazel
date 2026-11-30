@@ -16,7 +16,7 @@ swift_library(
     tags = ["manual"],
     deps = [
         "//Examples/Sources/ExampleViews",
-        "//Sources/Greetings",
+        "//Sources/FeatureFlags",
     ],
 )
 
