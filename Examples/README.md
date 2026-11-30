@@ -10,6 +10,8 @@ library by path (`..`), so the published package never depends on what the examp
 | `Apps/ExampleApp` | The app: one `@main` source; Bazel applications for iPhone and iPad, Mac, visionOS and watchOS |
 | `Sources/UnleashExample` | `UnleashVendor`, a vendor over Unleash's Swift SDK (see below) |
 | `Tests/UnleashExampleTests` | Its tests, against a recorded Frontend API response |
+| `Sources/LaunchDarklyExample` | `LaunchDarklyVendor`, a vendor over LaunchDarkly's Swift SDK (see below) |
+| `Tests/LaunchDarklyExampleTests` | Its tests, against a recorded evaluation response and stream patch |
 
 SwiftPM builds and tests the package (`just examples-test`). The apps need application bundles,
 which SwiftPM doesn't make, so Bazel builds them from the hand-written `BUILD.bazel` files here.
@@ -54,3 +56,39 @@ try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
 The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, and the
 target's sources and tests sit under `#if canImport(UnleashProxyClientSwift)`, so on Linux the
 package still builds, with this target empty.
+
+## LaunchDarkly
+
+`LaunchDarklyVendor` answers flags from LaunchDarkly through its Swift SDK,
+[ios-client-sdk](https://github.com/launchdarkly/ios-client-sdk). Like the Unleash vendor, it's an
+example to copy into an app, not part of the library.
+
+```swift
+let vendor = LaunchDarklyVendor(configuration: try LaunchDarklyConfiguration(
+    mobileKey: settings.launchDarklyMobileKey
+))
+let client = FlagClient(vendors: [vendor, StaticVendor(bundledDefaults)])
+try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
+```
+
+- `start(for:)` starts the SDK the first time and switches its context after that. It ends once
+  the context's flags have arrived, or throws `LaunchDarklyStartError.timedOut` after
+  `startWaitTime`, while the SDK keeps trying. The SDK streams updates and handles reconnecting and
+  backoff itself. On watchOS it polls instead.
+- The context maps the way LaunchDarkly's OpenFeature providers map one. The targeting key becomes
+  the key, and the `kind` attribute sets the kind (`user` if absent). The `name` and `anonymous`
+  attributes set those fields, and `privateAttributes` lists the attributes to keep out of
+  analytics events. Every other attribute becomes a custom attribute. A context with no key is
+  anonymous, and the SDK generates a key for it.
+- A flag's JSON value comes back as a `FlagValue`. A flag the SDK doesn't have, or one whose value
+  is null, answers `nil`, so the client moves on to its next vendor.
+- After a start, `changes` gives the key of each flag an update changes. It ends when the vendor is
+  released.
+- The SDK keeps one client per process, so an app should make one vendor. A second vendor's start
+  switches the existing client to its context, for both vendors, rather than starting another.
+  Releasing the vendor that started the client closes it; releasing any other leaves it running.
+- `startWaitTime` must be more than zero; the configuration throws
+  `LaunchDarklyConfiguration.InvalidArgument.nonPositiveStartWait` otherwise.
+
+The SDK builds only for Apple platforms. As with Unleash, `Package.swift` declares it only on an
+Apple host, and its sources and tests sit under `#if canImport(LaunchDarkly)`.

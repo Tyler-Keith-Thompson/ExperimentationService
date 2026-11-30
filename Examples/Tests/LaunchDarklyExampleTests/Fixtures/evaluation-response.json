@@ -1,0 +1,45 @@
+{
+  "new-checkout": {
+    "value": true,
+    "variation": 0,
+    "version": 12,
+    "flagVersion": 4,
+    "trackEvents": false
+  },
+  "checkout-layout": {
+    "value": "stepped",
+    "variation": 2,
+    "version": 12,
+    "flagVersion": 7,
+    "trackEvents": true,
+    "reason": {
+      "kind": "RULE_MATCH",
+      "ruleIndex": 0,
+      "ruleId": "a1b2c3"
+    }
+  },
+  "banner": {
+    "value": {
+      "title": "Spring sale",
+      "discount": 0.2,
+      "colors": ["red", "gold"]
+    },
+    "variation": 1,
+    "version": 12,
+    "flagVersion": 2,
+    "trackEvents": false
+  },
+  "max-items": {
+    "value": 25,
+    "variation": 0,
+    "version": 12,
+    "flagVersion": 1,
+    "trackEvents": false
+  },
+  "retired-banner": {
+    "value": null,
+    "version": 12,
+    "flagVersion": 9,
+    "trackEvents": false
+  }
+}

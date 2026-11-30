@@ -11,12 +11,17 @@ let bazelFiles = ["BUILD.bazel"]
 let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS]
 
 // Unleash's SDK builds for Apple platforms alone: it uses URLSession without FoundationNetworking
-// and Combine's ObservableObject. So it's declared on an Apple host alone, as the root manifest
-// does its Apple-only packages, and UnleashExample's sources and tests sit under
-// `#if canImport(UnleashProxyClientSwift)`, which leaves them empty on Linux.
+// and Combine's ObservableObject. LaunchDarkly's does too: its manifest names only Apple platforms,
+// and it reaches for SystemConfiguration and the platforms' UI frameworks. So both are declared on
+// an Apple host alone, as the root manifest does its Apple-only packages, and each example's
+// sources and tests sit under `#if canImport(<SDK module>)`, which leaves them empty on Linux.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Unleash/unleash-proxy-client-swift", from: "2.5.2"),
+    .package(url: "https://github.com/launchdarkly/ios-client-sdk", from: "11.8.1"),
+    // LaunchDarkly's stream library, whose handler types the LaunchDarkly tests drive. The SDK pins
+    // it exactly, so this resolves to the SDK's version.
+    .package(url: "https://github.com/LaunchDarkly/swift-eventsource.git", from: "3.4.0"),
 ]
 
 func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
@@ -80,6 +85,37 @@ let package = Package(
                 )
             ),
             resources: [.copy("Fixtures")]
+        ),
+        // A vendor over LaunchDarkly's Swift SDK: an adapter an app copies, not a module the library ships.
+        .target(
+            name: "LaunchDarklyExample",
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+            ] + appleOnly(
+                .product(name: "LaunchDarkly", package: "ios-client-sdk", condition: .when(platforms: applePlatforms))
+            ),
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        .testTarget(
+            name: "LaunchDarklyExampleTests",
+            dependencies: [
+                "LaunchDarklyExample",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+            ] + appleOnly(
+                .product(name: "LaunchDarkly", package: "ios-client-sdk", condition: .when(platforms: applePlatforms)),
+                // The SDK's stream handler types, which its stream seam hands the tests.
+                .product(name: "LDSwiftEventSource", package: "swift-eventsource", condition: .when(platforms: applePlatforms))
+            ),
+            resources: [.copy("Fixtures")],
+            // The tests mock the SDK's own internal seams (its network service and caches), whose
+            // Mockable refinements live in the test target, so it generates mocks too.
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
         ),
     ]
 )
