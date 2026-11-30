@@ -4,3 +4,4 @@
 
 @_exported import FeatureFlags
 @_exported import JSONVendorModule
+@_exported import OFREPVendorModule

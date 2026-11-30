@@ -43,6 +43,7 @@ print(client.value(of: newCheckout))  // true
 |---|---|
 | `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
 | `JSONVendorModule` | `JSONVendor`: a vendor that answers from a JSON document of flag values, a file you bundle or bytes you download, and reports the keys a reload changes |
+| `OFREPVendorModule` | `OFREPVendor`: a vendor that evaluates every flag for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), answers from what it fetched, refreshes on a clock and reports the keys a refresh changes |
 | `FeatureFlagsTesting` | `TestVendor` and the `flagValues` trait: flag values your tests set, change and pin for one test (add it to test targets; `import ExperimentationService` leaves it out) |
 | `FeatureFlagsDebugDrawer` | `FlagClientProvider` and `CircuitBreakersPlugin`: [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugins that show why each flag and experiment has its value, override them, and trip or reset circuit breakers (Apple platforms; `import ExperimentationService` leaves it out) |
 

@@ -1,0 +1,52 @@
+{
+  "flags": [
+    {
+      "key": "new-checkout",
+      "value": true,
+      "reason": "TARGETING_MATCH",
+      "variant": "on",
+      "metadata": {"team": "payments"}
+    },
+    {
+      "key": "limit",
+      "value": 3,
+      "reason": "STATIC",
+      "variant": "three"
+    },
+    {
+      "key": "ratio",
+      "value": 0.25,
+      "reason": "SPLIT",
+      "variant": "quarter"
+    },
+    {
+      "key": "theme",
+      "value": "dark",
+      "reason": "DEFAULT",
+      "variant": "dark"
+    },
+    {
+      "key": "banner",
+      "value": {"title": "Sale", "priority": 2, "tags": ["spring", "shoes"], "subtitle": null},
+      "reason": "STATIC",
+      "variant": "sale"
+    },
+    {
+      "key": "checkout-test",
+      "value": "treatment",
+      "reason": "SPLIT",
+      "variant": "treatment"
+    },
+    {
+      "key": "legacy-search",
+      "errorCode": "TYPE_MISMATCH",
+      "errorDetails": "flag legacy-search is a string, not a boolean"
+    },
+    {
+      "key": "retired",
+      "errorCode": "FLAG_NOT_FOUND",
+      "errorDetails": "flag retired was not found"
+    }
+  ],
+  "metadata": {"flagSetVersion": "v12"}
+}

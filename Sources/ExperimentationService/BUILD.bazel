@@ -11,6 +11,7 @@ swift_library(
     deps = [
         "//Sources/FeatureFlags",
         "//Sources/JSONVendorModule",
+        "//Sources/OFREPVendorModule",
     ],
     visibility = ["//visibility:public"],
 )
@@ -23,6 +24,7 @@ docc_archive(
     deps = [
         "//Sources/FeatureFlags:FeatureFlagsDocumentation",
         "//Sources/JSONVendorModule:JSONVendorModuleDocumentation",
+        "//Sources/OFREPVendorModule:OFREPVendorModuleDocumentation",
         "//Sources/FeatureFlagsTesting:FeatureFlagsTestingDocumentation",
         "//Sources/FeatureFlagsDebugDrawer:FeatureFlagsDebugDrawerDocumentation",
     ],

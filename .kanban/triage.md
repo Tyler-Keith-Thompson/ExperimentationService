@@ -14,7 +14,8 @@ small, typed, testable core that no single vendor shapes.
 - CircuitBreaker: a switch that exists only to shut off a misbehaving thing, and nothing else.
 - Overrides: local, layered values above vendor values (debug, tests, QA), with clear precedence.
 - Vendor adapters, each its own module, none required by the core; a local/static vendor and a
-  testing vendor ship with the package.
+  testing vendor ship with the package. A vendor with a dedicated Swift SDK gets an example
+  adapter in `Examples/` over that SDK, not a module of the package (D1).
 - Composing vendors: priority order and fallbacks when one fails or has no answer.
 - The DebugDrawer plugin: view, override and reset flags, experiments and circuit breakers in the app.
 - Test support for adopters (a fake vendor, a way to pin values in tests), docs and examples.
@@ -57,9 +58,13 @@ small, typed, testable core that no single vendor shapes.
   not depend on an open question below.
 
 ## Decisions
-- D1. Vendor adapters talk to the vendor's public HTTP/streaming API through an injected transport
-  rather than wrapping the vendor's SDK, so they build on Linux and carry no binary dependencies.
-  An SDK-wrapping adapter waits on Q2.
+- D1. A vendor with a dedicated Swift SDK (LaunchDarkly, PostHog, Statsig, ConfigCat, Split,
+  Unleash) is reached through that SDK, and the project ships an example adapter for it in the
+  `Examples/` package (owner: "vendors with dedicated SDKs should just use them; we might only ship
+  examples instead of full integrations"), so the published package never depends on a vendor SDK.
+  A vendor without one, or an open protocol (OFREP), gets a package module that talks HTTP through
+  the owner's RESTService, injected through DependencyInjection, so it builds on Linux and tests
+  without the network.
 - D2. Precedence, highest first: circuit breaker, override, locked-in value, vendor value, default.
 - D3. A locked-in value is held until the feature that locked it ends it (or an override/breaker
   supersedes it), stored through a pluggable store; in-memory by default.
@@ -72,8 +77,6 @@ small, typed, testable core that no single vendor shapes.
 - Q1. Which named vendors matter most, and in what order, beyond the first batch in the starter
   backlog (Split, LaunchDarkly, Unleash, PostHog, ConfigCat, Statsig)? Firebase Remote Config,
   Optimizely, Eppo, GrowthBook, Amplitude Experiment, Flagsmith, DevCycle?
-- Q2. Should any adapter wrap a vendor's own SDK (for vendors whose client-side evaluation is only
-  practical through it), as an Apple-only module?
 - Q3. Should locked-in values survive app relaunch (UserDefaults/file store), and scoped per user?
 - Q4. Who can trip a CircuitBreaker: only local code and overrides, or also a remote vendor flag?
   And can a tripped breaker reset itself?

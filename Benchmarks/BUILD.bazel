@@ -19,6 +19,7 @@ LIBRARY_DIRECTORIES = [
     "Sources/FeatureFlagsDebugDrawer",
     "Sources/FeatureFlagsTesting",
     "Sources/JSONVendorModule",
+    "Sources/OFREPVendorModule",
     "Tests/ExperimentationServiceTestSupport",
 ]
 
