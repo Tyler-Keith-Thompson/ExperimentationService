@@ -3,3 +3,4 @@
 // Umbrella: `import ExperimentationService` imports every module.
 
 @_exported import FeatureFlags
+@_exported import JSONVendorModule

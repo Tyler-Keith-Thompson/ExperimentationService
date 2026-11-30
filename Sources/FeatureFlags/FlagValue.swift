@@ -35,3 +35,41 @@ extension FlagValue: Encodable {
         }
     }
 }
+
+extension FlagValue: Decodable {
+    /// Decodes the JSON value as the case it reads as: `null` as ``FlagValue/null``, `true` as a
+    /// Boolean, a number with no fraction (`3`, `3.0`, `3e2`) that fits an `Int` as a whole number,
+    /// any other number as a floating-point one, an array as a list and an object as a structure.
+    ///
+    /// JSON writes a whole floating-point number as an integer, so `.double(2.0)` comes back as
+    /// `.int(2)`; a `Double` flag reads either.
+    ///
+    /// - Throws: `DecodingError.dataCorrupted` when the value is none of those shapes, as a
+    ///   decoder other than JSON's can give; the decoder's error when it can't read a value.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        // The order matters: a Boolean before a number, so a decoder that reads `true` as `1`
+        // still gives a Boolean, and a whole number before a floating-point one, which would
+        // read `3` too.
+        if container.decodeNil() {
+            self = .null
+        } else if let value = try? container.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? container.decode(Int.self) {
+            self = .int(value)
+        } else if let value = try? container.decode(Double.self) {
+            self = .double(value)
+        } else if let value = try? container.decode(String.self) {
+            self = .string(value)
+        } else if let values = try? container.decode([FlagValue].self) {
+            self = .list(values)
+        } else if let values = try? container.decode([String: FlagValue].self) {
+            self = .structure(values)
+        } else {
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Not null, a Boolean, a number, text, an array or an object."
+            )
+        }
+    }
+}

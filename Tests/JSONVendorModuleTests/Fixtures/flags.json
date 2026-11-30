@@ -1,0 +1,8 @@
+{
+  "new-checkout": true,
+  "limit": 3,
+  "ratio": 0.25,
+  "theme": "dark",
+  "banner": {"title": "Sale", "priority": 2, "tags": ["spring", "shoes"], "subtitle": null},
+  "checkout-test": "treatment"
+}

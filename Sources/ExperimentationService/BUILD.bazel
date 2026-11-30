@@ -10,6 +10,7 @@ swift_library(
     module_name = "ExperimentationService",
     deps = [
         "//Sources/FeatureFlags",
+        "//Sources/JSONVendorModule",
     ],
     visibility = ["//visibility:public"],
 )
@@ -21,6 +22,7 @@ docc_archive(
     catalog = glob(["*.docc/**"], allow_empty = True),
     deps = [
         "//Sources/FeatureFlags:FeatureFlagsDocumentation",
+        "//Sources/JSONVendorModule:JSONVendorModuleDocumentation",
         "//Sources/FeatureFlagsTesting:FeatureFlagsTestingDocumentation",
         "//Sources/FeatureFlagsDebugDrawer:FeatureFlagsDebugDrawerDocumentation",
     ],

@@ -138,6 +138,8 @@ MOCKING = "mockable/Mockable"
 MODULES = [
     # Core
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
+    # Vendors
+    ("JSONVendorModule", "Vendors", "JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.", ["FeatureFlags", "afluent/Afluent"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test.", ["FeatureFlags", "afluent/Afluent"]),
     # Debug tools
@@ -211,7 +213,7 @@ TESTING_MODULES = ["FeatureFlagsTesting"]
 # Foundation and no bundles.
 # {"Greetings": [("process", "Data/greetings.json"), ("copy", "PrivacyInfo.xcprivacy")],
 #  "GreetingsTests": [("copy", "Fixtures")], "GreetingsPerformanceTests": [("copy", "Fixtures")]}
-RESOURCES = {}
+RESOURCES = {"JSONVendorModuleTests": [("copy", "Fixtures")]}
 
 # Swift sources a generator writes at build time: {module or test target: [(name, generator label,
 # input labels, output names)]}. Bazel compiles the generator's output, so it never goes stale
@@ -263,6 +265,7 @@ EXECUTABLES = [
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
     ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-property-based/PropertyBased"]),
+    ("JSONVendorModuleTests", ["JSONVendorModule", "FeatureFlags", TEST_SUPPORT, "afluent/Afluent", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
     (f"{PROJECT}Tests", [PROJECT]),

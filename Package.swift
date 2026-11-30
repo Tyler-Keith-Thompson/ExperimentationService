@@ -17,6 +17,7 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 let products: [Product] = [
     .library(name: "ExperimentationService", targets: ["ExperimentationService"]),
     .library(name: "FeatureFlags", targets: ["FeatureFlags"]),
+    .library(name: "JSONVendorModule", targets: ["JSONVendorModule"]),
     .library(name: "FeatureFlagsTesting", targets: ["FeatureFlagsTesting"]),
     .library(name: "FeatureFlagsDebugDrawer", targets: ["FeatureFlagsDebugDrawer"]),
 ]
@@ -35,18 +36,21 @@ let dependencies: [Package.Dependency] = [
 let targets: [Target] = [
     // Core
     .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
+    // Vendors
+    .target(name: "JSONVendorModule", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     // Testing
     .target(name: "FeatureFlagsTesting", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     // Debug tools
     .target(name: "FeatureFlagsDebugDrawer", dependencies: ["FeatureFlags", .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms))], exclude: bazelFiles),
 
     // Umbrella: `import ExperimentationService` imports every module.
-    .target(name: "ExperimentationService", dependencies: ["FeatureFlags"], exclude: bazelFiles),
+    .target(name: "ExperimentationService", dependencies: ["FeatureFlags", "JSONVendorModule"], exclude: bazelFiles),
 
     // Shared fixtures (data only) for every test target.
     .target(name: "ExperimentationServiceTestSupport", path: "Tests/ExperimentationServiceTestSupport", exclude: bazelFiles),
 
     .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
+    .testTarget(name: "JSONVendorModuleTests", dependencies: ["JSONVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
     .testTarget(name: "FeatureFlagsTestingTests", dependencies: ["FeatureFlagsTesting", "FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     .testTarget(name: "FeatureFlagsDebugDrawerTests", dependencies: ["FeatureFlagsDebugDrawer", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based"), .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))], exclude: ["BUILD.bazel", "__Snapshots__"]),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),

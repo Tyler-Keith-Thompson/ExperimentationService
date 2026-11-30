@@ -11,12 +11,30 @@
       }
     },
     {
+      "identity" : "debugdrawer",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
+      "state" : {
+        "revision" : "af27151a06e6dd2033f171186d4c9288c277b616",
+        "version" : "0.1.5"
+      }
+    },
+    {
       "identity" : "mockable",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Kolos65/Mockable",
       "state" : {
         "revision" : "274f1cd6e982cd51aef227d7e7c45ddf4ce3f191",
         "version" : "0.6.5"
+      }
+    },
+    {
+      "identity" : "oslogclient",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/CheekyGhost-Labs/OSLogClient",
+      "state" : {
+        "revision" : "062e71717391a8a2c3c10d773654b4e537e5777c",
+        "version" : "2.0.1"
       }
     },
     {

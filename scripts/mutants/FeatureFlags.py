@@ -21,6 +21,12 @@ L = "InMemoryLockStore.swift"
 B = "InMemoryCircuitBreakerStore.swift"
 K = "CircuitBreaker.swift"
 
+# The whole throw statement of FlagValue's init(from:), as it spans lines.
+NO_SHAPE_THROW = """throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Not null, a Boolean, a number, text, an array or an object."
+            )"""
+
 MUTANTS = [
     # FlagClient: one vendor's answer (Vendor.answer(for:in:), at the bottom of FlagClient.swift)
     Mutant("vendorfailureismismatch", C, ".failed(.vendorFailure)", ".failed(.typeMismatch)"),
@@ -75,6 +81,20 @@ MUTANTS = [
     Mutant("listencodedempty", E, "try container.encode(values)", "try container.encode([FlagValue]())", mode="stmt", nth=0),
     Mutant("structureencodedempty", E, "try container.encode(values)", "try container.encode([String: FlagValue]())", mode="stmt", nth=1),
     Mutant("nullencodedasstring", E, "try container.encodeNil()", 'try container.encode("")', mode="stmt"),
+    Mutant("nullnotdecoded", E, "container.decodeNil()", "false"),
+    Mutant("boolnotdecoded", E, "try? container.decode(Bool.self)", "Bool?.none"),
+    Mutant("booldecodednegated", E, "self = .bool(value)", "self = .bool(!value)", mode="stmt"),
+    Mutant("intnotdecoded", E, "try? container.decode(Int.self)", "Int?.none"),
+    Mutant("intdecodedasdouble", E, "self = .int(value)", "self = .double(Double(value))", mode="stmt"),
+    Mutant("doublenotdecoded", E, "try? container.decode(Double.self)", "Double?.none"),
+    Mutant("doubledecodedrounded", E, "self = .double(value)", "self = .double(value.rounded())", mode="stmt"),
+    Mutant("stringnotdecoded", E, "try? container.decode(String.self)", "String?.none"),
+    Mutant("stringdecodedempty", E, "self = .string(value)", 'self = .string("")', mode="stmt"),
+    Mutant("listnotdecoded", E, "try? container.decode([FlagValue].self)", "[FlagValue]?.none"),
+    Mutant("listdecodedempty", E, "self = .list(values)", "self = .list([])", mode="stmt"),
+    Mutant("structurenotdecoded", E, "try? container.decode([String: FlagValue].self)", "[String: FlagValue]?.none"),
+    Mutant("structuredecodedempty", E, "self = .structure(values)", "self = .structure([:])", mode="stmt"),
+    Mutant("noshapedecodedasnull", E, NO_SHAPE_THROW, "self = .null", mode="stmt"),
     # StaticVendor, FeatureFlag and EvaluationContext
     Mutant("staticanswersnothing", S, "$0[key]", "nil"),
     Mutant("staticignoreskey", S, "$0[key]", "$0.values.first"),

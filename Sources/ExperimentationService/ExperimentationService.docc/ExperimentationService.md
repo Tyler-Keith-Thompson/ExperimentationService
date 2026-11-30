@@ -25,5 +25,6 @@ print(client.value(of: newCheckout))  // true
 ### Modules
 
 - ``/FeatureFlags``
+- ``/JSONVendorModule``
 - ``/FeatureFlagsTesting``
 - ``/FeatureFlagsDebugDrawer``
