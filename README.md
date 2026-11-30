@@ -41,7 +41,7 @@ print(client.value(of: newCheckout))  // true
 
 | Module | Holds |
 |---|---|
-| `FeatureFlags` | `FeatureFlag`, `Vendor`, `StaticVendor` and `FlagClient`: typed flags a vendor resolves, falling back to their defaults, and streams of their values as they change |
+| `FeatureFlags` | `FeatureFlag`, `Vendor`, `StaticVendor`, `OverrideStore` and `FlagClient`: typed flags a vendor resolves, overrides above the vendor, defaults below it, and streams of their values as they change |
 
 ## Development
 

@@ -16,6 +16,7 @@ S = "StaticVendor.swift"
 F = "FeatureFlag.swift"
 X = "EvaluationContext.swift"
 P = "Vendor.swift"
+I = "InMemoryOverrideStore.swift"
 
 MUTANTS = [
     # FlagClient
@@ -73,6 +74,35 @@ MUTANTS = [
     Mutant("valuesnokey", C, "$0 == flag.key", "false"),
     Mutant("valuesrepeat", C, "previous == next", "false"),
     Mutant("valuesneverlisten", C, "vendor.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    # FlagClient's overrides
+    Mutant("clientdropsoverrides", C, "self.overrides = overrides", "self.overrides = InMemoryOverrideStore()", mode="stmt"),
+    Mutant("overrideignored", C, "overrides.value(forKey: flag.key)", "nil"),
+    Mutant("overridewrongkey", C, "overrides.value(forKey: flag.key)", 'overrides.value(forKey: "")'),
+    Mutant("overridetypeunchecked", C, "try? Value(flagValue: override)", "flag.defaultValue"),
+    Mutant("overridereasonresolved", C, "FlagEvaluation(value: value, reason: .override)",
+           "FlagEvaluation(value: value, reason: .resolved)"),
+    Mutant("setoverrideunchecked", C, "_ = try Value(flagValue: value)", "_ = value", mode="stmt"),
+    Mutant("setoverridestoresnothing", C, "overrides.updateValue(value, forKey: flag.key)", "_ = value", mode="stmt"),
+    Mutant("setoverridewrongkey", C, "overrides.updateValue(value, forKey: flag.key)",
+           'overrides.updateValue(value, forKey: "")', mode="stmt"),
+    Mutant("removeoverridenothing", C, "overrides.removeValue(forKey: flag.key)", "_ = flag", mode="stmt"),
+    Mutant("removealloverridesnothing", C, "overrides.removeAll()", "_ = overrides", mode="stmt"),
+    Mutant("valuesignoreoverrides", C, "overrides.changes.makeAsyncIterator()",
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    # InMemoryOverrideStore. `$0[key]` also begins the update and the removal, so nth=0 is the read.
+    # As with StaticVendor, a store that reports no change leaves a listener waiting, so those
+    # mutants are caught by the suites' time limit.
+    Mutant("storeinitempty", I, "storage = Mutex(overrides)", "storage = Mutex([:])", mode="stmt"),
+    Mutant("storeanswersnothing", I, "$0[key]", "nil", nth=0),
+    Mutant("storeupdatestoresnothing", I, "storage.withLock { $0[key] = value }", "_ = value", mode="stmt"),
+    Mutant("storeremovekeepsvalue", I, "storage.withLock { $0[key] = nil }", "_ = key", mode="stmt"),
+    Mutant("storeremoveallkeepsvalues", I, "overrides.removeAll()", "_ = overrides", mode="stmt"),
+    Mutant("storeremoveallunsorted", I, "overrides.keys.sorted()", "overrides.keys.sorted(by: >)"),
+    Mutant("storeremoveallreportsnone", I, "overrides.keys.sorted()", "[String]()"),
+    Mutant("storeupdatereportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
+    Mutant("storeupdatereportswrongkey", I, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
+    Mutant("storeremovereportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
+    Mutant("storeremoveallreportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=2),
     # Vendor's default changes. A default that never ends leaves the listener of a vendor without
     # changes waiting, so the suite's time limit catches it.
     Mutant("defaultchangesneverend", P, "[String]().async.eraseToAnyAsyncSequence()",

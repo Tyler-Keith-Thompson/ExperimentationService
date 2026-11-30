@@ -2,6 +2,9 @@
 public struct FlagEvaluation<Value: FlagValueConvertible>: Sendable {
     /// Why a flag has the value it does.
     public enum Reason: Hashable, Sendable {
+        /// The client's ``OverrideStore`` held an override of the flag's type, so the vendor
+        /// wasn't asked.
+        case override
         /// The vendor answered.
         case resolved
         /// The vendor had no answer, so the flag has its default value.

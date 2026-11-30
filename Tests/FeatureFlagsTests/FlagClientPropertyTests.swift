@@ -26,6 +26,30 @@ struct FlagClientPropertyTests {
         }
     }
 
+    @Test("A Bool flag's value is its override, else the vendor's, else the default", .tags(.randomized))
+    func overrideMatchesLookup() async {
+        let key = Gen.element(of: ["a", "b", "c", "d", "e"]).map { $0! }
+        let dictionaries = zip(key, Gen.bool()).dictionary(ofAtMost: 0 ... 5)
+        let defaultValue = Gen.bool()
+        await propertyCheck(count: 500, input: dictionaries, dictionaries, key, defaultValue) { overrides, values, key, defaultValue in
+            let sut = FlagClient(
+                vendor: StaticVendor(values.mapValues(FlagValue.bool)),
+                overrides: InMemoryOverrideStore(overrides.mapValues(FlagValue.bool))
+            )
+            let expected: FlagEvaluation<Bool> = if let override = overrides[key] {
+                FlagEvaluation(value: override, reason: .override)
+            } else if let value = values[key] {
+                FlagEvaluation(value: value, reason: .resolved)
+            } else {
+                FlagEvaluation(value: defaultValue, reason: .default)
+            }
+
+            let actual = sut.evaluation(of: FeatureFlag(key, default: defaultValue))
+
+            #expect(actual == expected)
+        }
+    }
+
     @Test("An Int flag holds any whole number the vendor answers", .tags(.randomized))
     func intRoundTrip() async {
         let number = Gen.int(in: Int.min ... Int.max)

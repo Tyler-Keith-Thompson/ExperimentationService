@@ -134,7 +134,7 @@ MOCKING = "mockable/Mockable"
 # (name, group, description, dependencies)
 MODULES = [
     # Core
-    ("FeatureFlags", "Core", "FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
+    ("FeatureFlags", "Core", "FeatureFlag, Vendor, StaticVendor, OverrideStore and FlagClient: typed flags a vendor resolves, overrides above the vendor, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
