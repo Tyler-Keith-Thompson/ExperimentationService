@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults.
+# FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults, and streams of their values as they change.
 swift_library(
     name = "FeatureFlags",
     srcs = glob(["**/*.swift"]),
@@ -12,6 +12,8 @@ swift_library(
     defines = select({"//tools:debug": ["MOCKING"], "//conditions:default": []}),
     deps = [
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_swift_async_algorithms//:AsyncAlgorithms",
     ],
     visibility = ["//visibility:public"],
 )

@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 0279d208a5494117848d27364f41c844711de17aa4658b140951f512263cb45d"
+          "FILE:@@//swift/Package.resolved 1daad8baf1f8fac30c4f1b5b8c382b5f53916b91b674bdda2957d10f27cb399c"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -659,6 +659,8 @@
                 "@swiftpkg_swift_property_based//:pkg_info.json": "swift-property-based",
                 "@swiftpkg_swiftprng//:pkg_info.json": "swiftprng",
                 "@swiftpkg_mockable//:pkg_info.json": "mockable",
+                "@swiftpkg_afluent//:pkg_info.json": "afluent",
+                "@swiftpkg_swift_async_algorithms//:pkg_info.json": "swift-async-algorithms",
                 "@swiftpkg_viewinspector//:pkg_info.json": "viewinspector",
                 "@swiftpkg_swift_snapshot_testing//:pkg_info.json": "swift-snapshot-testing",
                 "@swiftpkg_swift_custom_dump//:pkg_info.json": "swift-custom-dump",
@@ -677,7 +679,10 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/bzlmod:swift_deps.bzl%_swift_deps_package_repos",
             "attributes": {
               "repo_names": [
+                "swiftpkg_afluent",
                 "swiftpkg_mockable",
+                "swiftpkg_swift_async_algorithms",
+                "swiftpkg_swift_collections",
                 "swiftpkg_swift_custom_dump",
                 "swiftpkg_swift_issue_reporting",
                 "swiftpkg_swift_property_based",
@@ -738,6 +743,48 @@
               "commit": "274f1cd6e982cd51aef227d7e7c45ddf4ce3f191",
               "remote": "https://github.com/Kolos65/Mockable",
               "version": "0.6.5",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_afluent": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_afluent",
+              "commit": "b9a21c73a5d495a4c5b9cd63506e6b55cf16b0a5",
+              "remote": "https://github.com/Tyler-Keith-Thompson/Afluent",
+              "version": "1.1.53",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_swift_async_algorithms": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_swift_async_algorithms",
+              "commit": "13713a4ffdee8abd929f92568ee9462a46ae26e0",
+              "remote": "https://github.com/apple/swift-async-algorithms",
+              "version": "1.1.7",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -836,6 +883,27 @@
               "binary_target_deps": false
             }
           },
+          "swiftpkg_swift_collections": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_swift_collections",
+              "commit": "88754449ab766a739610b660e117762115fabc9c",
+              "remote": "https://github.com/apple/swift-collections.git",
+              "version": "1.7.6",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
           "swiftpkg_swift_issue_reporting": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
@@ -884,6 +952,8 @@
             "swiftpkg_swift_property_based",
             "swiftpkg_swiftprng",
             "swiftpkg_mockable",
+            "swiftpkg_afluent",
+            "swiftpkg_swift_async_algorithms",
             "swiftpkg_viewinspector",
             "swiftpkg_swift_snapshot_testing",
             "swiftpkg_swift_custom_dump",

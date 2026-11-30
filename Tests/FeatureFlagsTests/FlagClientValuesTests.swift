@@ -1,0 +1,258 @@
+// Each test is self-contained: it builds its own values and states its own expectations, so it
+// can be copied into another file and still run. Nothing here is shared but the imports.
+//
+// No test sleeps. A stream's first element is requested before the vendor changes, and requesting
+// it subscribes the stream to the vendor's changes, so every change after it is heard. A test
+// that must see the end of a stream, or count what it emits, ends the vendor's changes itself.
+
+import Afluent
+import FeatureFlags
+import Mockable
+import Testing
+
+@Suite("FlagClient.values(of:in:)", .timeLimit(.minutes(1)))
+struct FlagClientValuesTests {
+    @Test("A listener gets the flag's value, then its new value after the vendor updates it")
+    func initialThenUpdated() async throws {
+        let flag = FeatureFlag("new-checkout", default: false)
+        let vendor = StaticVendor(["new-checkout": .bool(false)])
+        let sut = FlagClient(vendor: vendor)
+        let expectedInitial: Bool? = false
+        let expectedUpdated: Bool? = true
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+
+        let actualInitial = try await iterator.next()
+        vendor.updateValue(.bool(true), forKey: "new-checkout")
+        let actualUpdated = try await iterator.next()
+
+        #expect(actualInitial == expectedInitial)
+        #expect(actualUpdated == expectedUpdated)
+    }
+
+    @Test("A change that leaves the flag's value as it was emits nothing")
+    func sameValueEmitsNothing() async throws {
+        // A mock answers 1, 1, then 2, one resolve each. A StaticVendor can't show this: both of
+        // its updates would land before the stream resolves again, so it would read 2 either way.
+        let flag = FeatureFlag("limit", default: 0)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let sut = FlagClient(vendor: vendor)
+        let expected = [2]
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send("limit")
+        changes.send("limit")
+        changes.send(completion: .finished)
+        var actual = [Int]()
+        while let value = try await iterator.next() {
+            actual.append(value)
+        }
+
+        #expect(actual == expected)
+    }
+
+    @Test("Cancelling the listening task ends its stream, and later changes reach no one")
+    func cancellingStopsDelivery() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let vendor = StaticVendor(["limit": .int(1)])
+        let sut = FlagClient(vendor: vendor)
+        let firstValueReceived = SingleValueSubject<Void>()
+        let expected = [1]
+        let listener = Task {
+            var received = [Int]()
+            do {
+                for try await value in sut.values(of: flag) {
+                    received.append(value)
+                    try? firstValueReceived.send()
+                }
+            } catch {}
+            return received
+        }
+        try await firstValueReceived.execute()
+
+        listener.cancel()
+        vendor.updateValue(.int(2), forKey: "limit")
+        let actual = await listener.value
+
+        #expect(actual == expected)
+    }
+
+    @Test("A change to another key doesn't resolve the flag again")
+    func otherKeyIgnored() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let sut = FlagClient(vendor: vendor)
+        let expected = [2]
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send("other")
+        changes.send("limit")
+        changes.send(completion: .finished)
+        var actual = [Int]()
+        while let value = try await iterator.next() {
+            actual.append(value)
+        }
+
+        #expect(actual == expected)
+        verify(vendor).resolve(.any, in: .any).called(2)
+    }
+
+    @Test("A key the vendor stops answering for gives the flag its default value")
+    func removedKeyGivesDefault() async throws {
+        let flag = FeatureFlag("title", default: "Welcome")
+        let vendor = StaticVendor(["title": .string("Hello")])
+        let sut = FlagClient(vendor: vendor)
+        let expected: String? = "Welcome"
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        vendor.removeValue(forKey: "title")
+        let actual = try await iterator.next()
+
+        #expect(actual == expected)
+    }
+
+    @Test("A vendor that throws when the flag is resolved again gives the flag its default value")
+    func throwingResolveGivesDefault() async throws {
+        let flag = FeatureFlag("new-checkout", default: false)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.bool(true))
+            .resolve(.any, in: .any).willThrow(VendorError())
+        let sut = FlagClient(vendor: vendor)
+        let expected: Bool? = false
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send("new-checkout")
+        let actual = try await iterator.next()
+
+        #expect(actual == expected)
+    }
+
+    @Test("Each change is resolved for the flag's key in the context the stream was asked for")
+    func changesResolvedInContext() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let context = EvaluationContext(targetingKey: "user-1", attributes: ["plan": .string("pro")])
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let sut = FlagClient(vendor: vendor)
+        var iterator = sut.values(of: flag, in: context).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send("limit")
+        _ = try await iterator.next()
+
+        verify(vendor).resolve(.value("limit"), in: .value(context)).called(2)
+    }
+
+    @Test("Without a context, changes are resolved for an anonymous one with no attributes")
+    func changesResolvedInDefaultContext() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let sut = FlagClient(vendor: vendor)
+        let expected = EvaluationContext(targetingKey: nil, attributes: [:])
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send("limit")
+        _ = try await iterator.next()
+
+        verify(vendor).resolve(.value("limit"), in: .value(expected)).called(2)
+    }
+
+    @Test("The stream ends when the vendor's changes end")
+    func endsWithChanges() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+        let sut = FlagClient(vendor: vendor)
+        let expected: Int? = nil
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send(completion: .finished)
+        let actual = try await iterator.next()
+
+        #expect(actual == expected)
+    }
+
+    @Test("The stream throws the error the vendor's changes fail with")
+    func changesFailureIsThrown() async throws {
+        struct ChangesFailed: Error {}
+        let flag = FeatureFlag("limit", default: 0)
+        let changes = PassthroughSubject<String>()
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+        let sut = FlagClient(vendor: vendor)
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+
+        changes.send(completion: .failure(ChangesFailed()))
+
+        await #expect(throws: ChangesFailed.self) { try await iterator.next() }
+    }
+
+    @Test("Nothing is resolved until the stream's first element is requested")
+    func lazy() {
+        let flag = FeatureFlag("limit", default: 0)
+        let vendor = MockVendor()
+        given(vendor).resolve(.any, in: .any).willReturn(.int(1))
+        let sut = FlagClient(vendor: vendor)
+
+        _ = sut.values(of: flag).makeAsyncIterator()
+
+        verify(vendor).resolve(.any, in: .any).called(.never)
+        verify(vendor).changes.called(.never)
+    }
+
+    @Test("A vendor that doesn't report changes gives the flag's value, then ends")
+    func vendorWithoutChanges() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let sut = FlagClient(vendor: AnswersOne())
+        let expected = [1]
+
+        var actual = [Int]()
+        for try await value in sut.values(of: flag) {
+            actual.append(value)
+        }
+
+        #expect(actual == expected)
+    }
+}
+
+// A vendor that leaves `changes` to the protocol's default, which is what the last test checks; a
+// mock implements every requirement, so it can't stand in.
+private struct AnswersOne: Vendor {
+    func resolve(_ key: String, in context: EvaluationContext) -> FlagValue? {
+        .int(1)
+    }
+}

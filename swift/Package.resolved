@@ -1,6 +1,15 @@
 {
-  "originHash" : "bb7f88c4e8eb176be805f87aa7462f929c64e6f6e2fa51232e9e7d13fb8e054c",
+  "originHash" : "272d9ba7fd69a8e9aea665e96c50942d356fd3aa21b5c5af4e20b1f6e040d2eb",
   "pins" : [
+    {
+      "identity" : "afluent",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/Afluent",
+      "state" : {
+        "revision" : "b9a21c73a5d495a4c5b9cd63506e6b55cf16b0a5",
+        "version" : "1.1.53"
+      }
+    },
     {
       "identity" : "mockable",
       "kind" : "remoteSourceControl",
@@ -8,6 +17,24 @@
       "state" : {
         "revision" : "274f1cd6e982cd51aef227d7e7c45ddf4ce3f191",
         "version" : "0.6.5"
+      }
+    },
+    {
+      "identity" : "swift-async-algorithms",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-async-algorithms",
+      "state" : {
+        "revision" : "13713a4ffdee8abd929f92568ee9462a46ae26e0",
+        "version" : "1.1.7"
+      }
+    },
+    {
+      "identity" : "swift-collections",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-collections.git",
+      "state" : {
+        "revision" : "88754449ab766a739610b660e117762115fabc9c",
+        "version" : "1.7.6"
       }
     },
     {

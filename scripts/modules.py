@@ -45,6 +45,10 @@ PACKAGES = [
     # Mocks generated from protocols (`@Mockable`). Uncomment when a module first needs one; see
     # MOCKING below.
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
+    # Async pipelines: FlagClient's streams of a flag's values.
+    ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.53"),
+    # The sequence operators Afluent leaves to Apple: `chain` and `removeDuplicates`.
+    ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),
     # View tests only: view inspection, snapshots, and the issue reporting snapshot failures go
     # through (IssueReportingTestSupport routes it to Swift Testing).
     ("viewinspector", "https://github.com/nalexn/ViewInspector", "minor:0.10.5"),
@@ -130,7 +134,7 @@ MOCKING = "mockable/Mockable"
 # (name, group, description, dependencies)
 MODULES = [
     # Core
-    ("FeatureFlags", "Core", "FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults.", ["mockable/Mockable"]),
+    ("FeatureFlags", "Core", "FeatureFlag, Vendor, StaticVendor and FlagClient: typed flags a vendor resolves, falling back to their defaults, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -247,7 +251,7 @@ EXECUTABLES = [
 # Test targets. SwiftPM rejects a target with no sources, so list a target only once its directory
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
-    ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased"]),
+    ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-property-based/PropertyBased"]),
     (f"{PROJECT}Tests", [PROJECT]),
 ]
 

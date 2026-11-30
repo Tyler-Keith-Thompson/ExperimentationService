@@ -15,6 +15,7 @@ E = "FlagValue.swift"
 S = "StaticVendor.swift"
 F = "FeatureFlag.swift"
 X = "EvaluationContext.swift"
+P = "Vendor.swift"
 
 MUTANTS = [
     # FlagClient
@@ -52,8 +53,30 @@ MUTANTS = [
     Mutant("structureencodedempty", E, "try container.encode(values)", "try container.encode([String: FlagValue]())", mode="stmt", nth=1),
     Mutant("nullencodedasstring", E, "try container.encodeNil()", 'try container.encode("")', mode="stmt"),
     # StaticVendor, FeatureFlag and EvaluationContext
-    Mutant("staticanswersnothing", S, "values[key]", "nil"),
-    Mutant("staticignoreskey", S, "values[key]", "values.values.first"),
+    Mutant("staticanswersnothing", S, "$0[key]", "nil"),
+    Mutant("staticignoreskey", S, "$0[key]", "$0.values.first"),
+    # StaticVendor's updates. A vendor that reports no change leaves a listener waiting, so those
+    # two mutants are caught by the suites' time limit, a minute each.
+    Mutant("staticvaluesempty", S, "storage.withLock { $0 }", "[String: FlagValue]()"),
+    Mutant("updatestoresnothing", S, "$0.updateValue(value, forKey: key)", "$0[key]"),
+    Mutant("removekeepsvalue", S, "$0.removeValue(forKey: key)", "$0[key]"),
+    Mutant("updatereturnsnil", S, "return previous", "return nil", mode="stmt", nth=0),
+    Mutant("removereturnsnil", S, "return previous", "return nil", mode="stmt", nth=1),
+    Mutant("updatereportsnothing", S, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
+    Mutant("updatereportswrongkey", S, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
+    Mutant("removereportsnothing", S, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
+    # FlagClient.values(of:in:)
+    Mutant("valuesinitialisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=0),
+    Mutant("valueschangeignorescontext", C, "value(of: flag, in: context)", "value(of: flag)", nth=1),
+    Mutant("valueschangeisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=1),
+    Mutant("valuesanykey", C, "$0 == flag.key", "true"),
+    Mutant("valuesnokey", C, "$0 == flag.key", "false"),
+    Mutant("valuesrepeat", C, "previous == next", "false"),
+    Mutant("valuesneverlisten", C, "vendor.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    # Vendor's default changes. A default that never ends leaves the listener of a vendor without
+    # changes waiting, so the suite's time limit catches it.
+    Mutant("defaultchangesneverend", P, "[String]().async.eraseToAnyAsyncSequence()",
+           "AsyncStream<String> { _ in }.eraseToAnyAsyncSequence()"),
     Mutant("flagkeydropped", F, "self.key = key", 'self.key = ""', mode="stmt"),
     Mutant("targetingkeydropped", X, "self.targetingKey = targetingKey", "self.targetingKey = nil", mode="stmt"),
     Mutant("attributesdropped", X, "self.attributes = attributes", "self.attributes = [:]", mode="stmt"),

@@ -22,11 +22,13 @@ let products: [Product] = [
 let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/x-sheep/swift-property-based", from: "2.0.1"),
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.53"),
+    .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
 ]
 
 let targets: [Target] = [
     // Core
-    .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
+    .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
 
     // Umbrella: `import ExperimentationService` imports every module.
     .target(name: "ExperimentationService", dependencies: ["FeatureFlags"], exclude: bazelFiles),
@@ -34,7 +36,7 @@ let targets: [Target] = [
     // Shared fixtures (data only) for every test target.
     .target(name: "ExperimentationServiceTestSupport", path: "Tests/ExperimentationServiceTestSupport", exclude: bazelFiles),
 
-    .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
+    .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService"], exclude: bazelFiles),
 ]
 

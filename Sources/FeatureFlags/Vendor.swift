@@ -1,12 +1,23 @@
+import Afluent
+import AsyncAlgorithms
 import Mockable
 
 /// A source of flag values: a feature flag service, a file, or a dictionary.
 ///
 /// A vendor answers for the keys it knows and returns `nil` for the rest, and a ``FlagClient``
 /// gives those flags their default values. Resolving is synchronous: a vendor evaluates from
-/// values it has already fetched.
+/// values it has already fetched. A vendor whose values change says which keys changed through
+/// ``changes``, and a ``FlagClient`` resolves those keys again.
 @Mockable
 public protocol Vendor: Sendable {
+    /// The keys of flags whose values may have changed, each as it changes.
+    ///
+    /// A key may arrive although its value is the same as before; listeners resolve it again and
+    /// compare. An iterator hears the changes made from its creation on. The sequence ends when
+    /// the vendor's values stop changing. A vendor whose values never change needn't implement
+    /// it: the default is a sequence that ends at once.
+    var changes: AnyAsyncSequence<String> { get }
+
     /// The value of the flag `key` for `context`, or `nil` when the vendor has none.
     ///
     /// - Parameters:
@@ -15,4 +26,11 @@ public protocol Vendor: Sendable {
     /// - Returns: The vendor's answer, or `nil` for a key it doesn't know.
     /// - Throws: ``VendorError`` when the vendor can't answer.
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue?
+}
+
+extension Vendor {
+    /// No changes: a sequence that ends at once, for a vendor whose values never change.
+    public var changes: AnyAsyncSequence<String> {
+        [String]().async.eraseToAnyAsyncSequence()
+    }
 }

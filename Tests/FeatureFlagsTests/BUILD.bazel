@@ -25,6 +25,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_swift_property_based//:PropertyBased",
     ],
 )
@@ -66,6 +67,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_swift_property_based//:PropertyBased",
     ],
 )
@@ -124,6 +126,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_swift_property_based//:PropertyBased",
     ],
 )
@@ -182,6 +185,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_swift_property_based//:PropertyBased",
     ],
 )
