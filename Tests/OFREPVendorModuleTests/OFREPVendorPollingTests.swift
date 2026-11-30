@@ -12,6 +12,9 @@ import Clocks
 import DependencyInjection
 import FeatureFlags
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 import RESTService
 import HTTPTypes
 import Mockable
