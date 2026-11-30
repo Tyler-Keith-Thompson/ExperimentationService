@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "f8b160e875759040d3ae5617f674084989776ad7",
-        "version" : "0.0.37"
+        "revision" : "d0ac77a8f8949e19ca8b265d0f36d1be6f12522c",
+        "version" : "0.0.51"
       }
     },
     {

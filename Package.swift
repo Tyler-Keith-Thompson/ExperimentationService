@@ -45,7 +45,7 @@ let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.55"),
     .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.37")),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.51")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
     .package(url: "https://github.com/apple/swift-http-types", from: "1.8.0"),
     .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),

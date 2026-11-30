@@ -71,8 +71,8 @@ struct OFREPVendorTests {
         let body = try Data(contentsOf: url)
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: body, response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedCheckout = FlagEvaluation(value: true, reason: .resolved(by: "remote"))
         let expectedLimit = FlagEvaluation(value: 3, reason: .resolved(by: "remote"))
@@ -121,8 +121,8 @@ struct OFREPVendorTests {
         let endpoint = try #require(URL(string: "https://flags.example.com/api/ofrep/v1/evaluate/flags"))
         let context = EvaluationContext(targetingKey: "user-1", attributes: ["plan": .string("pro"), "seats": .int(3)])
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedBody: Data? = Data(#"{"context":{"plan":"pro","seats":3,"targetingKey":"user-1"}}"#.utf8)
 
@@ -143,8 +143,8 @@ struct OFREPVendorTests {
         let baseURL = try #require(URL(string: "https://flags.example.com/"))
         let endpoint = try #require(URL(string: "https://flags.example.com/ofrep/v1/evaluate/flags"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
 
         try await withTestContainer {
@@ -203,7 +203,7 @@ struct OFREPVendorTests {
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, method, _, modify in
             DeferredTask {
                 try? sent.send(try await modify(HTTPRequest(method: method, url: url)))
-                return (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok))
+                return RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url)
             }
         }
         let expected: HTTPFields = [.contentType: "application/json", .accept: "application/json"]
@@ -225,8 +225,8 @@ struct OFREPVendorTests {
     func anonymousContext() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedBody: Data? = Data(#"{"context":{}}"#.utf8)
 
@@ -247,8 +247,8 @@ struct OFREPVendorTests {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let context = EvaluationContext(targetingKey: "user-1", attributes: ["targetingKey": .string("other")])
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedBody: Data? = Data(#"{"context":{"targetingKey":"user-1"}}"#.utf8)
 
@@ -306,8 +306,10 @@ struct OFREPVendorTests {
     func ignoresContext() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask {
+                RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+            }
         }
         let other = EvaluationContext(targetingKey: "someone-else", attributes: ["plan": .string("free")])
         let expected: FlagValue? = .int(3)
@@ -328,8 +330,8 @@ struct OFREPVendorTests {
     func emptyFlags() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedStatus = OFREPVendor.Status.ready
         let expectedValue: FlagValue? = nil
@@ -351,9 +353,13 @@ struct OFREPVendorTests {
     func flagNotFoundFallsThrough() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             DeferredTask {
-                (data: Data(#"{"flags": [{"key": "limit", "errorCode": "FLAG_NOT_FOUND"}]}"#.utf8), response: HTTPResponse(status: .ok))
+                RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "errorCode": "FLAG_NOT_FOUND"}]}"#.utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: url
+                )
             }
         }
         let expectedValue: FlagValue? = nil
@@ -380,8 +386,8 @@ struct OFREPVendorTests {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let body = Data(#"{"flags": [{"key": "limit", "errorCode": "\#(errorCode)", "errorDetails": "no"}]}"#.utf8)
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: body, response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
         }
         let expected = VendorError()
 
@@ -407,8 +413,8 @@ struct OFREPVendorTests {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let body = Data(#"{"flags": [{"key": "a", "value": 1, "errorCode": "GENERAL"}, {"key": "b", "value": 2, "errorCode": ""}]}"#.utf8)
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: body, response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedA: Result<FlagValue?, VendorError> = .failure(VendorError())
         let expectedB: Result<FlagValue?, VendorError> = .success(.int(2))
@@ -433,8 +439,10 @@ struct OFREPVendorTests {
     func nullValue() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask { (data: Data(#"{"flags": [{"key": "banner", "value": null}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+            DeferredTask {
+                RESTServiceResponse(data: Data(#"{"flags": [{"key": "banner", "value": null}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+            }
         }
         let expected: FlagValue? = .null
 
@@ -454,9 +462,13 @@ struct OFREPVendorTests {
     func duplicateKey() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             DeferredTask {
-                (data: Data(#"{"flags": [{"key": "limit", "value": 1}, {"key": "limit", "value": 2}]}"#.utf8), response: HTTPResponse(status: .ok))
+                RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "value": 1}, {"key": "limit", "value": 2}]}"#.utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: url
+                )
             }
         }
         let expected: FlagValue? = .int(2)
@@ -477,9 +489,13 @@ struct OFREPVendorTests {
     func otherSuccessStatus() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             DeferredTask {
-                (data: Data(#"{"flags": [{"key": "limit", "value": 1}]}"#.utf8), response: HTTPResponse(status: HTTPResponse.Status(code: 299)))
+                RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "value": 1}]}"#.utf8),
+                    response: HTTPResponse(status: HTTPResponse.Status(code: 299)),
+                    url: url
+                )
             }
         }
         let expected: FlagValue? = .int(1)

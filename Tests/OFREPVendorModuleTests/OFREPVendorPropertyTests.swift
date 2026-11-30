@@ -39,8 +39,8 @@ struct OFREPVendorPropertyTests {
             let entries = values.keys.sorted().map { ["key": FlagValue.string($0), "value": values[$0] ?? .null] }
             let body = try JSONEncoder().encode(["flags": entries])
             let restService = MockRESTService()
-            given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: body, response: HTTPResponse(status: .ok)) }
+            given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
             }
 
             let actual = try await withTestContainer {
@@ -82,14 +82,14 @@ struct OFREPVendorPropertyTests {
             let third = try body(new, marker: 1)
             let restService = MockRESTService()
             given(restService)
-                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                    DeferredTask { (data: first, response: HTTPResponse(status: .ok)) }
+                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                    DeferredTask { RESTServiceResponse(data: first, response: HTTPResponse(status: .ok), url: url) }
                 }
-                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                    DeferredTask { (data: second, response: HTTPResponse(status: .ok)) }
+                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                    DeferredTask { RESTServiceResponse(data: second, response: HTTPResponse(status: .ok), url: url) }
                 }
-                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                    DeferredTask { (data: third, response: HTTPResponse(status: .ok)) }
+                .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                    DeferredTask { RESTServiceResponse(data: third, response: HTTPResponse(status: .ok), url: url) }
                 }
 
             let actual = try await withTestContainer {

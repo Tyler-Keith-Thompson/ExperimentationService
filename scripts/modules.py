@@ -60,7 +60,7 @@ PACKAGES = [
     ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.5"),
     # The owner's REST client remote vendors send their requests through: units of work, typed
     # header fields and status errors, and a mockable client. A 0.x package, so patch releases only.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.37"),
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.51"),
     # Factories on `Container`: the REST client and the OFREP vendor's session and clock.
     ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.25"),
     # Apple's HTTP vocabulary (HTTPRequest, HTTPResponse, HTTPFields), which RESTService speaks.

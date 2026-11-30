@@ -29,11 +29,15 @@ struct OFREPVendorPollingTests {
         let clock = TestClock()
         let restService = MockRESTService()
         given(restService)
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expected: [Int?] = [0, 3, 4]
 
@@ -67,16 +71,19 @@ struct OFREPVendorPollingTests {
         given(restService)
             .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
                 try? rateLimited.send()
-                return DeferredTask<(data: Data, response: HTTPResponse)> {
+                return DeferredTask<RESTServiceResponse> {
                     throw try HTTPClientError(
                         request: HTTPRequest(method: .post, url: url),
                         response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: "120"]),
-                        data: Data()
+                        data: Data(),
+                        url: url
                     )
                 }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expectedHeld = OFREPVendor.Status.failed(.rateLimited)
         let expectedKey: String? = "limit"
@@ -118,11 +125,12 @@ struct OFREPVendorPollingTests {
         let restService = MockRESTService()
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             try? unavailable.send()
-            return DeferredTask<(data: Data, response: HTTPResponse)> {
+            return DeferredTask<RESTServiceResponse> {
                 throw try HTTPServerError(
                     request: HTTPRequest(method: .post, url: url),
                     response: HTTPResponse(status: .serviceUnavailable, headerFields: [.retryAfter: "120"]),
-                    data: Data()
+                    data: Data(),
+                    url: url
                 )
             }
         }
@@ -157,11 +165,12 @@ struct OFREPVendorPollingTests {
         let restService = MockRESTService()
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             try? rateLimited.send()
-            return DeferredTask<(data: Data, response: HTTPResponse)> {
+            return DeferredTask<RESTServiceResponse> {
                 throw try HTTPClientError(
                     request: HTTPRequest(method: .post, url: url),
                     response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: "Fri, 01 Jan 2100 00:00:00 GMT"]),
-                    data: Data()
+                    data: Data(),
+                    url: url
                 )
             }
         }
@@ -197,16 +206,19 @@ struct OFREPVendorPollingTests {
         given(restService)
             .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
                 try? rateLimited.send()
-                return DeferredTask<(data: Data, response: HTTPResponse)> {
+                return DeferredTask<RESTServiceResponse> {
                     throw try HTTPClientError(
                         request: HTTPRequest(method: .post, url: url),
                         response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: retryAfter]),
-                        data: Data()
+                        data: Data(),
+                        url: url
                     )
                 }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expectedKey: String? = "limit"
 
@@ -245,16 +257,19 @@ struct OFREPVendorPollingTests {
         given(restService)
             .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
                 try? rateLimited.send()
-                return DeferredTask<(data: Data, response: HTTPResponse)> {
+                return DeferredTask<RESTServiceResponse> {
                     throw try HTTPClientError(
                         request: HTTPRequest(method: .post, url: url),
                         response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: retryAfter]),
-                        data: Data()
+                        data: Data(),
+                        url: url
                     )
                 }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expected: String? = "limit"
 
@@ -286,19 +301,24 @@ struct OFREPVendorPollingTests {
         given(restService)
             .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
                 try? rateLimited.send()
-                return DeferredTask<(data: Data, response: HTTPResponse)> {
+                return DeferredTask<RESTServiceResponse> {
                     throw try HTTPClientError(
                         request: HTTPRequest(method: .post, url: url),
                         response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: "120"]),
-                        data: Data()
+                        data: Data(),
+                        url: url
                     )
                 }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 5}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 5}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expected: [String?] = ["limit", "limit"]
 
@@ -332,12 +352,14 @@ struct OFREPVendorPollingTests {
         given(restService)
             .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
                 try? failed.send()
-                return DeferredTask<(data: Data, response: HTTPResponse)> {
+                return DeferredTask<RESTServiceResponse> {
                     throw RESTServiceError.transportFailed(URLError(.notConnectedToInternet))
                 }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expected: String? = "limit"
 
@@ -366,9 +388,9 @@ struct OFREPVendorPollingTests {
         let clock = TestClock()
         let sent = SingleValueSubject<Void>()
         let restService = MockRESTService()
-        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             try? sent.send()
-            return DeferredTask { (data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok)) }
+            return DeferredTask { RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url) }
         }
         let expectedEnded = true
 
@@ -422,11 +444,15 @@ struct OFREPVendorPollingTests {
         let clock = TestClock()
         let restService = MockRESTService()
         given(restService)
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
-            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-                DeferredTask { (data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok)) }
+            .request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
+                DeferredTask {
+                    RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
+                }
             }
         let expected: [String?] = ["limit", "limit"]
 
