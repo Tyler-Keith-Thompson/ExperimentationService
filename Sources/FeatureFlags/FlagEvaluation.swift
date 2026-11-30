@@ -3,27 +3,29 @@ public struct FlagEvaluation<Value: FlagValueConvertible>: Sendable {
     /// Why a flag has the value it does.
     public enum Reason: Hashable, Sendable {
         /// A ``CircuitBreaker`` guarding the flag was tripped, so the flag has the off value it
-        /// was guarded with, and neither its override, its lock nor the vendor was asked.
+        /// was guarded with, and neither its override, its lock nor any vendor was asked.
         case circuitBreaker
-        /// The client's ``OverrideStore`` held an override of the flag's type, so the vendor
-        /// wasn't asked.
+        /// The client's ``OverrideStore`` held an override of the flag's type, so no vendor was
+        /// asked.
         case override
         /// The client's ``LockStore`` held the value the flag was locked at when a feature
-        /// started (``FlagClient/lock(_:in:)``), so the vendor wasn't asked.
+        /// started (``FlagClient/lock(_:in:)``), so no vendor was asked.
         case locked
-        /// The vendor answered.
-        case resolved
-        /// The vendor had no answer, so the flag has its default value.
+        /// A vendor answered with a value of the flag's type: the first of the client's
+        /// ``FlagClient/vendors`` to do so, named by its ``Vendor/name``.
+        case resolved(by: String)
+        /// No vendor had an answer, so the flag has its default value.
         case `default`
-        /// Resolving failed, so the flag has its default value.
+        /// No vendor answered with a value of the flag's type and at least one failed, so the flag
+        /// has its default value. The code is the first failure in vendor order.
         case error(ErrorCode)
     }
 
     /// What failed when an evaluation's reason is ``Reason/error(_:)``.
     public enum ErrorCode: Hashable, Sendable {
-        /// The vendor threw ``VendorError``.
+        /// A vendor threw ``VendorError``.
         case vendorFailure
-        /// The vendor answered with a value the flag's type can't hold.
+        /// A vendor answered with a value the flag's type can't hold.
         case typeMismatch
     }
 

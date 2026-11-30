@@ -17,12 +17,12 @@ public struct Experiment<Variant: FlagValueConvertible>: Sendable {
     /// value. Override or lock the experiment through it.
     public let flag: FeatureFlag<Variant>
 
-    /// An experiment a vendor knows as `key`, assigning `control` when it has no answer.
+    /// An experiment a vendor knows as `key`, assigning `control` when no vendor has an answer.
     ///
     /// - Parameters:
     ///   - key: The key a vendor resolves.
-    ///   - control: The variant a subject gets when the vendor has no answer, fails, or answers
-    ///     with a variant the type doesn't have.
+    ///   - control: The variant a subject gets when no vendor answers with a variant the type
+    ///     has.
     public init(_ key: String, control: Variant) {
         self.init(flag: FeatureFlag(key, default: control))
     }

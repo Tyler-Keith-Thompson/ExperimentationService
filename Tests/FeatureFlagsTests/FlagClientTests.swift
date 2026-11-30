@@ -11,7 +11,7 @@ struct FlagClientTests {
     func resolvesBool() {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -69,7 +69,9 @@ struct FlagClientTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let context = EvaluationContext(targetingKey: "user-1", attributes: ["plan": .string("pro")])
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willReturn(.bool(true))
+        given(vendor)
+            .name.willReturn("MockVendor")
+            .resolve(.any, in: .any).willReturn(.bool(true))
         let sut = FlagClient(vendor: vendor)
 
         _ = sut.evaluation(of: flag, in: context)
@@ -95,7 +97,9 @@ struct FlagClientTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let context = EvaluationContext(targetingKey: "user-3")
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willReturn(.bool(true))
+        given(vendor)
+            .name.willReturn("MockVendor")
+            .resolve(.any, in: .any).willReturn(.bool(true))
         let sut = FlagClient(vendor: vendor)
 
         _ = sut.value(of: flag, in: context)
@@ -162,7 +166,7 @@ struct FlagClientTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
         let context = EvaluationContext(targetingKey: "user-2", attributes: ["country": .string("NZ")])
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag, in: context)
 

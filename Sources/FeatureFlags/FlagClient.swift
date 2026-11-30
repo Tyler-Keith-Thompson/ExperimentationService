@@ -1,37 +1,69 @@
 import Afluent
 import AsyncAlgorithms
 
-/// The one API app code asks for a flag's value, whichever vendor answers behind it.
+/// The one API app code asks for a flag's value, whichever vendors answer behind it.
 ///
 /// A tripped ``CircuitBreaker`` guarding the flag comes first, giving the flag its off value. Then
 /// an override in the client's ``OverrideStore``, then the value the flag was locked at in its
-/// ``LockStore``, then the vendor's answer. A flag with none of them, or whose vendor fails to
-/// resolve it, has its default value, so evaluating never fails.
+/// ``LockStore``, then the vendors' answers in priority order: the first vendor whose answer the
+/// flag's type holds wins, and a vendor that has no answer, fails, or answers with another type
+/// passes the flag to the next. A flag with none of them has its default value, so evaluating
+/// never fails.
 ///
 /// ```swift
 /// let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
 /// client.value(of: FeatureFlag("new-checkout", default: false))  // true
+///
+/// let remote = StaticVendor(["new-checkout": .bool(false)], name: "remote")
+/// let bundled = StaticVendor(["new-checkout": .bool(true), "dark-mode": .bool(true)], name: "bundled")
+/// let fallback = FlagClient(vendors: [remote, bundled])
+/// fallback.evaluation(of: FeatureFlag("dark-mode", default: false))  // true, resolved by "bundled"
 /// ```
 ///
-/// ``lock(_:in:)`` keeps a flag at the value it has when a feature starts, whatever the vendor
-/// answers later, until ``unlock(_:)`` ends the lock. ``trip(_:)`` shuts off every flag a breaker
-/// guards, until ``reset(_:)``. ``values(of:in:)`` streams a flag's value as the vendor's values,
+/// ``lock(_:in:)`` keeps a flag at the value it has when a feature starts, whatever the vendors
+/// answer later, until ``unlock(_:)`` ends the lock. ``trip(_:)`` shuts off every flag a breaker
+/// guards, until ``reset(_:)``. ``values(of:in:)`` streams a flag's value as the vendors' values,
 /// the overrides, the locks and its breakers change, and ``states(of:)`` streams a breaker's
 /// state.
 public struct FlagClient: Sendable {
-    /// The vendor that resolves flags.
-    public let vendor: any Vendor
-    /// The overrides that take the place of the vendor's answers.
+    /// The vendors that resolve flags, in priority order: the first whose answer a flag's type
+    /// holds wins.
+    public let vendors: [any Vendor]
+    /// The overrides that take the place of the vendors' answers.
     public let overrides: any OverrideStore
-    /// The values flags were locked at, which take the place of the vendor's answers below the
+    /// The values flags were locked at, which take the place of the vendors' answers below the
     /// overrides.
     public let locks: any LockStore
     /// The state of each circuit breaker, which shuts off the flags it guards above everything
     /// else.
     public let breakers: any CircuitBreakerStore
 
-    /// A client of `vendor`, with `locks` above it, `overrides` above those and `breakers` above
-    /// all of them.
+    /// A client of `vendors` in priority order, with `locks` above them, `overrides` above those
+    /// and `breakers` above all of them.
+    ///
+    /// - Parameters:
+    ///   - vendors: The vendors that resolve flags, highest priority first. With none, every flag
+    ///     below its breakers, override and lock has its default value.
+    ///   - overrides: The overrides that take the place of the vendors' answers and the locks; an
+    ///     empty ``InMemoryOverrideStore`` unless given.
+    ///   - locks: The values flags were locked at, which take the place of the vendors' answers;
+    ///     an empty ``InMemoryLockStore`` unless given.
+    ///   - breakers: The state of each circuit breaker, which shuts off the flags it guards; an
+    ///     ``InMemoryCircuitBreakerStore`` with every breaker reset unless given.
+    public init(
+        vendors: [any Vendor],
+        overrides: any OverrideStore = InMemoryOverrideStore(),
+        locks: any LockStore = InMemoryLockStore(),
+        breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore()
+    ) {
+        self.vendors = vendors
+        self.overrides = overrides
+        self.locks = locks
+        self.breakers = breakers
+    }
+
+    /// A client of `vendor` alone, with `locks` above it, `overrides` above those and `breakers`
+    /// above all of them.
     ///
     /// - Parameters:
     ///   - vendor: The vendor that resolves flags.
@@ -47,10 +79,7 @@ public struct FlagClient: Sendable {
         locks: any LockStore = InMemoryLockStore(),
         breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore()
     ) {
-        self.vendor = vendor
-        self.overrides = overrides
-        self.locks = locks
-        self.breakers = breakers
+        self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers)
     }
 
     /// The value of `flag` for `context`, and why it has it.
@@ -62,9 +91,13 @@ public struct FlagClient: Sendable {
     ///   - flag: The flag to evaluate.
     ///   - context: Who and what the flag is evaluated for.
     /// - Returns: The off value of the first breaker guarding `flag` that is tripped, else
-    ///   `flag`'s override, else the value it was locked at, else the vendor's answer, else
-    ///   `flag`'s default value with the reason the vendor's answer wasn't used.
-    /// - Complexity: One state read per breaker guarding `flag`, then at most one resolve.
+    ///   `flag`'s override, else the value it was locked at, else the answer of the first vendor
+    ///   whose answer `flag`'s type holds, with that vendor's ``Vendor/name``, else `flag`'s
+    ///   default value: for reason ``FlagEvaluation/Reason/error(_:)`` with the first failure in
+    ///   vendor order when a vendor threw or answered with another type, else
+    ///   ``FlagEvaluation/Reason/default``.
+    /// - Complexity: One state read per breaker guarding `flag`, then at most one resolve per
+    ///   vendor, stopping at the first usable answer.
     public func evaluation<Value>(
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
@@ -78,31 +111,30 @@ public struct FlagClient: Sendable {
         if let locked = locks.value(forKey: flag.key), let value = flag.value(lockedAt: locked) {
             return FlagEvaluation(value: value, reason: .locked)
         }
-        let answer: FlagValue?
-        do {
-            answer = try vendor.resolve(flag.key, in: context)
-        } catch {
-            return FlagEvaluation(value: flag.defaultValue, reason: .error(.vendorFailure))
+        var firstFailure: FlagEvaluation<Value>.ErrorCode?
+        for vendor in vendors {
+            switch vendor.answer(for: flag, in: context) {
+            case .usable(let value):
+                return FlagEvaluation(value: value, reason: .resolved(by: vendor.name))
+            case .missing:
+                continue
+            case .failed(let failure):
+                firstFailure = firstFailure ?? failure
+            }
         }
-        guard let answer else {
-            return FlagEvaluation(value: flag.defaultValue, reason: .default)
-        }
-        do {
-            return FlagEvaluation(value: try Value(flagValue: answer), reason: .resolved)
-        } catch {
-            return FlagEvaluation(value: flag.defaultValue, reason: .error(.typeMismatch))
-        }
+        return FlagEvaluation(value: flag.defaultValue, reason: firstFailure.map { .error($0) } ?? .default)
     }
 
     /// The value of `flag` for `context`: the off value of a tripped breaker guarding it, its
-    /// override, the value it was locked at, the vendor's answer, or `flag`'s default value.
+    /// override, the value it was locked at, the first usable vendor answer, or `flag`'s default
+    /// value.
     ///
     /// - Parameters:
     ///   - flag: The flag to evaluate.
     ///   - context: Who and what the flag is evaluated for.
     /// - Returns: The off value of the first breaker guarding `flag` that is tripped, else
-    ///   `flag`'s override, else the value it was locked at, else the vendor's answer, else
-    ///   `flag`'s default value.
+    ///   `flag`'s override, else the value it was locked at, else the answer of the first vendor
+    ///   whose answer `flag`'s type holds, else `flag`'s default value.
     public func value<Value>(
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
@@ -112,13 +144,14 @@ public struct FlagClient: Sendable {
 
     /// The value of `flag` for `context`, then its value again each time it changes.
     ///
-    /// Each value is resolved as ``value(of:in:)`` resolves it, after every change the vendor, the
+    /// Each value is resolved as ``value(of:in:)`` resolves it, after every change any vendor, the
     /// override store or the lock store reports for `flag`'s key, and every change the circuit
-    /// breaker store reports for a breaker guarding `flag`. So a key the vendor stops answering
+    /// breaker store reports for a breaker guarding `flag`. So a key every vendor stops answering
     /// for, or fails to resolve, gives `flag`'s default value, a locked flag keeps its value until
     /// it is unlocked, and a tripped breaker gives its off value until it is reset. A value equal
-    /// to the one before it isn't repeated. Nothing is resolved until the first element is
-    /// requested, and each iteration resolves on its own.
+    /// to the one before it isn't repeated, so a change in a vendor that a higher-priority vendor's
+    /// answer shadows emits nothing. Nothing is resolved until the first element is requested, and
+    /// each iteration resolves on its own.
     ///
     /// ```swift
     /// for try await isOn in client.values(of: FeatureFlag("new-checkout", default: false)) {
@@ -129,14 +162,14 @@ public struct FlagClient: Sendable {
     /// - Parameters:
     ///   - flag: The flag to evaluate.
     ///   - context: Who and what the flag is evaluated for.
-    /// - Returns: A sequence of the flag's values, which ends when the vendor's
+    /// - Returns: A sequence of the flag's values, which ends when every vendor's
     ///   ``Vendor/changes``, the overrides' ``OverrideStore/changes``, the locks'
     ///   ``LockStore/changes`` and the breakers' ``CircuitBreakerStore/changes`` have all ended.
     ///   An ``InMemoryOverrideStore``'s, an ``InMemoryLockStore``'s and an
     ///   ``InMemoryCircuitBreakerStore``'s never end.
-    /// - Throws: Whatever ``Vendor/changes``, ``OverrideStore/changes``, ``LockStore/changes`` or
-    ///   ``CircuitBreakerStore/changes`` throws. Cancelling the iterating task ends the sequence,
-    ///   or throws `CancellationError` from it.
+    /// - Throws: Whatever any vendor's ``Vendor/changes``, ``OverrideStore/changes``,
+    ///   ``LockStore/changes`` or ``CircuitBreakerStore/changes`` throws. Cancelling the iterating
+    ///   task ends the sequence, or throws `CancellationError` from it.
     /// - Complexity: One evaluation per change reported for `flag`'s key or one of its breakers.
     public func values<Value: Equatable>(
         of flag: FeatureFlag<Value>,
@@ -145,17 +178,22 @@ public struct FlagClient: Sendable {
         // Afluent has no operator to put one sequence after another, to interleave several or to
         // drop repeats, so `chain`, `merge` and `removeDuplicates` come from swift-async-algorithms.
         Deferred {
-            // Listen to all four before resolving the current value, so a change made in between
-            // is heard. `merge` takes at most three sequences, so the breakers' join the others'.
-            let vendorChanges = AsyncIteratorSequence(vendor.changes.makeAsyncIterator())
+            // Listen to every source before resolving the current value, so a change made in
+            // between is heard. `merge` takes at most three sequences and there may be any number
+            // of vendors, so each vendor's changes join the stores' in one more pairwise merge,
+            // erased so the fold has one type.
+            let vendorChanges = vendors.map { AsyncIteratorSequence($0.changes.makeAsyncIterator()) }
             let overrideChanges = AsyncIteratorSequence(overrides.changes.makeAsyncIterator())
             let lockChanges = AsyncIteratorSequence(locks.changes.makeAsyncIterator())
             let breakerChanges = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())
+            let keyChanges = vendorChanges.reduce(merge(overrideChanges, lockChanges).eraseToAnyAsyncSequence()) {
+                merge($0, $1).eraseToAnyAsyncSequence()
+            }
             let breakerNames = Set(flag.guards.map(\.breaker.name))
             return chain(
                 Just(value(of: flag, in: context)),
                 merge(
-                    merge(vendorChanges, overrideChanges, lockChanges).filter { $0 == flag.key },
+                    keyChanges.filter { $0 == flag.key },
                     breakerChanges.filter { breakerNames.contains($0) }
                 )
                 .map { _ in value(of: flag, in: context) }
@@ -180,20 +218,21 @@ public struct FlagClient: Sendable {
         overrides.updateValue(value, forKey: flag.key)
     }
 
-    /// Removes `flag`'s override, so the vendor answers for it again.
+    /// Removes `flag`'s override, so the vendors answer for it again.
     ///
     /// - Parameter flag: The flag whose override to remove.
     public func removeOverride<Value>(for flag: FeatureFlag<Value>) {
         overrides.removeValue(forKey: flag.key)
     }
 
-    /// Removes every override, so the vendor answers for every flag again.
+    /// Removes every override, so the vendors answer for every flag again.
     public func removeAllOverrides() {
         overrides.removeAll()
     }
 
-    /// Locks `flag` at the value it has below its override, the vendor's answer or its default,
-    /// so it keeps that value whatever the vendor answers later, until ``unlock(_:)``; and reports
+    /// Locks `flag` at the value it has below its override, the first vendor answer its type holds
+    /// or its default, so it keeps that value whatever the vendors answer later, until
+    /// ``unlock(_:)``; and reports
     /// the change to the listeners of `flag`'s ``values(of:in:)``.
     ///
     /// Call it when a feature starts, so the feature keeps the value it started with. A flag
@@ -224,7 +263,7 @@ public struct FlagClient: Sendable {
         return value(of: flag, in: context)
     }
 
-    /// Ends `flag`'s lock, so the vendor answers for it again, and reports the change to the
+    /// Ends `flag`'s lock, so the vendors answer for it again, and reports the change to the
     /// listeners of `flag`'s ``values(of:in:)``.
     ///
     /// - Parameter flag: The flag to unlock.
@@ -294,12 +333,44 @@ public struct FlagClient: Sendable {
         .removeDuplicates { previousState, nextState in previousState == nextState }
     }
 
-    // What `flag` is locked at: the vendor's answer when `flag`'s type holds it, else its default.
+    // What `flag` is locked at: the first vendor answer `flag`'s type holds, else its default.
+    // Lazy, so the vendors after that answer aren't asked.
     private func lockedValue<Value>(of flag: FeatureFlag<Value>, in context: EvaluationContext) -> LockedValue {
-        guard let answer = try? vendor.resolve(flag.key, in: context), (try? Value(flagValue: answer)) != nil else {
+        let answers = vendors.lazy.compactMap { try? $0.resolve(flag.key, in: context) }
+        guard let answer = answers.first(where: { (try? Value(flagValue: $0)) != nil }) else {
             return .default
         }
         return .value(answer)
+    }
+}
+
+/// What one vendor's answer is to a flag of type `Value`.
+private enum VendorAnswer<Value: FlagValueConvertible> {
+    /// An answer the flag's type holds.
+    case usable(Value)
+    /// No answer.
+    case missing
+    /// A failure, which passes the flag to the next vendor.
+    case failed(FlagEvaluation<Value>.ErrorCode)
+}
+
+extension Vendor {
+    /// The vendor's answer for `flag` in `context`, as `flag`'s type holds it.
+    fileprivate func answer<Value>(for flag: FeatureFlag<Value>, in context: EvaluationContext) -> VendorAnswer<Value> {
+        let answer: FlagValue?
+        do {
+            answer = try resolve(flag.key, in: context)
+        } catch {
+            return .failed(.vendorFailure)
+        }
+        guard let answer else {
+            return .missing
+        }
+        do {
+            return .usable(try Value(flagValue: answer))
+        } catch {
+            return .failed(.typeMismatch)
+        }
     }
 }
 

@@ -14,7 +14,7 @@ public struct FeatureFlag<Value: FlagValueConvertible>: Sendable {
 
     /// The key a vendor resolves.
     public let key: String
-    /// The value the flag has when the vendor has no answer, or fails.
+    /// The value the flag has when no vendor answers with a value of its type.
     public let defaultValue: Value
     // In the order they were added, which decides whose off value a flag has when several of its
     // breakers are tripped.
@@ -24,7 +24,7 @@ public struct FeatureFlag<Value: FlagValueConvertible>: Sendable {
     ///
     /// - Parameters:
     ///   - key: The key a vendor resolves.
-    ///   - defaultValue: The value when the vendor has no answer, or fails.
+    ///   - defaultValue: The value when no vendor answers with a value of the flag's type.
     public init(_ key: String, default defaultValue: Value) {
         self.init(key: key, defaultValue: defaultValue, guards: [])
     }

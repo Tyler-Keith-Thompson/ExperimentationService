@@ -41,7 +41,7 @@ print(client.value(of: newCheckout))  // true
 
 | Module | Holds |
 |---|---|
-| `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments a vendor resolves, overrides above the vendor, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
+| `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
 
 ## Development
 

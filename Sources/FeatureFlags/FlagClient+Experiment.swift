@@ -2,14 +2,15 @@ extension FlagClient {
     /// The variant `experiment` assigns for `context`, and why.
     ///
     /// The variant resolves as ``evaluation(of:in:)`` resolves `experiment`'s ``Experiment/flag``,
-    /// so a variant the vendor names that the variant type doesn't have gives the control
-    /// variant, for reason ``FlagEvaluation/Reason/error(_:)``.
+    /// so a variant a vendor names that the variant type doesn't have passes the
+    /// experiment to the next vendor, and gives the control variant, for reason
+    /// ``FlagEvaluation/Reason/error(_:)``, when no vendor names one it has.
     ///
     /// - Parameters:
     ///   - experiment: The experiment to assign.
     ///   - context: The subject the variant is assigned to.
-    /// - Returns: The assigned variant, or the control variant with the reason the vendor's answer
-    ///   wasn't used.
+    /// - Returns: The assigned variant, or the control variant with the reason no vendor's answer
+    ///   was used.
     public func assignment<Variant>(
         of experiment: Experiment<Variant>,
         in context: EvaluationContext = EvaluationContext()

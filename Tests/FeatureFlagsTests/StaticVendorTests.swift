@@ -6,6 +6,24 @@ import Testing
 
 @Suite("StaticVendor", .timeLimit(.minutes(1)))
 struct StaticVendorTests {
+    @Test("A static vendor made without a name is named StaticVendor")
+    func defaultName() {
+        let expected = "StaticVendor"
+
+        let actual = StaticVendor([:]).name
+
+        #expect(actual == expected)
+    }
+
+    @Test("A static vendor made with a name has that name")
+    func givenName() {
+        let expected = "bundled"
+
+        let actual = StaticVendor([:], name: "bundled").name
+
+        #expect(actual == expected)
+    }
+
     @Test("Updating a key answers the new value and returns the old one")
     func updateValue() {
         let sut = StaticVendor(["limit": .int(1)])

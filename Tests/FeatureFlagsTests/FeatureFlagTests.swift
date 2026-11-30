@@ -11,7 +11,7 @@ struct FeatureFlagTests {
         let original = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
         sut.trip(payments)
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         _ = original.guarded(by: payments, whenTripped: false)
         let actual = sut.evaluation(of: original)

@@ -155,7 +155,7 @@ struct FlagValueConvertibleTests {
     func codableThroughClient() {
         let flag = FeatureFlag("theme", default: Theme.light)
         let sut = FlagClient(vendor: StaticVendor(["theme": .string("dark")]))
-        let expected = FlagEvaluation(value: Theme.dark, reason: .resolved)
+        let expected = FlagEvaluation(value: Theme.dark, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 

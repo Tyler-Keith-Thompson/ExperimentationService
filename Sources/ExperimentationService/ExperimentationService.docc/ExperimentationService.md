@@ -5,9 +5,9 @@ Feature flags, A/B tests and experiments behind one typed API, whichever vendor 
 ## Overview
 
 A ``/FeatureFlags/FeatureFlag`` names a key and the value it has when no vendor answers. A
-``/FeatureFlags/Vendor`` resolves keys to values, and a ``/FeatureFlags/FlagClient`` asks it,
-falling back to the flag's default value when the vendor has no answer or fails, so evaluating a
-flag never throws.
+``/FeatureFlags/Vendor`` resolves keys to values, and a ``/FeatureFlags/FlagClient`` asks one or
+more vendors in priority order, falling back to the flag's default value when none of them has a
+usable answer, so evaluating a flag never throws.
 
 `import ExperimentationService` imports every module. Each module also has its own documentation and can be
 imported on its own.

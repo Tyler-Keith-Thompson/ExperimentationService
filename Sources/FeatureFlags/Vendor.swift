@@ -5,7 +5,7 @@ import Mockable
 /// A source of flag values: a feature flag service, a file, or a dictionary.
 ///
 /// A vendor answers for the keys it knows and returns `nil` for the rest, and a ``FlagClient``
-/// gives those flags their default values. Resolving is synchronous: a vendor evaluates from
+/// asks its next vendor for those flags, or gives them their default values. Resolving is synchronous: a vendor evaluates from
 /// values it has already fetched. A vendor whose values change says which keys changed through
 /// ``changes``, and a ``FlagClient`` resolves those keys again.
 @Mockable
@@ -17,6 +17,12 @@ public protocol Vendor: Sendable {
     /// the vendor's values stop changing. A vendor whose values never change needn't implement
     /// it: the default is a sequence that ends at once.
     var changes: AnyAsyncSequence<String> { get }
+
+    /// The name a ``FlagEvaluation`` gives as the source of a value this vendor answered with,
+    /// in ``FlagEvaluation/Reason/resolved(by:)``.
+    ///
+    /// A vendor that doesn't implement it is named after its type.
+    var name: String { get }
 
     /// The value of the flag `key` for `context`, or `nil` when the vendor has none.
     ///
@@ -32,5 +38,10 @@ extension Vendor {
     /// No changes: a sequence that ends at once, for a vendor whose values never change.
     public var changes: AnyAsyncSequence<String> {
         [String]().async.eraseToAnyAsyncSequence()
+    }
+
+    /// The name of the conforming type, such as `"StaticVendor"`.
+    public var name: String {
+        String(describing: Self.self)
     }
 }

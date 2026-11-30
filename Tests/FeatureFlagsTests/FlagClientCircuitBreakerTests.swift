@@ -131,6 +131,7 @@ struct FlagClientCircuitBreakerTests {
         let flag = FeatureFlag("limit", default: 0).guarded(by: CircuitBreaker("payments"), whenTripped: 3)
         let vendor = MockVendor()
         given(vendor)
+            .name.willReturn("MockVendor")
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .resolve(.any, in: .any).willReturn(.int(1))
         let overrides = MockOverrideStore()
@@ -185,7 +186,7 @@ struct FlagClientCircuitBreakerTests {
         let payments = CircuitBreaker("payments")
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         sut.trip(payments)
         let actual = sut.evaluation(of: flag)
@@ -197,7 +198,7 @@ struct FlagClientCircuitBreakerTests {
     func otherBreakerUnaffected() {
         let flag = FeatureFlag("new-checkout", default: false).guarded(by: CircuitBreaker("search"), whenTripped: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         sut.trip(CircuitBreaker("payments"))
         let actual = sut.evaluation(of: flag)
@@ -305,7 +306,7 @@ struct FlagClientCircuitBreakerTests {
         let payments = CircuitBreaker("payments")
         let flag = FeatureFlag("new-checkout", default: false).guarded(by: payments, whenTripped: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
         let expectedState = CircuitBreaker.State.reset
 
         let actual = sut.evaluation(of: flag)

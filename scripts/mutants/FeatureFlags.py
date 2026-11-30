@@ -22,18 +22,36 @@ B = "InMemoryCircuitBreakerStore.swift"
 K = "CircuitBreaker.swift"
 
 MUTANTS = [
-    # FlagClient
-    Mutant("vendorfailureismismatch", C, ".error(.vendorFailure)", ".error(.typeMismatch)"),
-    Mutant("vendorfailureisdefault", C, ".error(.vendorFailure)", ".default"),
-    Mutant("missingisresolved", C, "FlagEvaluation(value: flag.defaultValue, reason: .default)",
-           "FlagEvaluation(value: flag.defaultValue, reason: .resolved)"),
-    Mutant("resolvedisdefault", C, "FlagEvaluation(value: try Value(flagValue: answer), reason: .resolved)",
-           "FlagEvaluation(value: try Value(flagValue: answer), reason: .default)"),
-    # The first mutant writes a second `.error(.typeMismatch)` above the original.
-    Mutant("mismatchisvendorfailure", C, ".error(.typeMismatch)", ".error(.vendorFailure)", nth=1),
-    # `vendor.resolve(flag.key, in: context)` also captures a lock, further down: nth=0 is the evaluation.
-    Mutant("contextdropped", C, "vendor.resolve(flag.key, in: context)", "vendor.resolve(flag.key, in: EvaluationContext())", nth=0),
-    Mutant("keydropped", C, "vendor.resolve(flag.key, in: context)", 'vendor.resolve("", in: context)', nth=0),
+    # FlagClient: one vendor's answer (Vendor.answer(for:in:), at the bottom of FlagClient.swift)
+    Mutant("vendorfailureismismatch", C, ".failed(.vendorFailure)", ".failed(.typeMismatch)"),
+    Mutant("vendorfailureismissing", C, ".failed(.vendorFailure)", ".missing", nth=0),
+    Mutant("missingisresolved", C, "return .missing", "return .usable(flag.defaultValue)", mode="stmt"),
+    Mutant("usableismissing", C, "return .usable(try Value(flagValue: answer))", "return .missing", mode="stmt"),
+    # The first mutant writes a second `.failed(.typeMismatch)` above the original.
+    Mutant("mismatchisvendorfailure", C, ".failed(.typeMismatch)", ".failed(.vendorFailure)", nth=1),
+    # `resolve(flag.key, in: context)` also begins the lock's capture, `$0.resolve(...)`, which comes
+    # first in the file: nth=1 is the answer's.
+    Mutant("contextdropped", C, "resolve(flag.key, in: context)", "resolve(flag.key, in: EvaluationContext())", nth=1),
+    Mutant("keydropped", C, "resolve(flag.key, in: context)", 'resolve("", in: context)', nth=1),
+    # FlagClient's vendors in priority order
+    Mutant("initdropsvendors", C, "self.vendors = vendors", "self.vendors = []", mode="stmt"),
+    Mutant("singlevendordropped", C,
+           "self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers)",
+           "self.init(vendors: [], overrides: overrides, locks: locks, breakers: breakers)", mode="stmt"),
+    Mutant("resolvedisdefault", C, ".resolved(by: vendor.name)", ".default"),
+    Mutant("resolvedwrongname", C, "vendor.name", '""'),
+    # nth=20 of `vendors` (doc comments included, and the two mutants above) is the evaluation's
+    # `for vendor in vendors`.
+    Mutant("lastvendorfirst", C, "vendors", "Array(vendors.reversed())", nth=20),
+    Mutant("missingstops", C, "continue", "return FlagEvaluation(value: flag.defaultValue, reason: .default)",
+           mode="stmt"),
+    Mutant("failurestops", C, "firstFailure = firstFailure ?? failure",
+           "return FlagEvaluation(value: flag.defaultValue, reason: .error(failure))", mode="stmt"),
+    Mutant("lastfailurewins", C, "firstFailure = firstFailure ?? failure", "firstFailure = failure", mode="stmt"),
+    Mutant("failureforgotten", C, "firstFailure = firstFailure ?? failure", "_ = failure", mode="stmt"),
+    Mutant("failureisdefault", C, "firstFailure.map { .error($0) } ?? .default", ".default"),
+    Mutant("defaultisfailure", C, "firstFailure.map { .error($0) } ?? .default",
+           "firstFailure.map { .error($0) } ?? .error(.vendorFailure)"),
     Mutant("valueofignorescontext", C, "evaluation(of: flag, in: context).value", "evaluation(of: flag).value"),
     # The default contexts go unmutated: a public function's default argument can't call the
     # internal mutant switch. FlagClientTests' "Without a context" test pins them.
@@ -60,6 +78,7 @@ MUTANTS = [
     # StaticVendor, FeatureFlag and EvaluationContext
     Mutant("staticanswersnothing", S, "$0[key]", "nil"),
     Mutant("staticignoreskey", S, "$0[key]", "$0.values.first"),
+    Mutant("staticnamedropped", S, "self.name = name", 'self.name = ""', mode="stmt"),
     # StaticVendor's updates. A vendor that reports no change leaves a listener waiting, so those
     # two mutants are caught by the suites' time limit, a minute each.
     Mutant("staticvaluesempty", S, "storage.withLock { $0 }", "[String: FlagValue]()"),
@@ -77,14 +96,20 @@ MUTANTS = [
     Mutant("valuesanykey", C, "$0 == flag.key", "true"),
     Mutant("valuesnokey", C, "$0 == flag.key", "false"),
     Mutant("valuesrepeat", C, "previous == next", "false"),
-    Mutant("valuesneverlisten", C, "vendor.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    Mutant("valuesneverlisten", C, "$0.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    # nth=23 of `vendors` is the stream's `let vendorChanges = vendors.map`; the mutant before it
+    # writes one more `vendors` in front of the original, which nth=24 then is.
+    Mutant("valuesfirstvendoronly", C, "vendors", "Array(vendors.prefix(1))", nth=23),
+    Mutant("valueslastvendoronly", C, "vendors", "Array(vendors.suffix(1))", nth=24),
+    Mutant("valuesfolddropsvendor", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$0"),
+    Mutant("valuesfolddropsstores", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$1.eraseToAnyAsyncSequence()"),
     # FlagClient's overrides
     Mutant("clientdropsoverrides", C, "self.overrides = overrides", "self.overrides = InMemoryOverrideStore()", mode="stmt"),
     Mutant("overrideignored", C, "overrides.value(forKey: flag.key)", "nil"),
     Mutant("overridewrongkey", C, "overrides.value(forKey: flag.key)", 'overrides.value(forKey: "")'),
     Mutant("overridetypeunchecked", C, "try? Value(flagValue: override)", "flag.defaultValue"),
     Mutant("overridereasonresolved", C, "FlagEvaluation(value: value, reason: .override)",
-           "FlagEvaluation(value: value, reason: .resolved)"),
+           "FlagEvaluation(value: value, reason: .resolved(by: \"\"))"),
     Mutant("setoverrideunchecked", C, "_ = try Value(flagValue: value)", "_ = value", mode="stmt"),
     Mutant("setoverridestoresnothing", C, "overrides.updateValue(value, forKey: flag.key)", "_ = value", mode="stmt"),
     Mutant("setoverridewrongkey", C, "overrides.updateValue(value, forKey: flag.key)",
@@ -108,8 +133,6 @@ MUTANTS = [
     Mutant("storeremovereportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
     Mutant("storeremoveallreportsnothing", I, "changedKeys.send(key)", "_ = key", mode="stmt", nth=2),
     # FlagClient's locks. nth=0 of `locks.value(forKey: flag.key)` is the evaluation's read;
-    # nth=1 of `vendor.resolve(flag.key, in: context)` is the capture's resolve; nth=1 of
-    # `try? Value(flagValue: answer)` is FeatureFlag.value(lockedAt:)'s, below the capture's check;
     # nth=2 of `value(of: flag, in: context)` is lock(_:in:)'s return, after the stream's two.
     # lock(_:in:)'s return ignoring its context would be equivalent: the flag is locked by then,
     # so the vendor isn't asked. The default context is a default argument, which can't be
@@ -118,10 +141,10 @@ MUTANTS = [
     Mutant("lockignored", C, "locks.value(forKey: flag.key)", "nil", nth=0),
     Mutant("lockwrongkey", C, "locks.value(forKey: flag.key)", 'locks.value(forKey: "")', nth=0),
     Mutant("lockreasonresolved", C, "FlagEvaluation(value: value, reason: .locked)",
-           "FlagEvaluation(value: value, reason: .resolved)"),
-    Mutant("lockedtypeunchecked", C, "try? Value(flagValue: answer)", "defaultValue", nth=1),
-    # The last `defaultValue`: the four in the file, and one more from each of the five mutants above
-    # that write it.
+           "FlagEvaluation(value: value, reason: .resolved(by: \"\"))"),
+    Mutant("lockedtypeunchecked", C, "try? Value(flagValue: answer)", "defaultValue"),
+    # nth=8 of `defaultValue`, counting those the mutants above write, is the last in the file:
+    # FeatureFlag.value(lockedAt:)'s `case .default`.
     Mutant("lockeddefaultskipped", C, "defaultValue", "nil", nth=8),
     Mutant("lockalwaysrecaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "true"),
     Mutant("locknevercaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "false"),
@@ -132,10 +155,14 @@ MUTANTS = [
     # lockwrongstorekey writes a copy of the capture above the original, which is nth=1.
     Mutant("lockalwaysdefault", C, "lockedValue(of: flag, in: context)", ".default", nth=1),
     Mutant("lockreturnsdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=2),
-    Mutant("lockcaptureignorescontext", C, "vendor.resolve(flag.key, in: context)",
-           "vendor.resolve(flag.key, in: EvaluationContext())", nth=1),
-    Mutant("lockcapturewrongkey", C, "vendor.resolve(flag.key, in: context)", 'vendor.resolve("", in: context)', nth=1),
-    Mutant("lockcaptureignorestype", C, "(try? Value(flagValue: answer)) != nil", "true"),
+    Mutant("lockcaptureignorescontext", C, "$0.resolve(flag.key, in: context)",
+           "$0.resolve(flag.key, in: EvaluationContext())"),
+    Mutant("lockcapturewrongkey", C, "$0.resolve(flag.key, in: context)", '$0.resolve("", in: context)'),
+    Mutant("lockcaptureignorestype", C, "(try? Value(flagValue: $0)) != nil", "true"),
+    Mutant("lockcaptureskipsfirst", C, "vendors.lazy", "Array(vendors.dropFirst()).lazy"),
+    # Asks every vendor before looking for the first usable answer.
+    Mutant("lockcaptureeager", C, "vendors.lazy",
+           "Array(vendors.filter { _ = try? $0.resolve(flag.key, in: context); return true }).lazy"),
     Mutant("lockcapturedropsanswer", C, "return .value(answer)", "return .default", mode="stmt"),
     Mutant("unlocknothing", C, "locks.removeValue(forKey: flag.key)", "_ = flag", mode="stmt"),
     Mutant("valuesignorelocks", C, "locks.changes.makeAsyncIterator()",
@@ -156,6 +183,7 @@ MUTANTS = [
     # changes waiting, so the suite's time limit catches it.
     Mutant("defaultchangesneverend", P, "[String]().async.eraseToAnyAsyncSequence()",
            "AsyncStream<String> { _ in }.eraseToAnyAsyncSequence()"),
+    Mutant("defaultnameempty", P, "String(describing: Self.self)", '""'),
     Mutant("flagkeydropped", F, "self.key = key", 'self.key = ""', mode="stmt"),
     Mutant("targetingkeydropped", X, "self.targetingKey = targetingKey", "self.targetingKey = nil", mode="stmt"),
     Mutant("attributesdropped", X, "self.attributes = attributes", "self.attributes = [:]", mode="stmt"),

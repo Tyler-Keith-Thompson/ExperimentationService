@@ -17,8 +17,37 @@ struct FlagClientPropertyTests {
             let sut = FlagClient(vendor: StaticVendor(values.mapValues(FlagValue.bool)))
             let expected = FlagEvaluation(
                 value: values[key] ?? defaultValue,
-                reason: values[key] == nil ? .default : .resolved
+                reason: values[key] == nil ? .default : .resolved(by: "StaticVendor")
             )
+
+            let actual = sut.evaluation(of: FeatureFlag(key, default: defaultValue))
+
+            #expect(actual == expected)
+        }
+    }
+
+    @Test("A Bool flag's value is the first vendor's answer of its type, else the default", .tags(.randomized))
+    func vendorsMatchFirstMatch() async {
+        let key = Gen.element(of: ["a", "b", "c"]).map { $0! }
+        let answer = Gen.element(of: [FlagValue.bool(false), .bool(true), .string("true")]).map { $0! }
+        let vendorValues = zip(key, answer).dictionary(ofAtMost: 0 ... 3).array(of: 0 ... 3)
+        let defaultValue = Gen.bool()
+        await propertyCheck(count: 500, input: vendorValues, key, defaultValue) { vendorValues, key, defaultValue in
+            let sut = FlagClient(vendors: vendorValues.enumerated().map { index, values in
+                StaticVendor(values, name: "vendor-\(index)")
+            })
+            // Naive: the last bool walking backwards is the first one; with none, any answer at all
+            // is of the wrong type.
+            let answers = vendorValues.map { $0[key] }
+            var expected = FlagEvaluation(
+                value: defaultValue,
+                reason: answers.contains { $0 != nil } ? .error(.typeMismatch) : .default
+            )
+            for (index, answer) in answers.enumerated().reversed() {
+                if case .bool(let value) = answer {
+                    expected = FlagEvaluation(value: value, reason: .resolved(by: "vendor-\(index)"))
+                }
+            }
 
             let actual = sut.evaluation(of: FeatureFlag(key, default: defaultValue))
 
@@ -39,7 +68,7 @@ struct FlagClientPropertyTests {
             let expected: FlagEvaluation<Bool> = if let override = overrides[key] {
                 FlagEvaluation(value: override, reason: .override)
             } else if let value = values[key] {
-                FlagEvaluation(value: value, reason: .resolved)
+                FlagEvaluation(value: value, reason: .resolved(by: "StaticVendor"))
             } else {
                 FlagEvaluation(value: defaultValue, reason: .default)
             }
@@ -68,7 +97,7 @@ struct FlagClientPropertyTests {
             } else if let locked = locks[key] {
                 FlagEvaluation(value: locked == .default ? defaultValue : locked == .value(.bool(true)), reason: .locked)
             } else if let value = values[key] {
-                FlagEvaluation(value: value, reason: .resolved)
+                FlagEvaluation(value: value, reason: .resolved(by: "StaticVendor"))
             } else {
                 FlagEvaluation(value: defaultValue, reason: .default)
             }
@@ -113,7 +142,7 @@ struct FlagClientPropertyTests {
             } else if let locked = locks[key] {
                 FlagEvaluation(value: locked == .default ? defaultValue : locked == .value(.bool(true)), reason: .locked)
             } else if let value = values[key] {
-                FlagEvaluation(value: value, reason: .resolved)
+                FlagEvaluation(value: value, reason: .resolved(by: "StaticVendor"))
             } else {
                 FlagEvaluation(value: defaultValue, reason: .default)
             }

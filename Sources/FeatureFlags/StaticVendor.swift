@@ -27,6 +27,9 @@ public final class StaticVendor: Vendor {
         storage.withLock { $0 }
     }
 
+    /// The name evaluations give as the source of the vendor's answers.
+    public let name: String
+
     /// The key of each flag whose value is updated or removed, from when an iterator is made.
     public var changes: AnyAsyncSequence<String> {
         changedKeys.eraseToAnyAsyncSequence()
@@ -34,9 +37,13 @@ public final class StaticVendor: Vendor {
 
     /// A vendor answering with `values`.
     ///
-    /// - Parameter values: The value of each flag, by key.
-    public init(_ values: [String: FlagValue]) {
+    /// - Parameters:
+    ///   - values: The value of each flag, by key.
+    ///   - name: The name evaluations give as the source of the vendor's answers, so that two
+    ///     static vendors of one client can be told apart.
+    public init(_ values: [String: FlagValue], name: String = "StaticVendor") {
         storage = Mutex(values)
+        self.name = name
     }
 
     /// The value for `key`, or `nil` when ``values`` has none.

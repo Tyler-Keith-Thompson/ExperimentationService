@@ -63,7 +63,7 @@ struct FlagClientOverrideTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             overrides: InMemoryOverrideStore(["other": .bool(false)])
         )
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -77,7 +77,7 @@ struct FlagClientOverrideTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             overrides: InMemoryOverrideStore(["new-checkout": .string("yes")])
         )
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -88,7 +88,7 @@ struct FlagClientOverrideTests {
     func defaultStoreIsEmpty() {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -128,7 +128,7 @@ struct FlagClientOverrideTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             overrides: InMemoryOverrideStore(["new-checkout": .bool(false)])
         )
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         sut.removeOverride(for: flag)
         let actual = sut.evaluation(of: flag)
@@ -160,7 +160,7 @@ struct FlagClientOverrideTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             overrides: InMemoryOverrideStore(["new-checkout": .bool(false), "limit": .int(5)])
         )
-        let expectedCheckout = FlagEvaluation(value: true, reason: .resolved)
+        let expectedCheckout = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
         let expectedLimit = FlagEvaluation(value: 0, reason: .default)
 
         sut.removeAllOverrides()

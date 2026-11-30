@@ -45,7 +45,7 @@ struct FlagClientLockTests {
         let sut = FlagClient(vendor: vendor)
         sut.lock(flag)
         vendor.updateValue(.int(2), forKey: "limit")
-        let expected = FlagEvaluation(value: 2, reason: .resolved)
+        let expected = FlagEvaluation(value: 2, reason: .resolved(by: "StaticVendor"))
 
         sut.unlock(flag)
         let actual = sut.evaluation(of: flag)
@@ -126,7 +126,7 @@ struct FlagClientLockTests {
         let vendor = StaticVendor(["limit": .int(1), "other": .int(1)])
         let sut = FlagClient(vendor: vendor)
         sut.lock(other)
-        let expected = FlagEvaluation(value: 2, reason: .resolved)
+        let expected = FlagEvaluation(value: 2, reason: .resolved(by: "StaticVendor"))
 
         vendor.updateValue(.int(2), forKey: "limit")
         let actual = sut.evaluation(of: flag)
@@ -256,7 +256,7 @@ struct FlagClientLockTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let locks = InMemoryLockStore(["limit": .value(.int(1))])
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]), locks: locks)
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
         let expectedStored: LockedValue? = .value(.int(1))
 
         sut.unlock(flag)
@@ -290,7 +290,7 @@ struct FlagClientLockTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             locks: InMemoryLockStore(["new-checkout": .value(.string("yes"))])
         )
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -317,7 +317,7 @@ struct FlagClientLockTests {
             vendor: StaticVendor(["new-checkout": .bool(true)]),
             locks: InMemoryLockStore(["other": .value(.bool(false))])
         )
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 
@@ -328,7 +328,7 @@ struct FlagClientLockTests {
     func defaultStoreIsEmpty() {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
-        let expected = FlagEvaluation(value: true, reason: .resolved)
+        let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.evaluation(of: flag)
 

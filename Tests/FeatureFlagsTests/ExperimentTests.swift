@@ -16,7 +16,7 @@ struct ExperimentTests {
     func assignsVariant() {
         let experiment = Experiment("checkout-layout", control: CheckoutLayout.control)
         let sut = FlagClient(vendor: StaticVendor(["checkout-layout": .string("stepped")]))
-        let expected = FlagEvaluation(value: CheckoutLayout.stepped, reason: .resolved)
+        let expected = FlagEvaluation(value: CheckoutLayout.stepped, reason: .resolved(by: "StaticVendor"))
 
         let actual = sut.assignment(of: experiment)
 
@@ -105,7 +105,9 @@ struct ExperimentTests {
         let experiment = Experiment("checkout-layout", control: CheckoutLayout.control)
         let context = EvaluationContext(targetingKey: "user-1")
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willReturn(.string("singlePage"))
+        given(vendor)
+            .name.willReturn("MockVendor")
+            .resolve(.any, in: .any).willReturn(.string("singlePage"))
         let sut = FlagClient(vendor: vendor)
         let expected = CheckoutLayout.singlePage
 
@@ -134,6 +136,7 @@ struct ExperimentTests {
         let context = EvaluationContext(targetingKey: "user-3")
         let vendor = MockVendor()
         given(vendor)
+            .name.willReturn("MockVendor")
             .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
             .resolve(.any, in: .any).willReturn(.string("stepped"))
         let sut = FlagClient(vendor: vendor)
