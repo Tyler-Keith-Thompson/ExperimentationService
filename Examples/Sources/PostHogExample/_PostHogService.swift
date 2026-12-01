@@ -21,13 +21,6 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
     private let route: FlagsRoute
     private let currentStatus = Mutex<PostHogVendor.Status>(.notLoaded)
     private let flagChanges = PassthroughSubject<String>()
-    // AFLU-90: a send that resumes a consumer while that consumer's task is being cancelled can
-    // deadlock in Afluent's SubjectBroadcaster, and every cancelled FlagClient.values consumer is
-    // one: swift-async-algorithms' merge cancels the child waiting in this subject's next(). The SDK
-    // calls its flag listeners on the main thread, so every send hops to this serial queue, which
-    // keeps the main thread out of that deadlock and the keys in order. The queue's thread, from
-    // Dispatch's pool, can still stall until the Afluent fix ships.
-    private let sends = DispatchQueue(label: "PostHogExample._PostHogService.sends")
     private let subscription: PostHogFeatureFlagsSubscription
     // Switching person is a check-then-act across an await (who is the SDK's person now?), so
     // identifies run one at a time; an actor would let a second start in while the first waits for
@@ -43,16 +36,13 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
         // load reports only what it changes.
         let snapshot = FlagSnapshot(PostHogFlag.all(in: sdk))
         let flagChanges = flagChanges
-        let sends = sends
-        // Weak: the SDK holds its listeners, so a strong reference would keep it alive.
+        // Weak: the SDK holds its listeners, so a strong reference would keep it alive. The SDK
+        // calls them one at a time, on the main thread, so each diff's keys go out before the
+        // next diff's.
         subscription = sdk.onFeatureFlags { [weak sdk] _ in
             guard let sdk else { return }
-            let changed = snapshot.replace(with: PostHogFlag.all(in: sdk))
-            sends.async {
-                for key in changed {
-                    // AFLU-90: see `sends`.
-                    flagChanges.send(key)
-                }
+            for key in snapshot.replace(with: PostHogFlag.all(in: sdk)) {
+                flagChanges.send(key)
             }
         }
     }
@@ -68,12 +58,7 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
         FlagsURLProtocol.unregister(route)
         // The instance is this service's own, so closing it touches no one else's.
         sdk.close()
-        // The subject, not `self`, which is going; queued after any keys still to send.
-        let flagChanges = flagChanges
-        sends.async {
-            // AFLU-90: see `sends`.
-            flagChanges.send(completion: .finished)
-        }
+        flagChanges.send(completion: .finished)
     }
 
     var status: PostHogVendor.Status {
@@ -153,13 +138,8 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
         // so a consumer that re-resolved on them got its default. Once resolving answers, every
         // key the SDK holds goes out again, after the status is set; extra keys are allowed.
         if !previous.answers, status.answers {
-            let keys = PostHogFlag.all(in: sdk).keys.sorted()
-            let flagChanges = flagChanges
-            sends.async {
-                for key in keys {
-                    // AFLU-90: see `sends`.
-                    flagChanges.send(key)
-                }
+            for key in PostHogFlag.all(in: sdk).keys.sorted() {
+                flagChanges.send(key)
             }
         }
         if let failure {

@@ -24,15 +24,13 @@ final class ToggleStorage: StorageProvider, Sendable {
     }
 
     func set(values: [String: Toggle]) {
-        // Sent under the lock, so two fetches landing at once can't interleave their names.
+        // Sent under the lock, so two fetches landing at once can't interleave their names. A send
+        // only buffers the name and resumes the waiting consumers, never running their code or
+        // taking this lock, so holding it there is safe.
         storage.withLock { stored in
             let changed = stored.keysDiffering(from: values)
             stored = values
             for key in changed {
-                // AFLU-90: a send that resumes a consumer while that consumer's task is being
-                // cancelled can deadlock in Afluent's SubjectBroadcaster until the Afluent fix
-                // ships. Nothing here cancels a consumer, and ending the sequence is the owner's
-                // deinit, so only an app that cancels a task iterating `changes` mid-fetch is exposed.
                 changes.send(key)
             }
         }

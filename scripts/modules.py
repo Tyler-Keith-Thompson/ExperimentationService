@@ -46,7 +46,7 @@ PACKAGES = [
     # MOCKING below.
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
     # Async pipelines: FlagClient's streams of a flag's values.
-    ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.55"),
+    ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.63"),
     # The sequence operators Afluent leaves to Apple: `chain` and `removeDuplicates`.
     ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),
     # View tests only: view inspection, snapshots, and the issue reporting snapshot failures go
@@ -59,8 +59,10 @@ PACKAGES = [
     # plugin). Apple platforms only: it is SwiftUI, UIKit and AppKit throughout.
     ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.5"),
     # The owner's REST client remote vendors send their requests through: units of work, typed
-    # header fields and status errors, and a mockable client. A 0.x package, so patch releases only.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.51"),
+    # header fields and status errors, and a mockable client. Exact, not "minor:": its 0.0.x
+    # patch releases change its API (0.0.61 moved the URLSession transport into a product of its
+    # own), and SwiftPM, with no committed Package.resolved, would take them while Bazel stays put.
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.51"),
     # Factories on `Container`: the REST client and the OFREP vendor's session and clock.
     ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.25"),
     # Apple's HTTP vocabulary (HTTPRequest, HTTPResponse, HTTPFields), which RESTService speaks.

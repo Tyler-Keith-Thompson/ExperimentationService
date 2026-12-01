@@ -4,9 +4,8 @@ import Clocks
 
 // A vendor keeps this behind a Mutex: its loads begin and end on whichever task runs them, and
 // `run()` reads it between sleeps. Waiting for loads to settle is a SingleValueSubject rather than
-// a PassthroughSubject, as cancelling `run()` while it waits must end only that wait (AFLU-58), and
-// a SingleValueSubject resumes its waiters after releasing its own lock, so it can't deadlock with
-// that cancellation (AFLU-90).
+// a PassthroughSubject, as it keeps a send that lands between reading the wait and awaiting it,
+// and cancelling `run()` while it waits ends only that wait (AFLU-58).
 //
 // The same schedule as ConfigCatExample's and StatsigExample's, written again: each example adapter
 // is copied into an app on its own, so none imports another.

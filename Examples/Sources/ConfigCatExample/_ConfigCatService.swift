@@ -28,13 +28,6 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
     private let snapshot: ValueSnapshot
     private let configChanged = ConfigChangedSignal()
     private let valueChanges = PassthroughSubject<String>()
-    // AFLU-90: a send that resumes a consumer while that consumer's task is being cancelled can
-    // deadlock in Afluent's SubjectBroadcaster, and every cancelled FlagClient.values consumer is
-    // one: swift-async-algorithms' merge cancels the child waiting in this subject's next(). So
-    // every send hops to this serial queue, which keeps a load's thread out of that deadlock and
-    // the keys in order. The queue's thread, from Dispatch's pool, can still stall until the
-    // Afluent fix ships.
-    private let sends = DispatchQueue(label: "ConfigCatExample._ConfigCatService.sends")
     // A load reads which request it sent and what the SDK then holds, a check-then-act across an
     // await, so loads run one at a time; an actor would let a second start while the first waits.
     private let loads = SerialTaskQueue()
@@ -51,15 +44,12 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
         let configChanged = configChanged
         options.hooks.addOnConfigChanged { _, _ in configChanged.raise() }
         let valueChanges = valueChanges
-        let sends = sends
-        // The snapshot announces under its lock, so the keys are queued in the order of the
-        // changes; queueing doesn't block, and the sends run once the lock is released.
+        // The snapshot announces under its lock, so the keys go out in the order of the changes.
+        // Sending there is safe: a send only buffers the keys and resumes the waiting consumers,
+        // never running their code or taking a lock of the vendor's.
         snapshot = ValueSnapshot { keys in
-            sends.async {
-                for key in keys {
-                    // AFLU-90: see `sends`.
-                    valueChanges.send(key)
-                }
+            for key in keys {
+                valueChanges.send(key)
             }
         }
     }
@@ -74,12 +64,7 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
         // registered for the key, as this one registers only once it has made its client.
         ConfigCatURLProtocol.unregister(route)
         client.withLock { $0 }?.close()
-        // The subject, not `self`, which is going; queued after any keys still to send.
-        let valueChanges = valueChanges
-        sends.async {
-            // AFLU-90: see `sends`.
-            valueChanges.send(completion: .finished)
-        }
+        valueChanges.send(completion: .finished)
     }
 
     var status: ConfigCatVendor.Status {

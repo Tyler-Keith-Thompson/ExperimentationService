@@ -340,8 +340,8 @@ struct StatsigVendorSDKTests {
             Container.statsigClock.register { AnyClock(TestClock()) }
             let vendor = StatsigVendor(configuration: configuration)
             let sut = FlagClient(vendor: vendor)
-            // The listener runs in a task this closure cancels and awaits while the vendor is
-            // still alive, so dropping it never races the vendor ending its changes (AFLU-90).
+            // The listener runs in a task this closure cancels and awaits, so it ends inside the
+            // test container, before the vendor is released.
             let listener = Task {
                 for try await value in sut.values(of: FeatureFlag("new_checkout", default: false)) {
                     seen.withLock { $0.append(value) }
@@ -428,8 +428,8 @@ struct StatsigVendorSDKTests {
             let vendor = StatsigVendor(configuration: configuration)
             let sut = FlagClient(vendor: vendor)
             try await vendor.start(for: EvaluationContext(targetingKey: "user-1")).execute()
-            // Both consumers run in tasks this closure cancels and awaits while the vendor is
-            // still alive, so dropping them never races the vendor ending its changes (AFLU-90).
+            // Both consumers run in tasks this closure cancels and awaits, so they end inside the
+            // test container, before the vendor is released.
             let steady = Task {
                 for try await value in sut.values(of: flag) {
                     steadySeen.withLock { $0.append(value) }

@@ -40,8 +40,6 @@ final class _UnleashService: UnleashService, @unchecked Sendable {
     // than leaving listeners suspended until their tasks are cancelled.
     deinit {
         client.stop()
-        // AFLU-90: completion racing a consumer whose task is being cancelled can deadlock in
-        // Afluent's SubjectBroadcaster until the Afluent fix ships.
         storage.changes.send(completion: .finished)
     }
 

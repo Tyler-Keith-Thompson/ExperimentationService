@@ -625,8 +625,8 @@ struct ConfigCatVendorSDKTests {
             let vendor = ConfigCatVendor(configuration: configuration)
             let sut = FlagClient(vendor: vendor)
             try await vendor.start(for: firstUser).execute()
-            // The consumer runs in a task this closure cancels and awaits while the vendor is
-            // still alive, so dropping it never races the vendor ending its changes (AFLU-90).
+            // The consumer runs in a task this closure cancels and awaits, so it ends inside the
+            // test container, before the vendor is released.
             let consumer = Task {
                 for try await value in sut.values(of: flag) {
                     seen.withLock { $0.append(value) }

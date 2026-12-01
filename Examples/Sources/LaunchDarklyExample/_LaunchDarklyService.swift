@@ -20,13 +20,6 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
     private let starter: any LaunchDarklyClientStarter
     private let client = Mutex<ObservedClient?>(nil)
     private let flagChanges = PassthroughSubject<String>()
-    // AFLU-90: a send that resumes a consumer while that consumer's task is being cancelled can
-    // deadlock in Afluent's SubjectBroadcaster, and every cancelled FlagClient.values consumer is
-    // one: swift-async-algorithms' merge cancels the child waiting in this subject's next(). The SDK
-    // calls the flag observer on the main thread, so every send hops to this serial queue, which
-    // keeps the main thread out of that deadlock and the keys in order. The queue's thread, from
-    // Dispatch's pool, can still stall until the Afluent fix ships.
-    private let sends = DispatchQueue(label: "LaunchDarklyExample._LaunchDarklyService.sends")
     // The SDK holds observers' owners weakly and drops their handlers when the owner goes, so the
     // owner lives exactly as long as this service.
     private let observerOwner = ObserverOwner()
@@ -51,11 +44,7 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
                 observed.client.close()
             }
         }
-        // The subject, not `self`, which is going; queued after any keys still to send.
-        let flagChanges = flagChanges
-        sends.async {
-            flagChanges.send(completion: .finished)
-        }
+        flagChanges.send(completion: .finished)
     }
 
     var changes: AnyAsyncSequence<String> {
@@ -115,13 +104,11 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
         }
         previous?.client.stopObserving(owner: observerOwner)
         let flagChanges = flagChanges
-        let sends = sends
+        // The SDK calls its observers one at a time, on the main thread, so each change's keys go
+        // out before the next change's.
         observed.observeAll(owner: observerOwner) { changed in
-            let keys = changed.keys.sorted()
-            sends.async {
-                for key in keys {
-                    flagChanges.send(key)
-                }
+            for key in changed.keys.sorted() {
+                flagChanges.send(key)
             }
         }
     }

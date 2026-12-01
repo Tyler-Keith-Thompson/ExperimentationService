@@ -42,13 +42,6 @@ final class _SplitService: SplitService, Sendable {
     private let latestSubject = Mutex<SplitSubject?>(nil)
     private let snapshot: ValueSnapshot
     private let valueChanges = PassthroughSubject<String>()
-    // AFLU-90: a send that resumes a consumer while that consumer's task is being cancelled can
-    // deadlock in Afluent's SubjectBroadcaster, and every cancelled FlagClient.values consumer is
-    // one: swift-async-algorithms' merge cancels the child waiting in this subject's next(). So
-    // every send hops to this serial queue, which keeps a load's thread out of that deadlock and
-    // the keys in order. The queue's thread, from Dispatch's pool, can still stall until the
-    // Afluent fix ships.
-    private let sends = DispatchQueue(label: "SplitExample._SplitService.sends")
     // A load swaps the client that answers after waiting for the new one, a check-then-act across
     // an await, so loads run one at a time; an actor would let a second start while the first
     // waits.
@@ -58,15 +51,12 @@ final class _SplitService: SplitService, Sendable {
         self.configuration = configuration
         container = Container.current
         let valueChanges = valueChanges
-        let sends = sends
-        // The snapshot announces under its lock, so the keys are queued in the order of the
-        // changes; queueing doesn't block, and the sends run once the lock is released.
+        // The snapshot announces under its lock, so the keys go out in the order of the changes.
+        // Sending there is safe: a send only buffers the keys and resumes the waiting consumers,
+        // never running their code or taking a lock of the vendor's.
         snapshot = ValueSnapshot { keys in
-            sends.async {
-                for key in keys {
-                    // AFLU-90: see `sends`.
-                    valueChanges.send(key)
-                }
+            for key in keys {
+                valueChanges.send(key)
             }
         }
     }
@@ -81,15 +71,11 @@ final class _SplitService: SplitService, Sendable {
         // next client with this SDK key and prefix.
         routes.unregisterAll()
         proxy.withLock { $0 }?.stop()
-        // The subject and queue, not `self`, which is going; queued after any keys still to send,
-        // once the client is destroyed, so a consumer that sees the end knows the SDK has let go.
+        // The subject, not `self`, which is going; sent once the client is destroyed, so a consumer
+        // that sees the end knows the SDK has let go.
         let valueChanges = valueChanges
-        let sends = sends
         let finish: @Sendable () -> Void = {
-            sends.async {
-                // AFLU-90: see `sends`.
-                valueChanges.send(completion: .finished)
-            }
+            valueChanges.send(completion: .finished)
         }
         if let client = current.withLock({ $0 }) {
             client.destroy(then: finish)

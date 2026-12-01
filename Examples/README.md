@@ -296,8 +296,7 @@ let refreshing = Task { await vendor.run() }
   for the previous user.
 - After each load, `changes` gives the key of each flag whose answer changed, among the keys
   resolved so far. After a start, or when the vendor starts or stops answering, it gives every key
-  resolved so far. It ends when the vendor is released. If a consumer of `changes` is cancelled at
-  the moment a key is sent, `changes` can stop delivering (Afluent AFLU-90).
+  resolved so far. It ends when the vendor is released.
 - The SDK sends over a URLSession it makes itself, which nothing outside it can configure. So the
   vendor runs a small reverse proxy on 127.0.0.1 (built on swift-nio), points every SDK endpoint at
   it, and sends each request on to Split through `Container.splitTransport`. That's how the vendor

@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 13b2184e15104233eca59497cc99e9b2a0b1092788fdf81e6e0c454eb7a04d93"
+          "FILE:@@//swift/Package.resolved 8fca8a681c6a8784d6bd8ed59fd4d4de41d6ac4e73475919e430fa107d02bc9e"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -781,9 +781,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_afluent",
-              "commit": "49bf06d32293b8ec3e80601c118aa2c358d37ce3",
+              "commit": "6b3c857bbb4b2245765dded212b4ad06a60fd944",
               "remote": "https://github.com/Tyler-Keith-Thompson/Afluent",
-              "version": "1.1.55",
+              "version": "1.1.63",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
