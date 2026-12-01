@@ -12,9 +12,10 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 
 // Unleash's SDK builds for Apple platforms alone: it uses URLSession without FoundationNetworking
 // and Combine's ObservableObject. LaunchDarkly's does too: its manifest names only Apple platforms,
-// and it reaches for SystemConfiguration and the platforms' UI frameworks. So both are declared on
-// an Apple host alone, as the root manifest does its Apple-only packages, and each example's
-// sources and tests sit under `#if canImport(<SDK module>)`, which leaves them empty on Linux.
+// and it reaches for SystemConfiguration and the platforms' UI frameworks. PostHog's imports Darwin
+// for its storage. So all three are declared on an Apple host alone, as the root manifest does its
+// Apple-only packages, and each example's sources and tests sit under
+// `#if canImport(<SDK module>)`, which leaves them empty on Linux.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Unleash/unleash-proxy-client-swift", from: "2.5.2"),
@@ -22,6 +23,9 @@ let appleOnlyDependencies: [Package.Dependency] = [
     // LaunchDarkly's stream library, whose handler types the LaunchDarkly tests drive. The SDK pins
     // it exactly, so this resolves to the SDK's version.
     .package(url: "https://github.com/LaunchDarkly/swift-eventsource.git", from: "3.4.0"),
+    // No traits: the example reads flags, so it leaves out session replay, crash reporting and
+    // surveys, and the libraries PostHog vendors for them.
+    .package(url: "https://github.com/PostHog/posthog-ios", from: "4.2.1", traits: []),
 ]
 
 func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
@@ -116,6 +120,32 @@ let package = Package(
             // The tests mock the SDK's own internal seams (its network service and caches), whose
             // Mockable refinements live in the test target, so it generates mocks too.
             swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        // A vendor over PostHog's Swift SDK: an adapter an app copies, not a module the library ships.
+        .target(
+            name: "PostHogExample",
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+            ] + appleOnly(
+                .product(name: "PostHog", package: "posthog-ios", condition: .when(platforms: applePlatforms))
+            ),
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        .testTarget(
+            name: "PostHogExampleTests",
+            dependencies: [
+                "PostHogExample",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+            ] + appleOnly(
+                .product(name: "PostHog", package: "posthog-ios", condition: .when(platforms: applePlatforms))
+            ),
+            resources: [.copy("Fixtures")]
         ),
     ]
 )

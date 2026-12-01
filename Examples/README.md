@@ -12,6 +12,8 @@ library by path (`..`), so the published package never depends on what the examp
 | `Tests/UnleashExampleTests` | Its tests, against a recorded Frontend API response |
 | `Sources/LaunchDarklyExample` | `LaunchDarklyVendor`, a vendor over LaunchDarkly's Swift SDK (see below) |
 | `Tests/LaunchDarklyExampleTests` | Its tests, against a recorded evaluation response and stream patch |
+| `Sources/PostHogExample` | `PostHogVendor`, a vendor over PostHog's Swift SDK (see below) |
+| `Tests/PostHogExampleTests` | Its tests, against a recorded `/flags` response |
 
 SwiftPM builds and tests the package (`just examples-test`). The apps need application bundles,
 which SwiftPM doesn't make, so Bazel builds them from the hand-written `BUILD.bazel` files here.
@@ -92,3 +94,42 @@ try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
 
 The SDK builds only for Apple platforms. As with Unleash, `Package.swift` declares it only on an
 Apple host, and its sources and tests sit under `#if canImport(LaunchDarkly)`.
+
+## PostHog
+
+`PostHogVendor` answers flags from PostHog through its Swift SDK,
+[posthog-ios](https://github.com/PostHog/posthog-ios). Like the others, it's an example to copy
+into an app, not part of the library.
+
+```swift
+let vendor = PostHogVendor(configuration: try PostHogConfiguration(
+    projectToken: settings.postHogProjectToken,
+    host: settings.postHogHost
+))
+let client = FlagClient(vendors: [vendor, StaticVendor(bundledDefaults)])
+try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
+```
+
+- `start(for:)` makes the targeting key PostHog's distinct ID (no key means an anonymous person)
+  and sends each attribute as a person property for flags. Then it loads the flags. Switching
+  from one identified person to another resets the SDK first, as PostHog's docs say to do on
+  log-out.
+- A multivariate flag answers with its variant's key, so read it as an `Experiment`. Any other
+  flag answers with whether it's enabled. A flag the SDK doesn't have answers `nil`.
+- `payload(of:as:)` reads a flag's JSON payload as any `FlagValueConvertible` type, a `Codable`
+  struct included. It throws `TypeMismatch` when the payload has another shape.
+- Until a load succeeds, and after a failed one while the SDK holds no flags, resolving throws
+  `VendorError`, so flags get their defaults. `status` gives the reason as a
+  `PostHogVendor.Failure` (`serverError`, `malformedResponse`, `unreachable`, ...). After a failure
+  with flags held, the status is `stale` and the vendor keeps answering.
+- After each load, `changes` gives the key of each flag whose value or payload changed. It ends
+  when the vendor is released.
+- The vendor makes its own SDK instance with `PostHogSDK.with` and closes it when released. It
+  never touches `PostHogSDK.shared`. The SDK keeps one store on disk per project token, so make
+  one vendor per token.
+- `Container.postHogTransport` sends the SDK's `/flags` requests. That's how the vendor learns
+  why a load failed, and it's the seam the tests answer with recorded responses.
+
+The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, with
+no traits, so session replay, crash reporting and surveys are left out. Its sources and tests sit
+under `#if canImport(PostHog)`.

@@ -1,0 +1,72 @@
+{
+  "flags": {
+    "new-checkout": {
+      "key": "new-checkout",
+      "enabled": true,
+      "variant": null,
+      "reason": {
+        "code": "condition_match",
+        "condition_index": 0,
+        "description": "Matched condition set 1"
+      },
+      "metadata": {
+        "id": 101,
+        "version": 3,
+        "description": "The one-page checkout",
+        "payload": null
+      }
+    },
+    "checkout-layout": {
+      "key": "checkout-layout",
+      "enabled": true,
+      "variant": "stepped",
+      "reason": {
+        "code": "condition_match",
+        "condition_index": 0,
+        "description": "Matched condition set 1"
+      },
+      "metadata": {
+        "id": 102,
+        "version": 7,
+        "description": "Checkout layout experiment",
+        "payload": "{\"steps\":3,\"title\":\"Three steps\"}"
+      }
+    },
+    "spring-banner": {
+      "key": "spring-banner",
+      "enabled": true,
+      "variant": null,
+      "reason": {
+        "code": "condition_match",
+        "condition_index": 0,
+        "description": "Matched condition set 1"
+      },
+      "metadata": {
+        "id": 103,
+        "version": 2,
+        "description": null,
+        "payload": "{\"title\":\"Spring sale\",\"discount\":0.2,\"colors\":[\"red\",\"gold\"]}"
+      }
+    },
+    "dark-mode": {
+      "key": "dark-mode",
+      "enabled": false,
+      "variant": null,
+      "reason": {
+        "code": "no_condition_match",
+        "condition_index": null,
+        "description": "No matching condition set"
+      },
+      "metadata": {
+        "id": 104,
+        "version": 1,
+        "description": null,
+        "payload": null
+      }
+    }
+  },
+  "errorsWhileComputingFlags": false,
+  "quotaLimited": [],
+  "requestId": "0f8b5c3e-6d2a-4c1e-9b7f-3a2d1e0c9b8a",
+  "evaluatedAt": 1764460800000
+}
