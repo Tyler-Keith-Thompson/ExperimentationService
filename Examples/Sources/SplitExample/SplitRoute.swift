@@ -14,8 +14,9 @@ final class SplitRoute: Sendable {
     /// Sent once the client's handlers are in place; the proxy holds the client's requests until
     /// then, so the SDK can't be ready before anyone listens.
     let opened = SingleValueSubject<Void>()
-    /// Sent once: `nil` when the SDK says it's ready, the first failure a definitions request came
-    /// to, or ``SplitVendor/Failure/timedOut`` at the load's deadline.
+    /// Sent once: `nil` when the SDK says it's ready, or the first failure a definitions request
+    /// came to. A load that stops waiting for it at its deadline completes it, so later sends do
+    /// nothing.
     let outcome = SingleValueSubject<SplitVendor.Failure?>()
 
     init(transport: any SplitTransport, container: Container) {
@@ -31,11 +32,6 @@ final class SplitRoute: Sendable {
     /// Records that the SDK is ready.
     func ready() {
         try? outcome.send(nil)
-    }
-
-    /// Records that the client wasn't ready by its load's deadline.
-    func expire() {
-        try? outcome.send(.timedOut)
     }
 
     /// Records what a request for definitions, `/splitChanges` or `/memberships`, came to.

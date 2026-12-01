@@ -149,9 +149,10 @@ final class _SplitService: SplitService, Sendable {
     private func makeReadyClient(for subject: SplitSubject) async throws(SplitVendor.Failure) -> SplitSDKClient {
         let proxy = try await runningProxy()
         // Fixed before the client sends anything, so a test that has seen a request can advance
-        // the clock past it whether or not the timer below is asleep yet; Afluent's `timeout`
-        // counts from when it starts instead. Past it, not to it: a TestClock suspends a sleeper
-        // that arrives after the advance with its deadline equal to now.
+        // the clock past it whether or not the wait below has started; a relative timeout would
+        // count from when the wait starts instead. Past it, not to it: the wait reads the clock
+        // before it sleeps, and a TestClock suspends a sleeper that arrives after the advance with
+        // its deadline equal to now.
         let deadline = clock.now.advanced(by: configuration.readyTimeout)
         let route = SplitRoute(transport: transport, container: container)
         routes.register(route)
@@ -164,22 +165,17 @@ final class _SplitService: SplitService, Sendable {
             routes.unregister(route)
             throw .sdkUnavailable
         }
-        // The route's outcome takes the first of the SDK's readiness, a failed definitions request
-        // and this deadline.
-        let clock = clock
-        let timer = Task {
-            guard (try? await clock.sleep(until: deadline)) != nil else {
-                return
-            }
-            route.expire()
-        }
-        defer { timer.cancel() }
-        // The queued job that waits is never cancelled, and the timer sends an outcome in the end,
-        // so the wait throws nothing; were it cancelled, it would count as the timeout.
+        // The first of the SDK's readiness and a failed definitions request, unless the deadline
+        // comes first. Then the timeout cancels the wait, which completes the outcome, so the
+        // client's later requests send it nothing.
         let failure: SplitVendor.Failure?
         do {
-            failure = try await route.outcome.execute()
+            failure = try await route.outcome
+                .timeout(until: deadline, clock: clock)
+                .execute()
         } catch {
+            // The deadline. The queued job that waits is never cancelled; were it, that too would
+            // count as the timeout.
             failure = .timedOut
         }
         if let failure {
