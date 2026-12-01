@@ -1,5 +1,5 @@
 {
-  "originHash" : "2adb4f3f3dbc2e33b8a9a396a220e961274f7668b3cb2562e15e28f9dd4c9f2d",
+  "originHash" : "0257ea993667500992130343cdea1acaa1b7b79ae870e6e6ca60861e2c37cda8",
   "pins" : [
     {
       "identity" : "afluent",
@@ -26,6 +26,15 @@
       "state" : {
         "revision" : "db0968bd1a85e6b47db0e77da2f431f4ce6967ae",
         "version" : "1.0.25"
+      }
+    },
+    {
+      "identity" : "ios-client",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/splitio/ios-client",
+      "state" : {
+        "revision" : "aa4344eb3d64beb47cd994557e20a51527a6498b",
+        "version" : "3.8.2"
       }
     },
     {
@@ -191,6 +200,15 @@
       }
     },
     {
+      "identity" : "swift-nio",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-nio",
+      "state" : {
+        "revision" : "b003027fc38b649a43e9aad77c3d4e4a2c5b6997",
+        "version" : "2.105.2"
+      }
+    },
+    {
       "identity" : "swift-parsing",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/pointfreeco/swift-parsing",
@@ -224,6 +242,15 @@
       "state" : {
         "revision" : "79e4b74a295b6eb74a8b585e3a39d29e70c1dbd1",
         "version" : "603.0.2"
+      }
+    },
+    {
+      "identity" : "swift-system",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-system.git",
+      "state" : {
+        "revision" : "640e5755b5826f4437eaeedd366fd776737db62c",
+        "version" : "1.9.0"
       }
     },
     {

@@ -1,0 +1,51 @@
+#if canImport(Split)
+import Afluent
+import FeatureFlags
+import Mockable
+
+/// Split's Swift SDK as a ``SplitVendor`` uses it: each feature flag's treatment for the subject
+/// of the latest start, where the latest load left the definitions, and the keys whose values
+/// change.
+///
+/// `Container.splitService` gives the SDK for a configuration. Tests register a mock.
+@Mockable
+public protocol SplitService: Sendable {
+    /// Where the definitions stand after the latest load.
+    var status: SplitVendor.Status { get }
+
+    /// The key of each value a load changes, among the keys resolved so far, sorted within one
+    /// load, from when an iterator is made. A load that switches context, or that starts or stops
+    /// ``resolve(_:)`` answering, gives every key resolved so far as well. It ends when the
+    /// service is released.
+    var changes: AnyAsyncSequence<String> { get }
+
+    /// The SDK's answer for `key`, for the context of the latest
+    /// ``updateContext(_:events:)``: a feature flag's treatment as text, or for `name.config`, the
+    /// configuration the treatment of `name` carries; `nil` for the SDK's `control` treatment.
+    ///
+    /// - Parameter key: A feature flag's name, or a name and `.config`.
+    /// - Returns: The value, or `nil`.
+    /// - Throws: `VendorError` when ``status`` is ``SplitVendor/Status/notLoaded`` or
+    ///   ``SplitVendor/Status/failed(_:)``.
+    func resolve(_ key: String) throws(VendorError) -> FlagValue?
+
+    /// A unit of work that makes an SDK client for `context`, waits for its definitions, and makes
+    /// it the one that answers.
+    ///
+    /// - Parameters:
+    ///   - context: Who the feature flags are evaluated for.
+    ///   - events: Called from inside the load as it begins and ends. Work that throws without
+    ///     loading, as for a context Split can't take, or when its caller was cancelled before it
+    ///     began, calls neither.
+    /// - Returns: The work. Nothing changes until it runs; it ends when the client is ready, and
+    ///   throws ``SplitVendor/Failure`` when the load fails, which ``status`` reports too.
+    func updateContext(_ context: EvaluationContext, events: SplitVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void>
+
+    /// A unit of work that loads the definitions again, for the context of the latest
+    /// ``updateContext(_:events:)``, and does nothing before there is one.
+    ///
+    /// - Returns: The work. Nothing changes until it runs; it throws as
+    ///   ``updateContext(_:events:)``'s does.
+    func refresh() -> any AsynchronousUnitOfWork<Void>
+}
+#endif

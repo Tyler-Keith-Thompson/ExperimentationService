@@ -1,0 +1,96 @@
+{
+  "ff": {
+    "d": [
+      {
+        "trafficTypeName": "user",
+        "name": "new_checkout",
+        "trafficAllocation": 100,
+        "trafficAllocationSeed": -1364119282,
+        "seed": 467569525,
+        "status": "ACTIVE",
+        "killed": false,
+        "defaultTreatment": "off",
+        "changeNumber": 1732000100000,
+        "algo": 2,
+        "configurations": {
+          "on": "{\"color\":\"green\",\"steps\":2}"
+        },
+        "conditions": [
+          {
+            "conditionType": "WHITELIST",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": null,
+                  "matcherType": "WHITELIST",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": {
+                    "whitelist": [
+                      "vip-user"
+                    ]
+                  },
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "on",
+                "size": 100
+              }
+            ],
+            "label": "whitelisted"
+          },
+          {
+            "conditionType": "ROLLOUT",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": {
+                    "trafficType": "user",
+                    "attribute": null
+                  },
+                  "matcherType": "ALL_KEYS",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": null,
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "on",
+                "size": 100
+              },
+              {
+                "treatment": "off",
+                "size": 0
+              }
+            ],
+            "label": "default rule"
+          }
+        ],
+        "sets": []
+      }
+    ],
+    "s": 1732000000000,
+    "t": 1732000100000
+  },
+  "rbs": {
+    "d": [],
+    "s": -1,
+    "t": -1
+  }
+}

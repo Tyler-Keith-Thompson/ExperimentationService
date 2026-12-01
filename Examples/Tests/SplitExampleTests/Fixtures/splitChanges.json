@@ -1,0 +1,584 @@
+{
+  "ff": {
+    "d": [
+      {
+        "trafficTypeName": "user",
+        "name": "new_checkout",
+        "trafficAllocation": 100,
+        "trafficAllocationSeed": -1364119282,
+        "seed": 467569525,
+        "status": "ACTIVE",
+        "killed": false,
+        "defaultTreatment": "off",
+        "changeNumber": 1732000000000,
+        "algo": 2,
+        "configurations": {
+          "on": "{\"color\":\"green\",\"steps\":2}"
+        },
+        "conditions": [
+          {
+            "conditionType": "WHITELIST",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": null,
+                  "matcherType": "WHITELIST",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": {
+                    "whitelist": [
+                      "vip-user"
+                    ]
+                  },
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "on",
+                "size": 100
+              }
+            ],
+            "label": "whitelisted"
+          },
+          {
+            "conditionType": "ROLLOUT",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": {
+                    "trafficType": "user",
+                    "attribute": null
+                  },
+                  "matcherType": "ALL_KEYS",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": null,
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "on",
+                "size": 50
+              },
+              {
+                "treatment": "off",
+                "size": 50
+              }
+            ],
+            "label": "default rule"
+          }
+        ],
+        "sets": []
+      },
+      {
+        "trafficTypeName": "user",
+        "name": "bucket_probe",
+        "trafficAllocation": 100,
+        "trafficAllocationSeed": -1364119282,
+        "seed": 467569525,
+        "status": "ACTIVE",
+        "killed": false,
+        "defaultTreatment": "off",
+        "changeNumber": 1732000000000,
+        "algo": 2,
+        "configurations": {},
+        "conditions": [
+          {
+            "conditionType": "ROLLOUT",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": {
+                    "trafficType": "user",
+                    "attribute": null
+                  },
+                  "matcherType": "ALL_KEYS",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": null,
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "b1",
+                "size": 1
+              },
+              {
+                "treatment": "b2",
+                "size": 1
+              },
+              {
+                "treatment": "b3",
+                "size": 1
+              },
+              {
+                "treatment": "b4",
+                "size": 1
+              },
+              {
+                "treatment": "b5",
+                "size": 1
+              },
+              {
+                "treatment": "b6",
+                "size": 1
+              },
+              {
+                "treatment": "b7",
+                "size": 1
+              },
+              {
+                "treatment": "b8",
+                "size": 1
+              },
+              {
+                "treatment": "b9",
+                "size": 1
+              },
+              {
+                "treatment": "b10",
+                "size": 1
+              },
+              {
+                "treatment": "b11",
+                "size": 1
+              },
+              {
+                "treatment": "b12",
+                "size": 1
+              },
+              {
+                "treatment": "b13",
+                "size": 1
+              },
+              {
+                "treatment": "b14",
+                "size": 1
+              },
+              {
+                "treatment": "b15",
+                "size": 1
+              },
+              {
+                "treatment": "b16",
+                "size": 1
+              },
+              {
+                "treatment": "b17",
+                "size": 1
+              },
+              {
+                "treatment": "b18",
+                "size": 1
+              },
+              {
+                "treatment": "b19",
+                "size": 1
+              },
+              {
+                "treatment": "b20",
+                "size": 1
+              },
+              {
+                "treatment": "b21",
+                "size": 1
+              },
+              {
+                "treatment": "b22",
+                "size": 1
+              },
+              {
+                "treatment": "b23",
+                "size": 1
+              },
+              {
+                "treatment": "b24",
+                "size": 1
+              },
+              {
+                "treatment": "b25",
+                "size": 1
+              },
+              {
+                "treatment": "b26",
+                "size": 1
+              },
+              {
+                "treatment": "b27",
+                "size": 1
+              },
+              {
+                "treatment": "b28",
+                "size": 1
+              },
+              {
+                "treatment": "b29",
+                "size": 1
+              },
+              {
+                "treatment": "b30",
+                "size": 1
+              },
+              {
+                "treatment": "b31",
+                "size": 1
+              },
+              {
+                "treatment": "b32",
+                "size": 1
+              },
+              {
+                "treatment": "b33",
+                "size": 1
+              },
+              {
+                "treatment": "b34",
+                "size": 1
+              },
+              {
+                "treatment": "b35",
+                "size": 1
+              },
+              {
+                "treatment": "b36",
+                "size": 1
+              },
+              {
+                "treatment": "b37",
+                "size": 1
+              },
+              {
+                "treatment": "b38",
+                "size": 1
+              },
+              {
+                "treatment": "b39",
+                "size": 1
+              },
+              {
+                "treatment": "b40",
+                "size": 1
+              },
+              {
+                "treatment": "b41",
+                "size": 1
+              },
+              {
+                "treatment": "b42",
+                "size": 1
+              },
+              {
+                "treatment": "b43",
+                "size": 1
+              },
+              {
+                "treatment": "b44",
+                "size": 1
+              },
+              {
+                "treatment": "b45",
+                "size": 1
+              },
+              {
+                "treatment": "b46",
+                "size": 1
+              },
+              {
+                "treatment": "b47",
+                "size": 1
+              },
+              {
+                "treatment": "b48",
+                "size": 1
+              },
+              {
+                "treatment": "b49",
+                "size": 1
+              },
+              {
+                "treatment": "b50",
+                "size": 1
+              },
+              {
+                "treatment": "b51",
+                "size": 1
+              },
+              {
+                "treatment": "b52",
+                "size": 1
+              },
+              {
+                "treatment": "b53",
+                "size": 1
+              },
+              {
+                "treatment": "b54",
+                "size": 1
+              },
+              {
+                "treatment": "b55",
+                "size": 1
+              },
+              {
+                "treatment": "b56",
+                "size": 1
+              },
+              {
+                "treatment": "b57",
+                "size": 1
+              },
+              {
+                "treatment": "b58",
+                "size": 1
+              },
+              {
+                "treatment": "b59",
+                "size": 1
+              },
+              {
+                "treatment": "b60",
+                "size": 1
+              },
+              {
+                "treatment": "b61",
+                "size": 1
+              },
+              {
+                "treatment": "b62",
+                "size": 1
+              },
+              {
+                "treatment": "b63",
+                "size": 1
+              },
+              {
+                "treatment": "b64",
+                "size": 1
+              },
+              {
+                "treatment": "b65",
+                "size": 1
+              },
+              {
+                "treatment": "b66",
+                "size": 1
+              },
+              {
+                "treatment": "b67",
+                "size": 1
+              },
+              {
+                "treatment": "b68",
+                "size": 1
+              },
+              {
+                "treatment": "b69",
+                "size": 1
+              },
+              {
+                "treatment": "b70",
+                "size": 1
+              },
+              {
+                "treatment": "b71",
+                "size": 1
+              },
+              {
+                "treatment": "b72",
+                "size": 1
+              },
+              {
+                "treatment": "b73",
+                "size": 1
+              },
+              {
+                "treatment": "b74",
+                "size": 1
+              },
+              {
+                "treatment": "b75",
+                "size": 1
+              },
+              {
+                "treatment": "b76",
+                "size": 1
+              },
+              {
+                "treatment": "b77",
+                "size": 1
+              },
+              {
+                "treatment": "b78",
+                "size": 1
+              },
+              {
+                "treatment": "b79",
+                "size": 1
+              },
+              {
+                "treatment": "b80",
+                "size": 1
+              },
+              {
+                "treatment": "b81",
+                "size": 1
+              },
+              {
+                "treatment": "b82",
+                "size": 1
+              },
+              {
+                "treatment": "b83",
+                "size": 1
+              },
+              {
+                "treatment": "b84",
+                "size": 1
+              },
+              {
+                "treatment": "b85",
+                "size": 1
+              },
+              {
+                "treatment": "b86",
+                "size": 1
+              },
+              {
+                "treatment": "b87",
+                "size": 1
+              },
+              {
+                "treatment": "b88",
+                "size": 1
+              },
+              {
+                "treatment": "b89",
+                "size": 1
+              },
+              {
+                "treatment": "b90",
+                "size": 1
+              },
+              {
+                "treatment": "b91",
+                "size": 1
+              },
+              {
+                "treatment": "b92",
+                "size": 1
+              },
+              {
+                "treatment": "b93",
+                "size": 1
+              },
+              {
+                "treatment": "b94",
+                "size": 1
+              },
+              {
+                "treatment": "b95",
+                "size": 1
+              },
+              {
+                "treatment": "b96",
+                "size": 1
+              },
+              {
+                "treatment": "b97",
+                "size": 1
+              },
+              {
+                "treatment": "b98",
+                "size": 1
+              },
+              {
+                "treatment": "b99",
+                "size": 1
+              },
+              {
+                "treatment": "b100",
+                "size": 1
+              }
+            ],
+            "label": "default rule"
+          }
+        ],
+        "sets": []
+      },
+      {
+        "trafficTypeName": "user",
+        "name": "killed_feature",
+        "trafficAllocation": 100,
+        "trafficAllocationSeed": -1364119282,
+        "seed": 467569525,
+        "status": "ACTIVE",
+        "killed": true,
+        "defaultTreatment": "off",
+        "changeNumber": 1732000000000,
+        "algo": 2,
+        "configurations": {},
+        "conditions": [
+          {
+            "conditionType": "ROLLOUT",
+            "matcherGroup": {
+              "combiner": "AND",
+              "matchers": [
+                {
+                  "keySelector": {
+                    "trafficType": "user",
+                    "attribute": null
+                  },
+                  "matcherType": "ALL_KEYS",
+                  "negate": false,
+                  "userDefinedSegmentMatcherData": null,
+                  "whitelistMatcherData": null,
+                  "unaryNumericMatcherData": null,
+                  "betweenMatcherData": null,
+                  "booleanMatcherData": null,
+                  "dependencyMatcherData": null,
+                  "stringMatcherData": null
+                }
+              ]
+            },
+            "partitions": [
+              {
+                "treatment": "on",
+                "size": 100
+              }
+            ],
+            "label": "default rule"
+          }
+        ],
+        "sets": []
+      }
+    ],
+    "s": -1,
+    "t": 1732000000000
+  },
+  "rbs": {
+    "d": [],
+    "s": -1,
+    "t": -1
+  }
+}

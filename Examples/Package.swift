@@ -15,9 +15,10 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 // and it reaches for SystemConfiguration and the platforms' UI frameworks. PostHog's imports Darwin
 // for its storage. Statsig's names only Apple platforms and needs Objective-C's runtime for its
 // `@objc` listener protocol. ConfigCat's imports os.log, and calls URLSession without
-// FoundationNetworking. So all five are declared on an Apple host alone, as the root manifest does
-// its Apple-only packages, and each example's sources and tests sit under
-// `#if canImport(<SDK module>)`, which leaves them empty on Linux.
+// FoundationNetworking. Split's keeps its cache in Core Data and hashes with CommonCrypto. So all
+// six are declared on an Apple host alone, as the root manifest does its Apple-only packages, and
+// each example's sources and tests sit under `#if canImport(<SDK module>)`, which leaves them empty
+// on Linux.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Unleash/unleash-proxy-client-swift", from: "2.5.2"),
@@ -34,6 +35,12 @@ let appleOnlyDependencies: [Package.Dependency] = [
     // Exact: the tests' percentage vectors pin the SDK's bucketing, so a newer SDK is taken on
     // purpose, with the tests run against it.
     .package(url: "https://github.com/configcat/swift-sdk", exact: "11.3.2"),
+    // Exact, as ConfigCat's is: the tests' MurmurHash3 vectors pin the SDK's bucketing.
+    .package(url: "https://github.com/splitio/ios-client", exact: "3.8.2"),
+    // The Split example's reverse proxy: the SDK sends over a URLSession it makes itself, which
+    // nothing outside it can configure, so the vendor points the SDK's endpoints at a loopback HTTP
+    // server of its own. Only the Split example uses it, so it's declared beside that SDK.
+    .package(url: "https://github.com/apple/swift-nio", from: "2.105.2"),
 ]
 
 func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
@@ -209,6 +216,37 @@ let package = Package(
                 .product(name: "Clocks", package: "swift-clocks"),
             ] + appleOnly(
                 .product(name: "ConfigCat", package: "swift-sdk", condition: .when(platforms: applePlatforms))
+            ),
+            resources: [.copy("Fixtures")]
+        ),
+        // A vendor over Split's Swift SDK: an adapter an app copies, not a module the library ships.
+        .target(
+            name: "SplitExample",
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "Split", package: "ios-client", condition: .when(platforms: applePlatforms)),
+                .product(name: "NIOCore", package: "swift-nio", condition: .when(platforms: applePlatforms)),
+                .product(name: "NIOPosix", package: "swift-nio", condition: .when(platforms: applePlatforms)),
+                .product(name: "NIOHTTP1", package: "swift-nio", condition: .when(platforms: applePlatforms))
+            ),
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        .testTarget(
+            name: "SplitExampleTests",
+            dependencies: [
+                "SplitExample",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "Split", package: "ios-client", condition: .when(platforms: applePlatforms))
             ),
             resources: [.copy("Fixtures")]
         ),

@@ -18,6 +18,8 @@ library by path (`..`), so the published package never depends on what the examp
 | `Tests/StatsigExampleTests` | Its tests, against a recorded `/v1/initialize` response |
 | `Sources/ConfigCatExample` | `ConfigCatVendor`, a vendor over ConfigCat's Swift SDK (see below) |
 | `Tests/ConfigCatExampleTests` | Its tests, against a recorded `config_v6.json` and ConfigCat's own evaluation test matrix |
+| `Sources/SplitExample` | `SplitVendor`, a vendor over Split's Swift SDK (see below) |
+| `Tests/SplitExampleTests` | Its tests, against `/splitChanges` and `/memberships` responses and Split's own MurmurHash3 vectors |
 
 SwiftPM builds and tests the package (`just examples-test`). The apps need application bundles,
 which SwiftPM doesn't make, so Bazel builds them from the hand-written `BUILD.bazel` files here.
@@ -230,3 +232,58 @@ let refreshing = Task { await vendor.run() }
 
 The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, and its
 sources and tests sit under `#if canImport(ConfigCat)`.
+
+## Split
+
+`SplitVendor` answers flags from Split (Harness Feature Management and Experimentation) through its
+Swift SDK, [ios-client](https://github.com/splitio/ios-client). Like the others, it's an example to
+copy into an app, not part of the library.
+
+```swift
+let vendor = SplitVendor(configuration: try SplitConfiguration(
+    sdkKey: settings.splitSDKKey
+))
+let client = FlagClient(vendors: [vendor, StaticVendor(bundledDefaults)])
+try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
+let refreshing = Task { await vendor.run() }
+```
+
+- The SDK downloads the feature flag definitions and the key's segments, and evaluates treatments
+  on the device, for one key per client. So the vendor evaluates for the context of the latest
+  `start(for:)` and ignores the context a flag is read in.
+- The targeting key becomes Split's matching key, which individual targets and segments match. A
+  text `bucketingKey` attribute becomes the bucketing key, which percentage rollouts bucket by.
+  Every other attribute goes to Split's attribute matchers.
+- A feature flag answers with its treatment as text (`"on"`, `"off"` or any treatment it defines),
+  so read it as a `String` flag or an `Experiment`. The key `name.config` answers with the
+  configuration attached to the treatment of the flag `name`, read from its JSON. A flag the SDK
+  doesn't hold gets Split's `control` treatment, which answers `nil`, and the client moves on to
+  its next vendor.
+- Each load makes a new SDK client: the SDK has no call to sync on demand, and its polling and
+  streaming run on timers no test can advance. `run()` loads again each time the definitions are
+  `refreshInterval` old (60 seconds by default), on `Container.splitClock`. The SDK's cache on disk
+  makes that cheap, since a new client asks only for the changes since what it cached. `run()`'s
+  task holds the vendor, so the vendor and its SDK client stay alive until you cancel it.
+- A load waits until the SDK is ready, up to `readyTimeout` (10 seconds by default). Until one
+  succeeds, resolving throws `VendorError`, so flags get their defaults. `status` gives the reason
+  as a `SplitVendor.Failure` (`unauthorized`, `serverError`, `malformedResponse`, `unreachable`,
+  `timedOut`, `invalidContext`, ...). After a failed refresh the status is `stale` and the vendor
+  keeps answering. A failed start for another context stops it answering, so it never answers
+  for the previous user.
+- After each load, `changes` gives the key of each flag whose answer changed, among the keys
+  resolved so far. After a start, or when the vendor starts or stops answering, it gives every key
+  resolved so far. It ends when the vendor is released. If a consumer of `changes` is cancelled at
+  the moment a key is sent, `changes` can stop delivering (Afluent AFLU-90).
+- The SDK sends over a URLSession it makes itself, which nothing outside it can configure. So the
+  vendor runs a small reverse proxy on 127.0.0.1 (built on swift-nio), points every SDK endpoint at
+  it, and sends each request on to Split through `Container.splitTransport`. That's how the vendor
+  tells a rate limit from a server error, and it's the seam the tests answer with recorded
+  responses. Impressions and events go the same way. A client that a load replaces keeps its route
+  until the next one is replaced, so what it flushes as it's destroyed reaches Split. What the last
+  client holds when the vendor is released stays in the SDK's cache, and a later client with that
+  cache sends it.
+- The SDK keeps its cache in a file in the caches directory named for the SDK key. Two vendors with
+  one SDK key share it unless their configurations give different `cachePrefix` values.
+
+The SDK builds only for Apple platforms. `Package.swift` declares it, and swift-nio with it, only on
+an Apple host, and its sources and tests sit under `#if canImport(Split)`.
