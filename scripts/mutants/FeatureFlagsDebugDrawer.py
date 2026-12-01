@@ -66,6 +66,7 @@ MUTANTS = [
     Mutant("reasonlocked", E, '"locked while its feature runs"', '"locked"'),
     Mutant("reasonresolved", E, '"resolved by \\(vendor)"', '"resolved"'),
     Mutant("reasondefault", E, '"no vendor answered, so the default"', '"default"'),
+    Mutant("reasonvendornotready", E, '"a vendor hadn\'t loaded yet, so the default"', '"default"'),
     Mutant("reasonvendorfailure", E, '"a vendor failed, so the default"', '"default"'),
     Mutant("reasontypemismatch", E, '"a vendor answered with another type, so the default"', '"default"'),
     # CircuitBreakersPlugin

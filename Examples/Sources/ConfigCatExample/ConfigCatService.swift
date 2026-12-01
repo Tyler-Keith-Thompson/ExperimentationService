@@ -27,8 +27,8 @@ public protocol ConfigCatService: Sendable {
     ///   - key: The setting's key.
     ///   - context: Who and what the setting is evaluated for.
     /// - Returns: The value, or `nil`.
-    /// - Throws: `VendorError` when ``status`` is ``ConfigCatVendor/Status/notLoaded`` or
-    ///   ``ConfigCatVendor/Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``ConfigCatVendor/Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``ConfigCatVendor/Status/failed(_:)``.
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue?
 
     /// A unit of work that makes `context` the one an empty context stands for, then downloads

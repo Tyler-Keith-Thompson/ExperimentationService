@@ -21,7 +21,7 @@ final class RemoteConfigVendor: Vendor {
 
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         guard fetched.load(ordering: .acquiring) else {
-            throw VendorError()
+            throw .notReady
         }
         return store[key]
     }
@@ -84,13 +84,13 @@ struct WritingAVendorArticleTests {
         #expect(actualChanged == expectedChanged)
     }
 
-    @Test("A vendor that hasn't fetched gives a flag its default value, for reason error")
+    @Test("A vendor that hasn't fetched gives a flag its default value, for reason error(vendorNotReady)")
     func notFetched() {
         let client = FlagClient(vendor: RemoteConfigVendor())
 
         let actual = client.evaluation(of: FeatureFlag("new-checkout", default: false))
 
-        #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorFailure)))
+        #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorNotReady)))
     }
 
     @Test("RemoteConfigVendor keeps the rules of a vendor")

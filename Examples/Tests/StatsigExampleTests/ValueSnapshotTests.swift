@@ -66,11 +66,11 @@ struct ValueSnapshotTests {
         #expect(actual == expected)
     }
 
-    @Test("Resolving before a load throws VendorError and follows the key, so an update that gives it a value announces it")
+    @Test("Resolving before a load throws VendorError.notReady and follows the key, so an update that gives it a value announces it")
     func unloadedResolveFollows() {
         let announced = Mutex<[[String]]>([])
         let sut = ValueSnapshot { keys in announced.withLock { $0.append(keys) } }
-        let expectedError = VendorError()
+        let expectedError = VendorError.notReady
         let expected = [["new_checkout"]]
 
         #expect(throws: expectedError) {
@@ -80,6 +80,17 @@ struct ValueSnapshotTests {
 
         let actual = announced.withLock { $0 }
         #expect(actual == expected)
+    }
+
+    @Test("Resolving after a failed load with nothing to answer from throws VendorError.failed")
+    func failedResolveThrowsFailed() {
+        let sut = ValueSnapshot { _ in }
+        sut.record(.failed(.unreachable), announcingAll: false)
+        let expectedError = VendorError.failed
+
+        #expect(throws: expectedError) {
+            try sut.resolve("new_checkout") { _ in .bool(true) }
+        }
     }
 
     @Test("Resolving keeps the answer a followed key was announced with, so the next update diffs against it")

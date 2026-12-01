@@ -47,8 +47,9 @@ final class ValueSnapshot: Sendable {
     ///   - read: Reads the SDK's answer for a key in a context. It runs while the snapshot's lock
     ///     is held.
     /// - Returns: The answer.
-    /// - Throws: `VendorError` when ``status`` doesn't answer; `key` is followed even then, so its
-    ///   consumer hears when a load gives it a value.
+    /// - Throws: `VendorError.notReady` before a load finishes and `VendorError.failed` after one
+    ///   failed with nothing to answer from; `key` is followed even then, so its consumer hears
+    ///   when a load gives it a value.
     func resolve(
         _ key: String,
         in context: EvaluationContext,
@@ -56,9 +57,9 @@ final class ValueSnapshot: Sendable {
     ) throws(VendorError) -> FlagValue? {
         try state.withLock { state throws(VendorError) in
             let followed = Followed(key: key, context: context)
-            guard state.status.answers else {
+            if let error = state.status.vendorError {
                 state.follow(followed, answering: nil)
-                throw VendorError()
+                throw error
             }
             let value = read(key, state.evaluated(context))
             state.follow(followed, answering: value)
@@ -143,12 +144,19 @@ extension ValueSnapshot {
 }
 
 extension ConfigCatVendor.Status {
+    /// What resolving throws instead of answering from the SDK's config, or `nil` when it answers:
+    /// `notReady` before a load finishes, `failed` after one failed.
+    fileprivate var vendorError: VendorError? {
+        switch self {
+        case .notLoaded: .notReady
+        case .failed: .failed
+        case .ready, .stale: nil
+        }
+    }
+
     /// Whether the vendor answers from the SDK's config, rather than throwing `VendorError`.
     fileprivate var answers: Bool {
-        switch self {
-        case .notLoaded, .failed: false
-        case .ready, .stale: true
-        }
+        vendorError == nil
     }
 }
 #endif

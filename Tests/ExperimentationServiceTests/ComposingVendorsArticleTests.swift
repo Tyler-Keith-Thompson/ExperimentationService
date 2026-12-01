@@ -52,7 +52,7 @@ struct ComposingVendorsArticleTests {
         }
     }
 
-    @Test("An OFREP vendor that hasn't refreshed throws VendorError, so the vendor behind it answers")
+    @Test("An OFREP vendor that hasn't refreshed throws VendorError.notReady, so the vendor behind it answers")
     func ofrepBeforeItsFirstRefresh() throws {
         let flagsServer = try #require(URL(string: "https://flags.example.com"))
         let expected = FlagEvaluation(value: false, reason: .resolved(by: "bundled"))
@@ -67,7 +67,7 @@ struct ComposingVendorsArticleTests {
         let actual = sut.evaluation(of: FeatureFlag("new-checkout", default: true))
 
         #expect(actual == expected)
-        #expect(throws: VendorError.self) {
+        #expect(throws: VendorError.notReady) {
             try sut.vendors[0].resolve("new-checkout", in: EvaluationContext())
         }
     }

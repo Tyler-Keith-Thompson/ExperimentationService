@@ -182,7 +182,7 @@ struct FlagClientLockTests {
     func lockWhenVendorThrowsLocksDefault() {
         let flag = FeatureFlag("limit", default: 7)
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willThrow(VendorError())
+        given(vendor).resolve(.any, in: .any).willThrow(VendorError.failed)
         let locks = InMemoryLockStore()
         let sut = FlagClient(vendor: vendor, locks: locks)
         let expectedStored: LockedValue? = .default

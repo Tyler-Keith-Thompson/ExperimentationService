@@ -36,6 +36,12 @@ MUTANTS = [
     Mutant("usableismissing", C, "return .usable(try Value(flagValue: answer))", "return .missing", mode="stmt"),
     # The first mutant writes a second `.failed(.typeMismatch)` above the original.
     Mutant("mismatchisvendorfailure", C, ".failed(.typeMismatch)", ".failed(.vendorFailure)", nth=1),
+    # A vendor that isn't ready and one that failed each give their own code. notreadyisfailure
+    # writes a `.failed(.vendorFailure)` above the thrown failure's, and mismatchisvendorfailure one
+    # below it, so nth=1 is the original.
+    Mutant("notreadyisfailure", C, ".failed(.vendorNotReady)", ".failed(.vendorFailure)"),
+    Mutant("notreadyismissing", C, ".failed(.vendorNotReady)", ".missing"),
+    Mutant("failureisnotready", C, ".failed(.vendorFailure)", ".failed(.vendorNotReady)", nth=1),
     # `resolve(flag.key, in: context)` also begins the lock's capture, `$0.resolve(...)`, which comes
     # first in the file: nth=1 is the answer's.
     Mutant("contextdropped", C, "resolve(flag.key, in: context)", "resolve(flag.key, in: EvaluationContext())", nth=1),

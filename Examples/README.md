@@ -148,8 +148,9 @@ try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
   flag answers with whether it's enabled. A flag the SDK doesn't have answers `nil`.
 - `payload(of:as:)` reads a flag's JSON payload as any `FlagValueConvertible` type, a `Codable`
   struct included. It throws `TypeMismatch` when the payload has another shape.
-- Until a load succeeds, and after a failed one while the SDK holds no flags, resolving throws
-  `VendorError`, so flags get their defaults. `status` gives the reason as a
+- Until a load finishes, resolving throws `VendorError.notReady`, and after a failed one while the
+  SDK holds no flags it throws `VendorError.failed`, so flags get their defaults. `status` gives
+  the reason as a
   `PostHogVendor.Failure` (`serverError`, `malformedResponse`, `unreachable`, ...). After a failure
   with flags held, the status is `stale` and the vendor keeps answering.
 - After each load, `changes` gives the key of each flag whose value or payload changed. It ends
@@ -192,8 +193,9 @@ let refreshing = Task { await vendor.run() }
 - `run()` refreshes the values each time they're `refreshInterval` old (60 seconds by default),
   on `Container.statsigClock`, until its task is cancelled. That task holds the vendor, so the
   vendor and its SDK client stay alive until you cancel it.
-- Until a load succeeds, and after a failed one while the SDK holds no values for the user,
-  resolving throws `VendorError`, so flags get their defaults. `status` gives the reason as a
+- Until a load finishes, resolving throws `VendorError.notReady`, and after a failed one while the
+  SDK holds no values for the user it throws `VendorError.failed`, so flags get their defaults.
+  `status` gives the reason as a
   `StatsigVendor.Failure` (`serverError`, `malformedResponse`, `unreachable`, ...). After a failure
   with values held, the status is `stale` and the vendor keeps answering.
 - After each load, `changes` gives the key of each value that changed, among the keys resolved so
@@ -235,8 +237,9 @@ let refreshing = Task { await vendor.run() }
   on `Container.configCatClock`, until its task is cancelled. The vendor polls manually rather
   than with the SDK's auto polling, whose timer no test can advance. That task holds the vendor,
   so the vendor and its SDK client stay alive until you cancel it.
-- Until a download succeeds, and after a failed one while the SDK holds no config, resolving
-  throws `VendorError`, so flags get their defaults. `status` gives the reason as a
+- Until a download finishes, resolving throws `VendorError.notReady`, and after a failed one while
+  the SDK holds no config it throws `VendorError.failed`, so flags get their defaults. `status`
+  gives the reason as a
   `ConfigCatVendor.Failure` (`invalidSDKKey`, `serverError`, `malformedResponse`, `unreachable`,
   `sdkKeyInUse`, ...). After a failure with a config held, the status is `stale` and the vendor
   keeps answering.
@@ -289,7 +292,8 @@ let refreshing = Task { await vendor.run() }
   makes that cheap, since a new client asks only for the changes since what it cached. `run()`'s
   task holds the vendor, so the vendor and its SDK client stay alive until you cancel it.
 - A load waits until the SDK is ready, up to `readyTimeout` (10 seconds by default). Until one
-  succeeds, resolving throws `VendorError`, so flags get their defaults. `status` gives the reason
+  finishes, resolving throws `VendorError.notReady`, and after it fails, `VendorError.failed`, so
+  flags get their defaults. `status` gives the reason
   as a `SplitVendor.Failure` (`unauthorized`, `serverError`, `malformedResponse`, `unreachable`,
   `timedOut`, `invalidContext`, ...). After a failed refresh the status is `stale` and the vendor
   keeps answering. A failed start for another context stops it answering, so it never answers

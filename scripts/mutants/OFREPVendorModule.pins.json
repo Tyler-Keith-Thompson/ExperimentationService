@@ -71,13 +71,20 @@
       "OFREPVendorPollingTests/serverRetryAfter()"
     ]
   },
-  "notloadedanswersnil": {
+  "failedanswersnil": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorFailureTests/malformed()",
       "OFREPVendorFailureTests/rateLimited()",
       "OFREPVendorFailureTests/unauthorized()",
-      "OFREPVendorFailureTests/unreachable()",
-      "OFREPVendorTests/notLoaded()"
+      "OFREPVendorFailureTests/unreachable()"
+    ]
+  },
+  "failedisnotready": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorFailureTests/malformed()",
+      "OFREPVendorFailureTests/rateLimited()",
+      "OFREPVendorFailureTests/unauthorized()",
+      "OFREPVendorFailureTests/unreachable()"
     ]
   },
   "flagerroranswersnil": {
@@ -85,6 +92,16 @@
       "OFREPVendorTests/errorCodeOverValue()",
       "OFREPVendorTests/fixtureThroughClient()",
       "OFREPVendorTests/flagErrorThrows(errorCode:)"
+    ]
+  },
+  "notloadedanswersnil": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/notLoaded()"
+    ]
+  },
+  "notloadedisfailed": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/notLoaded()"
     ]
   },
   "contextalwayschanges": {

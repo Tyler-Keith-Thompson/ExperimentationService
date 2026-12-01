@@ -40,11 +40,24 @@ struct FlagClientTests {
         #expect(actual == expected)
     }
 
-    @Test("A vendor that throws gives the flag its default value, for reason error(vendorFailure)")
+    @Test("A vendor that isn't ready gives the flag its default value, for reason error(vendorNotReady)")
+    func vendorNotReady() {
+        let flag = FeatureFlag("new-checkout", default: true)
+        let vendor = MockVendor()
+        given(vendor).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let sut = FlagClient(vendor: vendor)
+        let expected = FlagEvaluation(value: true, reason: .error(.vendorNotReady))
+
+        let actual = sut.evaluation(of: flag)
+
+        #expect(actual == expected)
+    }
+
+    @Test("A vendor that failed gives the flag its default value, for reason error(vendorFailure)")
     func vendorFailure() {
         let flag = FeatureFlag("new-checkout", default: true)
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willThrow(VendorError())
+        given(vendor).resolve(.any, in: .any).willThrow(VendorError.failed)
         let sut = FlagClient(vendor: vendor)
         let expected = FlagEvaluation(value: true, reason: .error(.vendorFailure))
 

@@ -85,6 +85,31 @@
       "FlagClientVendorsTests/missingAfterFailure()"
     ]
   },
+  "notreadyisfailure": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientPropertyTests/vendorsMatchFirstAnswerElseFirstFailure()",
+      "FlagClientTests/vendorNotReady()",
+      "FlagClientVendorsTests/defaultWhenFirstIsNotReadyAndSecondHasNone()",
+      "FlagClientVendorsTests/notReadyThenFailed()"
+    ]
+  },
+  "notreadyismissing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientPropertyTests/vendorsMatchFirstAnswerElseFirstFailure()",
+      "FlagClientTests/vendorNotReady()",
+      "FlagClientVendorsTests/defaultWhenFirstIsNotReadyAndSecondHasNone()",
+      "FlagClientVendorsTests/notReadyThenFailed()"
+    ]
+  },
+  "failureisnotready": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientPropertyTests/vendorsMatchFirstAnswerElseFirstFailure()",
+      "FlagClientTests/vendorFailure()",
+      "FlagClientVendorsTests/failedThenNotReady()",
+      "FlagClientVendorsTests/failureAfterMissing()",
+      "FlagClientVendorsTests/throwThenMismatch()"
+    ]
+  },
   "contextdropped": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/assignmentPassesContext()",

@@ -39,10 +39,68 @@ struct FlagClientVendorsTests {
     func secondAnswersWhenFirstThrows() {
         let flag = FeatureFlag("limit", default: 0)
         let remote = MockVendor()
-        given(remote).resolve(.any, in: .any).willThrow(VendorError())
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.failed)
         let bundled = StaticVendor(["limit": .int(5)], name: "bundled")
         let sut = FlagClient(vendors: [remote, bundled])
         let expected = FlagEvaluation(value: 5, reason: .resolved(by: "bundled"))
+
+        let actual = sut.evaluation(of: flag)
+
+        #expect(actual == expected)
+    }
+
+    @Test("When the first vendor isn't ready, the second one answers")
+    func secondAnswersWhenFirstIsNotReady() {
+        let flag = FeatureFlag("limit", default: 0)
+        let remote = MockVendor()
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let bundled = StaticVendor(["limit": .int(5)], name: "bundled")
+        let sut = FlagClient(vendors: [remote, bundled])
+        let expected = FlagEvaluation(value: 5, reason: .resolved(by: "bundled"))
+
+        let actual = sut.evaluation(of: flag)
+
+        #expect(actual == expected)
+    }
+
+    @Test("When the first vendor isn't ready and the second has no answer, the default's reason is error(vendorNotReady)")
+    func defaultWhenFirstIsNotReadyAndSecondHasNone() {
+        let flag = FeatureFlag("limit", default: 3)
+        let remote = MockVendor()
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let bundled = StaticVendor([:], name: "bundled")
+        let sut = FlagClient(vendors: [remote, bundled])
+        let expected = FlagEvaluation(value: 3, reason: .error(.vendorNotReady))
+
+        let actual = sut.evaluation(of: flag)
+
+        #expect(actual == expected)
+    }
+
+    @Test("When a vendor that isn't ready comes before one that failed, the reason is error(vendorNotReady)")
+    func notReadyThenFailed() {
+        let flag = FeatureFlag("limit", default: 3)
+        let remote = MockVendor()
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let bundled = MockVendor()
+        given(bundled).resolve(.any, in: .any).willThrow(VendorError.failed)
+        let sut = FlagClient(vendors: [remote, bundled])
+        let expected = FlagEvaluation(value: 3, reason: .error(.vendorNotReady))
+
+        let actual = sut.evaluation(of: flag)
+
+        #expect(actual == expected)
+    }
+
+    @Test("When a vendor that failed comes before one that isn't ready, the reason is error(vendorFailure)")
+    func failedThenNotReady() {
+        let flag = FeatureFlag("limit", default: 3)
+        let remote = MockVendor()
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.failed)
+        let bundled = MockVendor()
+        given(bundled).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let sut = FlagClient(vendors: [remote, bundled])
+        let expected = FlagEvaluation(value: 3, reason: .error(.vendorFailure))
 
         let actual = sut.evaluation(of: flag)
 
@@ -67,7 +125,7 @@ struct FlagClientVendorsTests {
         let flag = FeatureFlag("title", default: "Welcome")
         let first = StaticVendor([:], name: "first")
         let second = MockVendor()
-        given(second).resolve(.any, in: .any).willThrow(VendorError())
+        given(second).resolve(.any, in: .any).willThrow(VendorError.failed)
         let third = StaticVendor(["title": .string("Hello")], name: "third")
         let sut = FlagClient(vendors: [first, second, third])
         let expected = FlagEvaluation(value: "Hello", reason: .resolved(by: "third"))
@@ -103,7 +161,7 @@ struct FlagClientVendorsTests {
     func throwThenMismatch() {
         let flag = FeatureFlag("limit", default: 3)
         let remote = MockVendor()
-        given(remote).resolve(.any, in: .any).willThrow(VendorError())
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.failed)
         let bundled = StaticVendor(["limit": .bool(true)], name: "bundled")
         let sut = FlagClient(vendors: [remote, bundled])
         let expected = FlagEvaluation(value: 3, reason: .error(.vendorFailure))
@@ -118,7 +176,7 @@ struct FlagClientVendorsTests {
         let flag = FeatureFlag("limit", default: 3)
         let remote = StaticVendor(["limit": .bool(true)], name: "remote")
         let bundled = MockVendor()
-        given(bundled).resolve(.any, in: .any).willThrow(VendorError())
+        given(bundled).resolve(.any, in: .any).willThrow(VendorError.failed)
         let sut = FlagClient(vendors: [remote, bundled])
         let expected = FlagEvaluation(value: 3, reason: .error(.typeMismatch))
 
@@ -132,7 +190,7 @@ struct FlagClientVendorsTests {
         let flag = FeatureFlag("limit", default: 3)
         let remote = StaticVendor([:], name: "remote")
         let bundled = MockVendor()
-        given(bundled).resolve(.any, in: .any).willThrow(VendorError())
+        given(bundled).resolve(.any, in: .any).willThrow(VendorError.failed)
         let sut = FlagClient(vendors: [remote, bundled])
         let expected = FlagEvaluation(value: 3, reason: .error(.vendorFailure))
 
@@ -256,7 +314,7 @@ struct FlagClientVendorsTests {
     func lockWithoutUsableAnswer() {
         let flag = FeatureFlag("limit", default: 4)
         let remote = MockVendor()
-        given(remote).resolve(.any, in: .any).willThrow(VendorError())
+        given(remote).resolve(.any, in: .any).willThrow(VendorError.failed)
         let bundled = StaticVendor(["limit": .bool(true)], name: "bundled")
         let locks = InMemoryLockStore()
         let sut = FlagClient(vendors: [remote, bundled], locks: locks)

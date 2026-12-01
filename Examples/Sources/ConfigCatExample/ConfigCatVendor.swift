@@ -95,7 +95,8 @@ public final class ConfigCatVendor: Vendor {
     /// The context becomes a ConfigCat user as ``start(for:)`` describes. An empty context stands
     /// for the context of the latest start.
     ///
-    /// - Throws: `VendorError` when ``status`` is ``Status/notLoaded`` or ``Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``Status/failed(_:)``.
     /// - Complexity: O(*n*) in the number of settings, plus the SDK's evaluation of the setting.
     public func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         try service.resolve(key, in: context)

@@ -101,9 +101,9 @@ struct StatsigVendorTests {
         if answers {
             given(service).resolve(.value("new_checkout")).willReturn(.bool(true))
         } else {
-            given(service).resolve(.any).willThrow(VendorError())
+            given(service).resolve(.any).willThrow(VendorError.notReady)
         }
-        let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(VendorError())
+        let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(.notReady)
 
         let actual = withTestContainer {
             Container.statsigService.register { _ in service }

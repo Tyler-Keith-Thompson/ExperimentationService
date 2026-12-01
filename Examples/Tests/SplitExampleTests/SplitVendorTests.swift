@@ -87,9 +87,9 @@ struct SplitVendorTests {
         if answers {
             given(service).resolve(.value("new_checkout")).willReturn(.string("on"))
         } else {
-            given(service).resolve(.any).willThrow(VendorError())
+            given(service).resolve(.any).willThrow(VendorError.notReady)
         }
-        let expected: Result<FlagValue?, VendorError> = answers ? .success(.string("on")) : .failure(VendorError())
+        let expected: Result<FlagValue?, VendorError> = answers ? .success(.string("on")) : .failure(.notReady)
 
         let actual = withTestContainer {
             Container.splitService.register { _ in service }

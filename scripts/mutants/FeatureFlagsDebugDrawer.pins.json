@@ -285,6 +285,11 @@
       "FlagClientProviderTests/experimentWithoutCases()"
     ]
   },
+  "reasonvendornotready": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderTests/vendorNotReady()"
+    ]
+  },
   "reasonvendorfailure": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "FlagClientProviderTests/vendorFailure()"

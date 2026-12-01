@@ -158,7 +158,7 @@ struct FlagClientValuesTests {
             .name.willReturn("MockVendor")
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
             .resolve(.any, in: .any).willReturn(.bool(true))
-            .resolve(.any, in: .any).willThrow(VendorError())
+            .resolve(.any, in: .any).willThrow(VendorError.failed)
         let sut = FlagClient(vendor: vendor)
         let expected: Bool? = false
         var iterator = sut.values(of: flag).makeAsyncIterator()

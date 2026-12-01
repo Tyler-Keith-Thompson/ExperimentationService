@@ -28,7 +28,7 @@ final class RemoteConfigVendor: Vendor {
 
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         guard fetched.load(ordering: .acquiring) else {
-            throw VendorError()
+            throw .notReady
         }
         return store[key]
     }
@@ -45,11 +45,14 @@ final class RemoteConfigVendor: Vendor {
 ## Return nil or throw
 
 Return `nil` for a key the vendor doesn't know: the flag has no value there, and the client asks
-the next vendor. Throw ``/FeatureFlags/VendorError`` when the vendor can't answer at all, such as
-before its first fetch or after its service rejected the request. The client asks the next vendor
-in both cases. When none answers, the flag has its default value, and the evaluation's reason is
-``/FeatureFlags/FlagEvaluation/Reason/error(_:)`` for a throw and
-``/FeatureFlags/FlagEvaluation/Reason/default`` for `nil`.
+the next vendor. Throw a ``/FeatureFlags/VendorError`` when the vendor can't answer at all:
+``/FeatureFlags/VendorError/notReady`` while it has no values yet, such as before its first fetch,
+and ``/FeatureFlags/VendorError/failed`` when its service is unreachable or rejected the request.
+The client asks the next vendor in every case. When none answers, the flag has its default value.
+The evaluation's reason is ``/FeatureFlags/FlagEvaluation/Reason/default`` for `nil`, and
+``/FeatureFlags/FlagEvaluation/Reason/error(_:)`` for a throw, with
+``/FeatureFlags/FlagEvaluation/ErrorCode/vendorNotReady`` or
+``/FeatureFlags/FlagEvaluation/ErrorCode/vendorFailure`` from the first vendor that threw.
 
 ```swift
 let vendor = RemoteConfigVendor()
@@ -89,13 +92,13 @@ Test a vendor through a ``/FeatureFlags/FlagClient``, which is how an app reads 
 the evaluation:
 
 ```swift
-@Test("A vendor that hasn't fetched gives a flag its default value, for reason error")
+@Test("A vendor that hasn't fetched gives a flag its default value, for reason error(vendorNotReady)")
 func notFetched() {
     let client = FlagClient(vendor: RemoteConfigVendor())
 
     let actual = client.evaluation(of: FeatureFlag("new-checkout", default: false))
 
-    #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorFailure)))
+    #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorNotReady)))
 }
 ```
 

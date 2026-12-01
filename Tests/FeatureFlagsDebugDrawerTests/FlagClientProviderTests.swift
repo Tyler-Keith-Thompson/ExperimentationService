@@ -111,11 +111,30 @@ struct FlagClientProviderTests {
         #expect(actual == expected)
     }
 
+    @Test("A flag whose vendor hadn't loaded yet says so")
+    func vendorNotReady() throws {
+        let greeting = FeatureFlags.FeatureFlag("greeting", default: "Hi")
+        let vendor = MockVendor()
+        given(vendor).resolve(.any, in: .any).willThrow(VendorError.notReady)
+        let sut = try FlagClientProvider(client: FlagClient(vendor: vendor), entries: [.flag(greeting)])
+        let expected = [
+            DebugDrawerFeatureFlagsPlugin.FeatureFlag(
+                key: "greeting",
+                liveValue: .string("Hi"),
+                detail: "Reason: a vendor hadn't loaded yet, so the default"
+            )
+        ]
+
+        let actual = sut.flags()
+
+        #expect(actual == expected)
+    }
+
     @Test("A flag whose vendor failed says so")
     func vendorFailure() throws {
         let greeting = FeatureFlags.FeatureFlag("greeting", default: "Hi")
         let vendor = MockVendor()
-        given(vendor).resolve(.any, in: .any).willThrow(VendorError())
+        given(vendor).resolve(.any, in: .any).willThrow(VendorError.failed)
         let sut = try FlagClientProvider(client: FlagClient(vendor: vendor), entries: [.flag(greeting)])
         let expected = [
             DebugDrawerFeatureFlagsPlugin.FeatureFlag(key: "greeting", liveValue: .string("Hi"), detail: "Reason: a vendor failed, so the default")

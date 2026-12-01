@@ -89,7 +89,8 @@ public final class SplitVendor: Vendor {
     /// The SDK records an impression for the feature flag, which Split's experiments count. The
     /// vendor evaluates for the context of its last start, so `context` is ignored.
     ///
-    /// - Throws: `VendorError` when ``status`` is ``Status/notLoaded`` or ``Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``Status/failed(_:)``.
     /// - Complexity: The SDK's evaluation of the feature flag's conditions.
     public func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         try service.resolve(key)

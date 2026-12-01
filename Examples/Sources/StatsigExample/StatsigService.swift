@@ -29,8 +29,8 @@ public protocol StatsigService: Sendable {
     ///
     /// - Parameter key: The key.
     /// - Returns: The value, or `nil`.
-    /// - Throws: `VendorError` when ``status`` is ``StatsigVendor/Status/notLoaded`` or
-    ///   ``StatsigVendor/Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``StatsigVendor/Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``StatsigVendor/Status/failed(_:)``.
     func resolve(_ key: String) throws(VendorError) -> FlagValue?
 
     /// A unit of work that switches the SDK to `user`, then loads their values.

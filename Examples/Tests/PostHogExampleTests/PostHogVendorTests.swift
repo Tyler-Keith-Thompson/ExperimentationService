@@ -121,21 +121,20 @@ struct PostHogVendorTests {
     }
 
     @Test(
-        "Resolving throws VendorError before a load and after a failed one with no flags, and reads the SDK when ready or stale",
+        "Resolving throws notReady before a load and failed after a failed one with no flags, and reads the SDK when ready or stale",
         arguments: [
-            (PostHogVendor.Status.notLoaded, false),
-            (.failed(.unreachable), false),
-            (.ready, true),
-            (.stale(.serverError), true)
+            (PostHogVendor.Status.notLoaded, Result<FlagValue?, VendorError>.failure(.notReady)),
+            (.failed(.unreachable), .failure(.failed)),
+            (.ready, .success(.bool(true))),
+            (.stale(.serverError), .success(.bool(true)))
         ]
     )
-    func resolveFollowsStatus(status: PostHogVendor.Status, answers: Bool) throws {
+    func resolveFollowsStatus(status: PostHogVendor.Status, expected: Result<FlagValue?, VendorError>) throws {
         let host = try #require(URL(string: "https://us.i.posthog.com"))
         let configuration = try PostHogConfiguration(projectToken: "phc_token", host: host)
         let service = MockPostHogService()
         given(service).status.willReturn(status)
         given(service).value(forKey: .any).willReturn(.bool(true))
-        let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(VendorError())
 
         let actual = withTestContainer {
             Container.postHogService.register { _ in service }

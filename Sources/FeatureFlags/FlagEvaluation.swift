@@ -17,13 +17,18 @@ public struct FlagEvaluation<Value: FlagValueConvertible>: Sendable {
         /// No vendor had an answer, so the flag has its default value.
         case `default`
         /// No vendor answered with a value of the flag's type and at least one failed, so the flag
-        /// has its default value. The code is the first failure in vendor order.
+        /// has its default value. The code is the first failure in vendor order, so a vendor that
+        /// isn't ready ahead of one that failed gives ``ErrorCode/vendorNotReady``, and one that
+        /// failed ahead of one that isn't ready gives ``ErrorCode/vendorFailure``.
         case error(ErrorCode)
     }
 
     /// What failed when an evaluation's reason is ``Reason/error(_:)``.
     public enum ErrorCode: Hashable, Sendable {
-        /// A vendor threw ``VendorError``.
+        /// A vendor threw ``VendorError/notReady``: it has no values yet.
+        case vendorNotReady
+        /// A vendor threw ``VendorError/failed``: its service is unreachable or answered with
+        /// something it can't read.
         case vendorFailure
         /// A vendor answered with a value the flag's type can't hold.
         case typeMismatch

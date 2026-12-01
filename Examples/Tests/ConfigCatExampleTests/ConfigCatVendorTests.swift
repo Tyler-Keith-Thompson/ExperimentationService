@@ -83,9 +83,9 @@ struct ConfigCatVendorTests {
         if answers {
             given(service).resolve(.value("new_checkout"), in: .value(context)).willReturn(.bool(true))
         } else {
-            given(service).resolve(.any, in: .any).willThrow(VendorError())
+            given(service).resolve(.any, in: .any).willThrow(VendorError.notReady)
         }
-        let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(VendorError())
+        let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(.notReady)
 
         let actual = withTestContainer {
             Container.configCatService.register { _ in service }

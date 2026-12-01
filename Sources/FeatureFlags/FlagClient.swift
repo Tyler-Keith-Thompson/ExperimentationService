@@ -95,7 +95,9 @@ public struct FlagClient: Sendable {
     ///   whose answer `flag`'s type holds, with that vendor's ``Vendor/name``, else `flag`'s
     ///   default value: for reason ``FlagEvaluation/Reason/error(_:)`` with the first failure in
     ///   vendor order when a vendor threw or answered with another type, else
-    ///   ``FlagEvaluation/Reason/default``.
+    ///   ``FlagEvaluation/Reason/default``. So between a vendor that isn't ready and one that
+    ///   failed, the earlier one's code wins (``FlagEvaluation/ErrorCode/vendorNotReady`` or
+    ///   ``FlagEvaluation/ErrorCode/vendorFailure``).
     /// - Complexity: One state read per breaker guarding `flag`, then at most one resolve per
     ///   vendor, stopping at the first usable answer.
     public func evaluation<Value>(
@@ -365,7 +367,10 @@ extension Vendor {
         do {
             answer = try resolve(flag.key, in: context)
         } catch {
-            return .failed(.vendorFailure)
+            switch error {
+            case .notReady: return .failed(.vendorNotReady)
+            case .failed: return .failed(.vendorFailure)
+            }
         }
         guard let answer else {
             return .missing

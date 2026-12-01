@@ -9,7 +9,7 @@ priority first. For each flag, the client asks them in turn and takes the first 
 type holds. A vendor passes the flag to the next one when it:
 
 - returns `nil`, because it doesn't know the key;
-- throws ``/FeatureFlags/VendorError``, because it can't answer right now;
+- throws ``/FeatureFlags/VendorError``, because it has no values yet or its service failed;
 - answers with a value the flag's type can't hold.
 
 When none of them has a usable answer, the flag has its default value. The evaluation's reason
@@ -52,9 +52,10 @@ client.value(of: FeatureFlag("checkout-limit", default: 3))  // 3
 ## Values from an OFREP server
 
 ``/OFREPVendorModule/OFREPVendor`` evaluates every flag for one context through the OpenFeature
-Remote Evaluation Protocol, so it reaches flagd, GO Feature Flag and other OFREP servers. It
-answers from what its last successful refresh fetched, and throws `VendorError` until the first
-refresh succeeds. Behind it, a bundled vendor answers until then:
+Remote Evaluation Protocol, so it reaches flagd, GO Feature Flag and other OFREP servers. It answers
+from what its last successful refresh fetched. It throws `VendorError.notReady` until its first
+refresh finishes, and `VendorError.failed` while every refresh so far has failed. Behind it, a
+bundled vendor answers until then:
 
 ```swift
 func makeClient(flagsServer: URL, userID: String) -> FlagClient {

@@ -88,7 +88,8 @@ public final class StatsigVendor: Vendor {
     /// experiments count. The vendor evaluates for the user of its last start, so `context` is
     /// ignored.
     ///
-    /// - Throws: `VendorError` when ``status`` is ``Status/notLoaded`` or ``Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``Status/failed(_:)``.
     /// - Complexity: O(*n*) in the size of the config the value comes from, which the SDK copies.
     public func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         try service.resolve(key)

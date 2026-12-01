@@ -37,7 +37,9 @@ public protocol Vendor: Sendable {
     ///   - key: The flag's key.
     ///   - context: Who and what the flag is evaluated for.
     /// - Returns: The vendor's answer, or `nil` for a key it doesn't know.
-    /// - Throws: ``VendorError`` when the vendor can't answer.
+    /// - Throws: ``VendorError/notReady`` before the vendor has any values, such as before its
+    ///   first fetch finishes, or ``VendorError/failed`` when its service is unreachable or
+    ///   answered with something it can't read.
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue?
 }
 

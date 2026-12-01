@@ -2,6 +2,7 @@
 // Each test is self-contained; see FlagClientTests.swift.
 
 import FeatureFlags
+import Mockable
 import ExperimentationServiceTestSupport
 import PropertyBased
 import Testing
@@ -50,6 +51,59 @@ struct FlagClientPropertyTests {
             }
 
             let actual = sut.evaluation(of: FeatureFlag(key, default: defaultValue))
+
+            #expect(actual == expected)
+        }
+    }
+
+    @Test(
+        "A Bool flag's reason after vendors that answer, have none, aren't ready or fail is the first answer's, else the first failure's",
+        .tags(.randomized)
+    )
+    func vendorsMatchFirstAnswerElseFirstFailure() async {
+        let outcome = Gen.element(of: [
+            Result<FlagValue?, VendorError>.success(.bool(true)),
+            .success(.bool(false)),
+            .success(.string("true")),
+            .success(nil),
+            .failure(.notReady),
+            .failure(.failed)
+        ]).map { $0! }
+        let outcomes = outcome.array(of: 0 ... 4)
+        let defaultValue = Gen.bool()
+        await propertyCheck(count: 300, input: outcomes, defaultValue) { outcomes, defaultValue in
+            let vendors = outcomes.map { outcome in
+                let vendor = MockVendor()
+                switch outcome {
+                case .success(let answer): given(vendor).resolve(.any, in: .any).willReturn(answer)
+                case .failure(let error): given(vendor).resolve(.any, in: .any).willThrow(error)
+                }
+                given(vendor).name.willReturn("vendor")
+                return vendor
+            }
+            let sut = FlagClient(vendors: vendors)
+            // Naive: every vendor's code, in order, then the first bool answer if there is one,
+            // else the first code, else the default.
+            let codes: [FlagEvaluation<Bool>.ErrorCode?] = outcomes.map { outcome in
+                switch outcome {
+                case .success(.string): .typeMismatch
+                case .success: nil
+                case .failure(.notReady): .vendorNotReady
+                case .failure(.failed): .vendorFailure
+                }
+            }
+            let bools = outcomes.compactMap { outcome -> Bool? in
+                if case .success(.bool(let value)) = outcome { value } else { nil }
+            }
+            let expected = if let value = bools.first {
+                FlagEvaluation(value: value, reason: .resolved(by: "vendor"))
+            } else if let code = codes.compactMap({ $0 }).first {
+                FlagEvaluation(value: defaultValue, reason: .error(code))
+            } else {
+                FlagEvaluation(value: defaultValue, reason: .default)
+            }
+
+            let actual = sut.evaluation(of: FeatureFlag("limit", default: defaultValue))
 
             #expect(actual == expected)
         }

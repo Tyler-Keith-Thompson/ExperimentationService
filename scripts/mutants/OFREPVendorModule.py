@@ -40,8 +40,13 @@ MUTANTS = [
     Mutant("ignoresinterval", V, "start.advanced(by: interval)", "start", nth=1),
     Mutant("ignoresretryafter", V, "cache.withLock { $0.notBefore } ?? start", "start", nth=1),
     # Resolving
-    Mutant("notloadedanswersnil", C, "throw VendorError()", "return nil", mode="stmt", nth=0),
-    Mutant("flagerroranswersnil", C, "throw VendorError()", "return nil", mode="stmt", nth=1),
+    # `throw .failed` is the failed state's (nth=0), then a flag the server answered with an error
+    # (nth=1); failedisnotready's schema adds a `throw .notReady` after the not-loaded one.
+    Mutant("failedanswersnil", C, "throw .failed", "return nil", mode="stmt", nth=0),
+    Mutant("failedisnotready", C, "throw .failed", "throw .notReady", mode="stmt", nth=0),
+    Mutant("flagerroranswersnil", C, "throw .failed", "return nil", mode="stmt", nth=1),
+    Mutant("notloadedanswersnil", C, "throw .notReady", "return nil", mode="stmt", nth=0),
+    Mutant("notloadedisfailed", C, "throw .notReady", "throw .failed", mode="stmt", nth=0),
     # Beginning a request
     Mutant("contextalwayschanges", C, "newContext != context", "true"),
     Mutant("keepsoldcontext", C, "context = newContext", "_ = newContext", mode="stmt"),

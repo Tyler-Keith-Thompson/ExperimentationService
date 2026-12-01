@@ -40,13 +40,14 @@ final class ValueSnapshot: Sendable {
     ///   - key: The key.
     ///   - read: Reads the SDK's answer for a key. It runs while the snapshot's lock is held.
     /// - Returns: The answer.
-    /// - Throws: `VendorError` when ``status`` doesn't answer; `key` is followed even then, so its
-    ///   consumer hears when a load gives it a value.
+    /// - Throws: `VendorError.notReady` before a load finishes and `VendorError.failed` after one
+    ///   failed with nothing to answer from; `key` is followed even then, so its consumer hears
+    ///   when a load gives it a value.
     func resolve(_ key: String, reading read: (String) -> FlagValue?) throws(VendorError) -> FlagValue? {
         try state.withLock { state throws(VendorError) in
-            guard state.status.answers else {
+            if let error = state.status.vendorError {
                 state.follow(key, answering: nil)
-                throw VendorError()
+                throw error
             }
             let value = read(key)
             state.follow(key, answering: value)
@@ -111,12 +112,19 @@ extension ValueSnapshot {
 }
 
 extension StatsigVendor.Status {
+    /// What resolving throws instead of answering from the SDK's values, or `nil` when it answers:
+    /// `notReady` before a load finishes, `failed` after one failed.
+    fileprivate var vendorError: VendorError? {
+        switch self {
+        case .notLoaded: .notReady
+        case .failed: .failed
+        case .ready, .stale: nil
+        }
+    }
+
     /// Whether the vendor answers from the SDK's values, rather than throwing `VendorError`.
     fileprivate var answers: Bool {
-        switch self {
-        case .notLoaded, .failed: false
-        case .ready, .stale: true
-        }
+        vendorError == nil
     }
 }
 #endif

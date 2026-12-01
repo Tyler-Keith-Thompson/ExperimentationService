@@ -193,6 +193,7 @@ extension FlagEvaluation.Reason {
         case .locked: "locked while its feature runs"
         case .resolved(let vendor): "resolved by \(vendor)"
         case .default: "no vendor answered, so the default"
+        case .error(.vendorNotReady): "a vendor hadn't loaded yet, so the default"
         case .error(.vendorFailure): "a vendor failed, so the default"
         case .error(.typeMismatch): "a vendor answered with another type, so the default"
         }

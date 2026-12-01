@@ -40,9 +40,10 @@ import Synchronization
 /// Not Modified` keeps them. The keys whose values a refresh adds, changes or removes go out
 /// through ``changes``.
 ///
-/// Until a refresh succeeds, and after failures with nothing cached, resolving throws
-/// `VendorError`, so a `FlagClient` gives a flag its default value. After a failure with values
-/// cached, the vendor keeps answering with them, and ``status`` says why they are stale.
+/// Until a refresh finishes, resolving throws `VendorError.notReady`, and after failures with
+/// nothing cached it throws `VendorError.failed`, so a `FlagClient` gives a flag its default value.
+/// After a failure with values cached, the vendor keeps answering with them, and ``status`` says
+/// why they are stale.
 ///
 /// The vendor sends requests through the `RESTService` client `Container.RESTService` gives for
 /// `baseURL`, `headerFields` and the transport `Container.RESTServiceURLSessionTransport` gives
@@ -120,8 +121,9 @@ public final class OFREPVendor: Vendor {
     ///
     /// The vendor evaluates for its own ``context``, so `context` is ignored.
     ///
-    /// - Throws: `VendorError` when no refresh has succeeded, or the server answered the flag
-    ///   with an error, such as `TYPE_MISMATCH` or `TARGETING_KEY_MISSING`.
+    /// - Throws: `VendorError.notReady` before any refresh has finished, and `VendorError.failed`
+    ///   when refreshes have failed with none succeeding, or the server answered the flag with an
+    ///   error, such as `TYPE_MISMATCH` or `TARGETING_KEY_MISSING`.
     /// - Complexity: O(1) on average.
     public func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         try cache.withLock { cache throws(VendorError) in try cache.value(of: key) }

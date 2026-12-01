@@ -55,15 +55,19 @@ struct EvaluationCache {
     /// The value the last successful refresh gave `key`, or `nil` when the server doesn't know
     /// the flag.
     ///
-    /// - Throws: `VendorError` when no refresh has succeeded, or the server answered the flag
-    ///   with an error.
+    /// - Throws: `VendorError.notReady` before any refresh has finished, and `VendorError.failed`
+    ///   when refreshes have failed with none succeeding, or the server answered the flag with an
+    ///   error.
     func value(of key: String) throws(VendorError) -> FlagValue? {
-        guard let snapshot = state.snapshot else {
-            throw VendorError()
+        let snapshot: Snapshot
+        switch state {
+        case .notLoaded: throw .notReady
+        case .failed: throw .failed
+        case .ready(let fetched), .stale(let fetched, _): snapshot = fetched
         }
         switch snapshot.evaluations[key] {
         case .value(let value): return value
-        case .failed: throw VendorError()
+        case .failed: throw .failed
         case nil: return nil
         }
     }

@@ -79,12 +79,15 @@ public final class PostHogVendor: Vendor {
     /// count as exposure. The vendor evaluates for the person of its last start, so `context` is
     /// ignored.
     ///
-    /// - Throws: `VendorError` when ``status`` is ``Status/notLoaded`` or ``Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``Status/failed(_:)``.
     /// - Complexity: O(*n*) in the size of the flag's payload, which the SDK reads with it.
     public func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
         switch service.status {
-        case .notLoaded, .failed:
-            throw VendorError()
+        case .notLoaded:
+            throw .notReady
+        case .failed:
+            throw .failed
         case .ready, .stale:
             return service.value(forKey: key)
         }

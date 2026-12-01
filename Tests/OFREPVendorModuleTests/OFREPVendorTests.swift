@@ -301,11 +301,11 @@ struct OFREPVendorTests {
         verify(restService).request(.any, method: .any, body: .any, requestModifier: .any).called(.never)
     }
 
-    @Test("Before any refresh, resolving throws VendorError and a client gives the default with vendorFailure")
+    @Test("Before any refresh, resolving throws notReady and a client gives the default with vendorNotReady")
     func notLoaded() throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
-        let expectedEvaluation = FlagEvaluation(value: 0, reason: .error(.vendorFailure))
-        let expectedResolved: Result<FlagValue?, VendorError> = .failure(VendorError())
+        let expectedEvaluation = FlagEvaluation(value: 0, reason: .error(.vendorNotReady))
+        let expectedResolved: Result<FlagValue?, VendorError> = .failure(.notReady)
 
         let actual = withTestContainer {
             Container.RESTService.register { _ in MockRESTService() }
@@ -403,7 +403,7 @@ struct OFREPVendorTests {
         #expect(actual.evaluation == expectedEvaluation)
     }
 
-    @Test("A flag the server answers with another error code throws VendorError", arguments: [
+    @Test("A flag the server answers with another error code throws VendorError.failed", arguments: [
         "TYPE_MISMATCH", "PARSE_ERROR", "TARGETING_KEY_MISSING", "INVALID_CONTEXT", "GENERAL"
     ])
     func flagErrorThrows(errorCode: String) async throws {
@@ -413,7 +413,7 @@ struct OFREPVendorTests {
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
         }
-        let expected = VendorError()
+        let expected = VendorError.failed
 
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
@@ -441,7 +441,7 @@ struct OFREPVendorTests {
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
             DeferredTask { RESTServiceResponse(data: body, response: HTTPResponse(status: .ok), url: url) }
         }
-        let expectedA: Result<FlagValue?, VendorError> = .failure(VendorError())
+        let expectedA: Result<FlagValue?, VendorError> = .failure(.failed)
         let expectedB: Result<FlagValue?, VendorError> = .success(.int(2))
 
         let actual = try await withTestContainer {

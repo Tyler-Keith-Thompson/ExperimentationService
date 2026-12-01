@@ -25,8 +25,8 @@ public protocol SplitService: Sendable {
     ///
     /// - Parameter key: A feature flag's name, or a name and `.config`.
     /// - Returns: The value, or `nil`.
-    /// - Throws: `VendorError` when ``status`` is ``SplitVendor/Status/notLoaded`` or
-    ///   ``SplitVendor/Status/failed(_:)``.
+    /// - Throws: `VendorError.notReady` when ``status`` is ``SplitVendor/Status/notLoaded``, and
+    ///   `VendorError.failed` when it is ``SplitVendor/Status/failed(_:)``.
     func resolve(_ key: String) throws(VendorError) -> FlagValue?
 
     /// A unit of work that makes an SDK client for `context`, waits for its definitions, and makes
