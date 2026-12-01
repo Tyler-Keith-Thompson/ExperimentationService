@@ -1,0 +1,124 @@
+# Writing a vendor
+
+Connect a flag service the library has no vendor for.
+
+## Conform to Vendor
+
+A ``/FeatureFlags/Vendor`` has one requirement that every conformer implements,
+``/FeatureFlags/Vendor/resolve(_:in:)``, and two with defaults: ``/FeatureFlags/Vendor/changes``
+and ``/FeatureFlags/Vendor/name``. Resolving is synchronous, so a vendor answers from values it
+has already fetched; fetch them in the background and keep them behind a `Mutex`.
+
+`changes` is an `AnyAsyncSequence` from [Afluent](https://github.com/Tyler-Keith-Thompson/Afluent),
+so a vendor that reports changes imports Afluent too.
+
+```swift
+import Afluent
+import ExperimentationService
+import Synchronization
+
+final class RemoteConfigVendor: Vendor {
+    // `nil` until the first fetch arrives.
+    private let fetched = Mutex<[String: FlagValue]?>(nil)
+    private let changedKeys = PassthroughSubject<String>()
+
+    let name = "RemoteConfig"
+
+    var changes: AnyAsyncSequence<String> {
+        changedKeys.eraseToAnyAsyncSequence()
+    }
+
+    deinit {
+        changedKeys.send(completion: .finished)
+    }
+
+    func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
+        guard let values = fetched.withLock({ $0 }) else {
+            throw VendorError()
+        }
+        return values[key]
+    }
+
+    func receive(_ values: [String: FlagValue]) {
+        let previous = fetched.withLock { fetched in
+            defer { fetched = values }
+            return fetched ?? [:]
+        }
+        for key in Set(previous.keys).union(values.keys).sorted() where previous[key] != values[key] {
+            changedKeys.send(key)
+        }
+    }
+}
+```
+
+## Return nil or throw
+
+Return `nil` for a key the vendor doesn't know: the flag has no value there, and the client asks
+the next vendor. Throw ``/FeatureFlags/VendorError`` when the vendor can't answer at all, such as
+before its first fetch or after its service rejected the request. The client asks the next vendor
+in both cases. When none answers, the flag has its default value, and the evaluation's reason is
+``/FeatureFlags/FlagEvaluation/Reason/error(_:)`` for a throw and
+``/FeatureFlags/FlagEvaluation/Reason/default`` for `nil`.
+
+```swift
+let vendor = RemoteConfigVendor()
+let bundled = StaticVendor(["new-checkout": .bool(false)], name: "bundled")
+let client = FlagClient(vendors: [vendor, bundled])
+let newCheckout = FeatureFlag("new-checkout", default: false)
+
+client.evaluation(of: newCheckout).reason  // .resolved(by: "bundled")
+vendor.receive(["new-checkout": .bool(true)])
+client.evaluation(of: newCheckout).reason  // .resolved(by: "RemoteConfig")
+```
+
+Answer with the ``/FeatureFlags/FlagValue`` the service gave, whatever the flag's type. The
+client converts it, and reports a value the flag's type can't hold as
+``/FeatureFlags/FlagEvaluation/ErrorCode/typeMismatch``.
+
+## Report changes
+
+Send the key of each flag whose value may have changed through `changes`, after the new value is
+in place, so a listener that resolves the key again reads it. A key whose value is the same as
+before is allowed: listeners compare. Each iterator hears the changes made from its creation on,
+which Afluent's `PassthroughSubject` gives.
+
+End the sequence when the vendor's values stop changing, such as when the vendor is released.
+Until every source of a ``/FeatureFlags/FlagClient/values(of:in:)`` stream ends, the stream waits
+for more. A vendor whose values never change can leave `changes` out: its default is a sequence
+that ends at once.
+
+## Test it
+
+Test a vendor through a ``/FeatureFlags/FlagClient``, which is how an app reads it, and assert on
+the evaluation:
+
+```swift
+@Test("A vendor that hasn't fetched gives a flag its default value, for reason error")
+func notFetched() {
+    let client = FlagClient(vendor: RemoteConfigVendor())
+
+    let actual = client.evaluation(of: FeatureFlag("new-checkout", default: false))
+
+    #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorFailure)))
+}
+```
+
+Code that reads flags doesn't need your vendor in its tests. ``/FeatureFlagsTesting`` has a
+``/FeatureFlagsTesting/TestVendor`` to put in its place, and a `flagValues` trait that pins values
+for one test, so tests that pin different values can share a vendor and run in parallel:
+
+```swift
+@Test("The new checkout is on when the flag is", .flagValues(["new-checkout": .bool(true)]))
+func newCheckoutOn() {
+    let client = FlagClient(vendor: TestVendor())
+
+    let actual = client.value(of: FeatureFlag("new-checkout", default: false))
+
+    #expect(actual == true)
+}
+```
+
+The adapters in the
+[repository's `Examples` package](https://github.com/Tyler-Keith-Thompson/ExperimentationService/tree/main/Examples)
+are fuller references: each wraps a vendor's SDK, reports changes and is tested against recorded
+responses.

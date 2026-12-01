@@ -287,7 +287,7 @@ TEST_TARGETS = [
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
-    (f"{PROJECT}Tests", [PROJECT]),
+    (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting", "afluent/Afluent"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

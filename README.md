@@ -37,10 +37,13 @@ let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
 print(client.value(of: newCheckout))  // true
 ```
 
+The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/experimentationservice/gettingstarted) cover precedence, locking, circuit breakers and writing a vendor.
+
 ## Modules
 
 | Module | Holds |
 |---|---|
+| `ExperimentationService` | The umbrella: `import ExperimentationService` imports `FeatureFlags`, `JSONVendorModule` and `OFREPVendorModule` |
 | `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
 | `JSONVendorModule` | `JSONVendor`: a vendor that answers from a JSON document of flag values, a file you bundle or bytes you download, and reports the keys a reload changes |
 | `OFREPVendorModule` | `OFREPVendor`: a vendor that evaluates every flag for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), answers from what it fetched, refreshes on a clock and reports the keys a refresh changes |

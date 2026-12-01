@@ -19,6 +19,8 @@ swift_library(
     visibility = ["//:__pkg__"],
     deps = [
         "//Sources/ExperimentationService",
+        "//Sources/FeatureFlagsTesting",
+        "@swiftpkg_afluent//:Afluent",
     ],
 )
 

@@ -22,6 +22,15 @@ print(client.value(of: newCheckout))  // true
 
 ## Topics
 
+### Guides
+
+- <doc:GettingStarted>
+- <doc:Precedence>
+- <doc:LockingInAValue>
+- <doc:CircuitBreakers>
+- <doc:ComposingVendors>
+- <doc:WritingAVendor>
+
 ### Modules
 
 - ``/FeatureFlags``
