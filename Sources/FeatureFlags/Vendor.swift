@@ -16,8 +16,11 @@ import Mockable
 public protocol Vendor: Sendable {
     /// The keys of flags whose values may have changed, each as it changes.
     ///
-    /// A key may arrive although its value is the same as before; listeners resolve it again and
-    /// compare. An iterator hears the changes made from its creation on. The sequence ends when
+    /// Each key arrives after its new value is in place. A vendor that replaces its values reports
+    /// only the keys whose values changed, each once. A single-key update, such as
+    /// ``StaticVendor/updateValue(_:forKey:)``, may report its key even when the value is the same.
+    /// Listeners resolve each key again and compare, so an extra key costs them a second resolve,
+    /// not a wrong answer. An iterator hears the changes made from its creation on. The sequence ends when
     /// the vendor's values stop changing. A vendor whose values never change needn't implement
     /// it: the default is a sequence that ends at once.
     var changes: AnyAsyncSequence<String> { get }

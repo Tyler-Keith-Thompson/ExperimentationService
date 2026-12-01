@@ -1,6 +1,6 @@
 // The samples of the Writing a vendor article (ExperimentationService.docc/WritingAVendor.md),
 // copied verbatim, so the article cannot drift from the code: the vendor, its use in a client, and
-// the article's two tests. A line the article follows with a `// value` comment is wrapped in an
+// the article's three tests. A line the article follows with a `// value` comment is wrapped in an
 // assertion of that value.
 
 import ExperimentationService
@@ -91,6 +91,20 @@ struct WritingAVendorArticleTests {
         let actual = client.evaluation(of: FeatureFlag("new-checkout", default: false))
 
         #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorFailure)))
+    }
+
+    @Test("RemoteConfigVendor keeps the rules of a vendor")
+    func conformance() async {
+        let conformance = VendorConformance(
+            makeVendor: { values in
+                let vendor = RemoteConfigVendor()
+                vendor.receive(values)
+                return vendor
+            },
+            replaceValues: { vendor, values in vendor.receive(values) }
+        )
+
+        await conformance.check()
     }
 
     @Test("The new checkout is on when the flag is", .flagValues(["new-checkout": .bool(true)]))

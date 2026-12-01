@@ -8,6 +8,7 @@
 
 import ExperimentationServiceTestSupport
 import FeatureFlags
+import FeatureFlagsTesting
 import Foundation
 import JSONVendorModule
 import Testing
@@ -295,5 +296,15 @@ struct JSONVendorTests {
         let actual = try await iterator.next()
 
         #expect(actual == expected)
+    }
+
+    @Test("JSONVendor keeps every rule of a vendor, when each new set of values is reloaded as a document")
+    func conformance() async {
+        let sut = VendorConformance(
+            makeVendor: { values in try JSONVendor(JSONEncoder().encode(values)) },
+            replaceValues: { vendor, values in try vendor.reload(JSONEncoder().encode(values)) }
+        )
+
+        await sut.check()
     }
 }

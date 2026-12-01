@@ -22,6 +22,7 @@ swift_library(
     deps = [
         "//Sources/JSONVendorModule",
         "//Sources/FeatureFlags",
+        "//Sources/FeatureFlagsTesting",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_swift_property_based//:PropertyBased",

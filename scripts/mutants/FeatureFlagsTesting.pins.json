@@ -55,5 +55,80 @@
     "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
       "FlagValuesSuiteTraitTests/testWinsOverSuite()"
     ]
+  },
+  "stalenotchecked": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/staleResolve()"
+    ]
+  },
+  "missingnotchecked": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/unreportedRemoval()"
+    ]
+  },
+  "unchangednotchecked": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/unchangedKeys()"
+    ]
+  },
+  "duplicatesnotchecked": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/unchangedKeys()"
+    ]
+  },
+  "replacementskipped": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/neverEnding()",
+      "VendorConformanceTests/staleResolve()",
+      "VendorConformanceTests/staticVendorPasses()",
+      "VendorConformanceTests/unchangedKeys()"
+    ]
+  },
+  "releasenotchecked": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/changesThrow()",
+      "VendorConformanceTests/neverEnding()"
+    ]
+  },
+  "releaseaftercancel": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/neverReporting()"
+    ]
+  },
+  "releasethrowswallowed": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/changesThrow()"
+    ]
+  },
+  "cancelisended": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/neverReporting()"
+    ]
+  },
+  "throwisended": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/changesThrow()"
+    ]
+  },
+  "stepmislabeled": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/makeVendorThrows()"
+    ]
+  },
+  "cancelthrowisthrow": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/unreportedChangesThrowOnCancel()"
+    ]
+  },
+  "releasecancelignored": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/neverEnding()",
+      "VendorConformanceTests/releasedChangesThrowOnCancel()"
+    ]
+  },
+  "releasecancelthrowisthrow": {
+    "//Tests/FeatureFlagsTestingTests:FeatureFlagsTestingTests": [
+      "VendorConformanceTests/releasedChangesThrowOnCancel()"
+    ]
   }
 }

@@ -11,6 +11,7 @@ TESTS = ["FeatureFlagsTestingTests"]
 
 V = "TestVendor.swift"
 T = "FlagValuesTrait.swift"
+C = "VendorConformance.swift"
 
 MUTANTS = [
     # TestVendor
@@ -28,4 +29,23 @@ MUTANTS = [
     Mutant("traitdropsouter", T, "PinnedFlagValues.current.merging(values, uniquingKeysWith: { _, inner in inner })", "values"),
     Mutant("outerwins", T, "PinnedFlagValues.current.merging(values, uniquingKeysWith: { _, inner in inner })",
            "PinnedFlagValues.current.merging(values, uniquingKeysWith: { outer, _ in outer })"),
+    # VendorConformance
+    Mutant("stalenotchecked", C, "!report.resolvesTo(markedValues[report.key])", "false"),
+    Mutant("missingnotchecked", C, "!heard.reportedKeys.contains(key)", "false"),
+    Mutant("unchangednotchecked", C, "!changedKeys.contains(key)", "false"),
+    Mutant("duplicatesnotchecked", C, "count > 1", "false"),
+    Mutant("replacementskipped", C, "try await replaceValues(of: vendor, with: Self.replacedValues)", "", mode="stmt"),
+    Mutant("releasenotchecked", C, "try await checkRelease(sourceLocation: sourceLocation)", "", mode="stmt"),
+    Mutant("releaseaftercancel", C, "guard !Task.isCancelled else { return }", "", mode="stmt"),
+    Mutant("releasethrowswallowed", C, "while try await changes.next() != nil {}",
+           "while (try? await changes.next()) != nil {}", mode="stmt"),
+    Mutant("cancelisended", C, "Task.isCancelled ? .cancelled : .ended", ".ended"),
+    Mutant("throwisended", C, "Task.isCancelled ? .cancelled : .threw(error)", ".ended"),
+    Mutant("stepmislabeled", C, '"makeVendor"', '"replaceValues"'),
+    # `old` here is the full expression throwisended wraps; it still occurs once inside that wrapper.
+    Mutant("cancelthrowisthrow", C, "Task.isCancelled ? .cancelled : .threw(error)", ".threw(error)"),
+    # The release check's `if Task.isCancelled`, the second occurrence; no mutant above adds one.
+    Mutant("releasecancelignored", C, "Task.isCancelled", "false", nth=1),
+    # Last, because its `new` adds an occurrence of `Task.isCancelled`.
+    Mutant("releasecancelthrowisthrow", C, "Task.isCancelled", "Task.isCancelled && thrown == nil", nth=1),
 ]

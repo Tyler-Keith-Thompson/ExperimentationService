@@ -68,11 +68,14 @@ client converts it, and reports a value the flag's type can't hold as
 
 ## Report changes
 
-Send the key of each flag whose value may have changed through `changes`, after the new value is
-in place, so a listener that resolves the key again reads it. A key whose value is the same as
-before is allowed: listeners compare. Each iterator hears the changes made from its creation on.
-A ``/FeatureFlags/FlagValueStore`` does all of this: ``/FeatureFlags/FlagValueStore/replaceValues(with:)``
-reports each key whose value differs, sorted, once the new values are in place.
+Send the key of each flag whose value changed through `changes`, after the new value is in
+place, so a listener that resolves the key again reads it. When the vendor replaces its values,
+report only the keys whose values changed, each once. A single-key update may report its key
+even when the value is the same. An extra key costs listeners a second resolve rather than a
+wrong answer, but after a replacement the conformance check below reports it. Each iterator
+hears the changes made from its creation on. A ``/FeatureFlags/FlagValueStore`` does all of this:
+``/FeatureFlags/FlagValueStore/replaceValues(with:)`` reports each key whose value differs,
+sorted, once the new values are in place.
 
 End the sequence when the vendor's values stop changing, such as when the vendor is released. A
 store's `changes` ends when the store is released, so a vendor that holds one ends with it.
@@ -93,6 +96,27 @@ func notFetched() {
     let actual = client.evaluation(of: FeatureFlag("new-checkout", default: false))
 
     #expect(actual == FlagEvaluation(value: false, reason: .error(.vendorFailure)))
+}
+```
+
+Then check that it keeps these rules with ``/FeatureFlagsTesting/VendorConformance``. Give it a
+way to make the vendor with some values and a way to replace them, and it records an issue for
+each rule the vendor breaks. A vendor that never reports a key or never ends its changes keeps
+the check waiting, so run it in a suite with a time limit:
+
+```swift
+@Test("RemoteConfigVendor keeps the rules of a vendor")
+func conformance() async {
+    let conformance = VendorConformance(
+        makeVendor: { values in
+            let vendor = RemoteConfigVendor()
+            vendor.receive(values)
+            return vendor
+        },
+        replaceValues: { vendor, values in vendor.receive(values) }
+    )
+
+    await conformance.check()
 }
 ```
 
