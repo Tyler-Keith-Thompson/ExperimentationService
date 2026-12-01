@@ -316,6 +316,37 @@ struct StatsigVendorSDKTests {
         #expect(actual.status == expectedStatus)
     }
 
+    @Test(
+        "A request whose transport throws a cancellation of its own fails the start at once, as unreachable",
+        arguments: [CancellationError() as any Error & Sendable, URLError(.cancelled)]
+    )
+    func transportCancellation(error: any Error & Sendable) async throws {
+        let configuration = try StatsigConfiguration(sdkKey: "client-\(UUID().uuidString)")
+        let transport = MockStatsigTransport()
+        given(transport).send(.any).willProduce { _ in
+            DeferredTask { throw error }.eraseToAnyUnitOfWork()
+        }
+        // A request left unanswered would fail the start as timedOut, once the SDK's initialization
+        // timeout passed.
+        let expectedFailure = StatsigVendor.Failure.unreachable
+        let expectedStatus = StatsigVendor.Status.failed(.unreachable)
+
+        let actual = await withTestContainer {
+            Container.statsigService.useProduction()
+            Container.statsigTransport.register { transport }
+            Container.statsigClock.register { AnyClock(TestClock()) }
+            let sut = StatsigVendor(configuration: configuration)
+
+            await #expect(throws: expectedFailure) {
+                try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            }
+            return (status: sut.status, changes: sut.changes)
+        }
+        for try await _ in actual.changes {}
+
+        #expect(actual.status == expectedStatus)
+    }
+
     @Test("A flag's values, listened to before the first start, deliver the value the start loads")
     func valuesHearFirstLoad() async throws {
         let fixture = try #require(Bundle.module.url(forResource: "initialize-response", withExtension: "json", subdirectory: "Fixtures"))

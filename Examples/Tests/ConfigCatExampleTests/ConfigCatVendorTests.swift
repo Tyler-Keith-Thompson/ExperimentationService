@@ -122,8 +122,10 @@ struct ConfigCatVendorTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-        // The clock wakes the refresh at its deadline, an interval after the start ended.
-        let expected = [clock.now.advanced(by: .seconds(30))]
+        // An interval after the start ended: the clock wakes the refresh at its deadline, or at the
+        // advance's end when the refresh went to sleep after the advance began.
+        let expected = clock.now.advanced(by: .seconds(30)) ... clock.now.advanced(by: .seconds(31))
+        let expectedCount = 1
 
         try await withTestContainer {
             Container.configCatService.register { _ in service }
@@ -139,7 +141,8 @@ struct ConfigCatVendorTests {
         }
 
         let actual = refreshTimes.withLock { $0 }
-        #expect(actual == expected)
+        #expect(actual.count == expectedCount)
+        #expect(actual.allSatisfy { expected.contains($0) })
     }
 
     @Test("Run started before the first start waits for it to end, then refreshes an interval later, on a clock that doesn't wait")

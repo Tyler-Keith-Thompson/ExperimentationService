@@ -110,10 +110,16 @@ public final class StatsigVendor: Vendor {
     ///   targeting key, which changes nothing.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
-        return DeferredTask { try StatsigUser(validating: context) }
-            .flatMap { [self] user in
-                timingLoad(service.updateUser(user))
-            }
+        // The service calls these from inside the load, so a start whose load never runs, as when
+        // its caller was cancelled first, leaves run()'s schedule as it was.
+        let events = LoadEvents(
+            began: { [self] in schedule.withLock { $0.begin() } },
+            ended: { [self] in recordLoadEnded() }
+        )
+        return DeferredTask {
+            let user = try StatsigUser(validating: context)
+            try await service.updateUser(user, events: events).execute()
+        }
     }
 
     /// Refreshes the current user's values each time they are the configuration's
@@ -149,17 +155,10 @@ public final class StatsigVendor: Vendor {
             guard schedule.withLock({ $0.beginIfDue(at: now, interval: interval) }) else {
                 continue
             }
+            // The refresh began with the check above, under the same lock, so it ends here whether
+            // or not its load ran; only a cancelled run() skips the load, and that ends the loop.
             _ = try? await service.refresh().execute()
             recordLoadEnded()
-        }
-    }
-
-    /// `load`, recording when it begins and ends, whether or not it fails, for ``run()``.
-    private func timingLoad(_ load: any AsynchronousUnitOfWork<Void>) -> some AsynchronousUnitOfWork<Void> {
-        DeferredTask { [self] in
-            schedule.withLock { $0.begin() }
-            defer { recordLoadEnded() }
-            try await load.execute()
         }
     }
 

@@ -63,6 +63,8 @@ final class StatsigURLProtocol: URLProtocol {
             route.transport.send(request)
         }
         loading.withLock { loading in
+            // The task holds `exchange` until its catch has run; StatsigURLProtocolTests'
+            // sessionCancellation knows the protocol is done when the exchange is released.
             loading = Task {
                 await withContainer(route.container) {
                     do {
@@ -71,9 +73,11 @@ final class StatsigURLProtocol: URLProtocol {
                             route.record(.responded(statusCode: response.response.statusCode))
                         }
                         delivery.deliver(response)
-                    } catch let error where Task.isCancelled || error.isCancellation {
+                    } catch where Task.isCancelled {
                         // The SDK cancelled the request (stopLoading); it hears so from its own
-                        // session, so this records and delivers nothing.
+                        // session, so this records and delivers nothing. A cancellation the
+                        // transport throws while the session still waits is its failure, and is
+                        // delivered below, or the request would hang until its timeout.
                     } catch {
                         if isLoad {
                             route.record(.unreachable)
@@ -106,14 +110,6 @@ private struct Delivery: @unchecked Sendable {
 
     func fail(_ error: any Error) {
         client?.urlProtocol(urlProtocol, didFailWithError: error)
-    }
-}
-
-extension Error {
-    /// Whether the error reports a cancelled request: URLSession throws `URLError(.cancelled)`
-    /// where Swift concurrency throws `CancellationError`.
-    fileprivate var isCancellation: Bool {
-        self is CancellationError || (self as? URLError)?.code == .cancelled
     }
 }
 

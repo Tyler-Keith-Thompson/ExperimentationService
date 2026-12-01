@@ -21,7 +21,7 @@ struct StatsigVendorTests {
         let configuration = try StatsigConfiguration(sdkKey: "client-key")
         let users = Mutex<[String?]>([])
         let service = MockStatsigService()
-        given(service).updateUser(.any).willProduce { user in
+        given(service).updateUser(.any, events: .any).willProduce { user, _ in
             users.withLock { $0.append(user.userID) }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
@@ -55,14 +55,14 @@ struct StatsigVendorTests {
             }
         }
 
-        verify(service).updateUser(.any).called(.never)
+        verify(service).updateUser(.any, events: .any).called(.never)
     }
 
     @Test("A failed load fails the start work with the service's failure")
     func failedLoadThrows() async throws {
         let configuration = try StatsigConfiguration(sdkKey: "client-key")
         let service = MockStatsigService()
-        given(service).updateUser(.any).willProduce { _ in
+        given(service).updateUser(.any, events: .any).willProduce { _, _ in
             DeferredTask { throw StatsigVendor.Failure.serverError }.eraseToAnyUnitOfWork()
         }
         let expected = StatsigVendor.Failure.serverError
@@ -91,7 +91,7 @@ struct StatsigVendorTests {
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).updateUser(.any).called(.never)
+        verify(service).updateUser(.any, events: .any).called(.never)
     }
 
     @Test("Resolving answers with the service's value, and throws the service's VendorError", arguments: [true, false])
@@ -120,12 +120,27 @@ struct StatsigVendorTests {
         let configuration = try StatsigConfiguration(sdkKey: "client-key", refreshInterval: .seconds(30))
         let clock = TestClock()
         let refreshed = SingleValueSubject<Void>()
+        let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
-            .refresh().willProduce {
-                DeferredTask { try? refreshed.send() }.eraseToAnyUnitOfWork()
+            .updateUser(.any, events: .any).willProduce { _, events in
+                DeferredTask {
+                    events.began()
+                    events.ended()
+                }
+                .eraseToAnyUnitOfWork()
             }
+            .refresh().willProduce {
+                DeferredTask {
+                    refreshTimes.withLock { $0.append(clock.now) }
+                    try? refreshed.send()
+                }
+                .eraseToAnyUnitOfWork()
+            }
+        // An interval after the start ended: the clock wakes the refresh at its deadline, or at the
+        // advance's end when the refresh went to sleep after the advance began.
+        let expected = clock.now.advanced(by: .seconds(30)) ... clock.now.advanced(by: .seconds(31))
+        let expectedCount = 1
 
         try await withTestContainer {
             Container.statsigService.register { _ in service }
@@ -140,7 +155,9 @@ struct StatsigVendorTests {
             await refreshing.value
         }
 
-        verify(service).refresh().called(.once)
+        let actual = refreshTimes.withLock { $0 }
+        #expect(actual.count == expectedCount)
+        #expect(actual.allSatisfy { expected.contains($0) })
     }
 
     @Test("A start still loading when the values come of age moves the refresh to an interval after it ends")
@@ -154,12 +171,14 @@ struct StatsigVendorTests {
         let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any).willProduce { _ in
+            .updateUser(.any, events: .any).willProduce { _, events in
                 let start = starts.withLock { starts in
                     starts += 1
                     return starts
                 }
                 return DeferredTask {
+                    events.began()
+                    defer { events.ended() }
                     if start == 2 {
                         try? secondStartLoading.send()
                         try await releaseSecondStart.execute()
@@ -211,8 +230,13 @@ struct StatsigVendorTests {
         let refreshTimes = Mutex<[ImmediateClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any).willProduce { _ in
-                DeferredTask { try await running.execute() }.eraseToAnyUnitOfWork()
+            .updateUser(.any, events: .any).willProduce { _, events in
+                DeferredTask {
+                    events.began()
+                    defer { events.ended() }
+                    try await running.execute()
+                }
+                .eraseToAnyUnitOfWork()
             }
             .refresh().willProduce {
                 DeferredTask {
@@ -243,6 +267,48 @@ struct StatsigVendorTests {
 
         let actual = refreshTimes.withLock { $0.first }
         #expect(actual == expected)
+    }
+
+    @Test("A start whose load never runs leaves run() waiting for the first load, so it doesn't refresh an interval later")
+    func startWithoutLoadIsNoLoad() async throws {
+        let configuration = try StatsigConfiguration(sdkKey: "client-key", refreshInterval: .seconds(30))
+        let clock = TestClock()
+        let running = SingleValueSubject<Void>()
+        let service = MockStatsigService()
+        given(service)
+            .updateUser(.any, events: .any).willProduce { _, events in
+                // Work cancelled before it runs throws CancellationError without loading, as the
+                // service's does when its caller is cancelled before the load is queued.
+                let load = DeferredTask {
+                    events.began()
+                    events.ended()
+                }
+                load.cancel()
+                return load.eraseToAnyUnitOfWork()
+            }
+            .refresh().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+
+        try await withTestContainer {
+            Container.statsigService.register { _ in service }
+            Container.statsigClock.register { AnyClock(clock) }
+            let sut = StatsigVendor(configuration: configuration)
+            let refreshing = Task {
+                try? running.send()
+                await sut.run()
+            }
+            try await running.execute()
+
+            await #expect(throws: CancellationError.self) {
+                try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            }
+            // Had the start counted as a load, run() would sleep until an interval after it, and
+            // refresh once the clock passed that.
+            await clock.advance(by: .seconds(31))
+            refreshing.cancel()
+            await refreshing.value
+        }
+
+        verify(service).refresh().called(.never)
     }
 
     @Test("The vendor's status is the service's")

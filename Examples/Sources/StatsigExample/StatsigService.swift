@@ -35,15 +35,19 @@ public protocol StatsigService: Sendable {
 
     /// A unit of work that switches the SDK to `user`, then loads their values.
     ///
-    /// - Parameter user: The user Statsig evaluates for.
+    /// - Parameters:
+    ///   - user: The user Statsig evaluates for.
+    ///   - events: Called from inside the load as it begins and ends. Work cancelled before its
+    ///     load is queued calls neither; work cancelled once its load is queued calls both, then
+    ///     throws `CancellationError`.
     /// - Returns: The work. Nothing changes until it runs; it ends when the values have loaded, and
     ///   throws ``StatsigVendor/Failure`` when the load fails, which ``status`` reports too.
-    func updateUser(_ user: StatsigUser) -> any AsynchronousUnitOfWork<Void>
+    func updateUser(_ user: StatsigUser, events: StatsigVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void>
 
     /// A unit of work that loads the current user's values again.
     ///
     /// - Returns: The work. Nothing changes until it runs; it throws as
-    ///   ``updateUser(_:)``'s does.
+    ///   ``updateUser(_:events:)``'s does.
     func refresh() -> any AsynchronousUnitOfWork<Void>
 }
 #endif

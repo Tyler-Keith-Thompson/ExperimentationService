@@ -78,20 +78,24 @@ final class _StatsigService: StatsigService, @unchecked Sendable {
         return try snapshot.resolve(key) { key in client.flagValue(forKey: key, exposing: true) }
     }
 
-    func updateUser(_ user: StatsigUser) -> any AsynchronousUnitOfWork<Void> {
-        load(.user(user))
+    func updateUser(_ user: StatsigUser, events: StatsigVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void> {
+        load(.user(user), events: events)
     }
 
     func refresh() -> any AsynchronousUnitOfWork<Void> {
-        load(.currentUser)
+        load(.currentUser, events: nil)
     }
 
     // The work and the queued job hold the service strongly, so it outlives a load in flight. That
     // ends: the SDK calls a load's completion exactly once, after its request or its
-    // initialization timeout. A cancelled caller doesn't cancel the queued job.
-    private func load(_ load: Load) -> any AsynchronousUnitOfWork<Void> {
+    // initialization timeout. A cancelled caller doesn't cancel the queued job, which runs once
+    // the work has queued it; the work throws without queueing it when its caller was cancelled
+    // first. So `events` are called from the job, where they mark a load that ran.
+    private func load(_ load: Load, events: StatsigVendor.LoadEvents?) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             try await loads.enqueue { [self] in
+                events?.began()
+                defer { events?.ended() }
                 route.beginLoad()
                 // A SingleValueSubject bridges the SDK's completion: a continuation would too, but
                 // would trap should the completion ever come twice.
