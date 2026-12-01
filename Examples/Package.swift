@@ -18,9 +18,14 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 // FoundationNetworking. Split's keeps its cache in Core Data and hashes with CommonCrypto. So all
 // six are declared on an Apple host alone, as the root manifest does its Apple-only packages, and
 // each example's sources and tests sit under `#if canImport(<SDK module>)`, which leaves them empty
-// on Linux.
+// on Linux. DebugDrawer and ViewInspector are the root manifest's Apple-only packages too: the
+// example screen's tests drive the drawer's Feature Flags plugin and inspect the screen, under
+// `#if canImport(SwiftUI)`.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
+    // The same requirements as the root manifest's, so both resolve one version of each.
+    .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.5")),
+    .package(url: "https://github.com/nalexn/ViewInspector", .upToNextMinor(from: "0.10.5")),
     .package(url: "https://github.com/Unleash/unleash-proxy-client-swift", from: "2.5.2"),
     .package(url: "https://github.com/launchdarkly/ios-client-sdk", from: "11.8.1"),
     // LaunchDarkly's stream library, whose handler types the LaunchDarkly tests drive. The SDK pins
@@ -61,16 +66,36 @@ let package = Package(
         .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.55"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
+        .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
     ] + appleOnlyDependencies,
     targets: [
+        // The screen every example app shows: a flag and an experiment read from a JSONVendor and
+        // followed as they change, a circuit breaker, and the debug drawer's plugins over them.
         .target(
             name: "ExampleViews",
-            dependencies: [.product(name: "FeatureFlags", package: "ExperimentationService")],
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "JSONVendorModule", package: "ExperimentationService"),
+                .product(name: "FeatureFlagsDebugDrawer", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "AsyncAlgorithms", package: "swift-async-algorithms"),
+            ],
             exclude: bazelFiles
         ),
         .testTarget(
             name: "ExampleViewsTests",
-            dependencies: ["ExampleViews", .product(name: "FeatureFlags", package: "ExperimentationService")]
+            dependencies: [
+                "ExampleViews",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "JSONVendorModule", package: "ExperimentationService"),
+                .product(name: "FeatureFlagsDebugDrawer", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "Mockable", package: "mockable"),
+            ] + appleOnly(
+                .product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)),
+                .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)),
+                .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms))
+            )
         ),
         // A vendor over Unleash's Swift SDK: an adapter an app copies, not a module the library ships.
         .target(

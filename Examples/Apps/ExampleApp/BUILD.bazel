@@ -17,6 +17,9 @@ swift_library(
     deps = [
         "//Examples/Sources/ExampleViews",
         "//Sources/FeatureFlags",
+        "//Sources/FeatureFlagsDebugDrawer",
+        "@swiftpkg_debugdrawer//:DebugDrawer",
+        "@swiftpkg_debugdrawer//:DebugDrawerFeatureFlagsPlugin",
     ],
 )
 

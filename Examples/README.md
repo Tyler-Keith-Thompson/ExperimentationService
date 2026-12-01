@@ -5,7 +5,7 @@ library by path (`..`), so the published package never depends on what the examp
 
 | Path | What it is |
 |---|---|
-| `Sources/ExampleViews` | `ExampleView`, the SwiftUI screen the apps share, and `FlagClient.example`, the flags it reads |
+| `Sources/ExampleViews` | `ExampleScreen`, the SwiftUI screen the apps share, the flags it reads, and the debug drawer plugins over them (see below) |
 | `Tests/ExampleViewsTests` | Its tests (`just examples-test`) |
 | `Apps/ExampleApp` | The app: one `@main` source; Bazel applications for iPhone and iPad, Mac, visionOS and watchOS |
 | `Sources/UnleashExample` | `UnleashVendor`, a vendor over Unleash's Swift SDK (see below) |
@@ -36,6 +36,30 @@ recipes name them:
 
 `just generate` gives each app a scheme in the Xcode project. Mac Catalyst has no rules_apple rule;
 to run the iOS app on a Mac, use the Mac app, or "My Mac (Designed for iPad)" from Xcode.
+
+## The example screen
+
+Every app shows the same screen, a checkout. It shows how an app reads flags through
+ExperimentationService and changes them while it runs:
+
+- `FlagClient.example()` reads its flags from a `JSONVendor` over a document bundled in the app.
+  The document turns the `new-checkout` flag on and assigns the `singlePage` variant of the
+  `checkout-layout` experiment.
+- The `payments` circuit breaker guards `new-checkout`. While it's tripped, the flag is off whatever
+  the document or an override says, and the screen says the new checkout is shut off.
+- `exampleViewStates()` gives the screen its state, then a new one each time the flag, the
+  experiment or the breaker changes. It follows them with `FlagClient`'s streams: `values(of:)`,
+  `variants(of:)` and `states(of:)`. `ExampleScreen` shows each state as it arrives.
+- The Open Debug Drawer button opens DebugDrawer, as does Debug > Toggle Debug Drawer (Control-D)
+  on platforms with menus. Its Feature Flags plugin lists the flag and the experiment and overrides
+  them. Its Circuit Breakers plugin trips and resets `payments`. The screen changes as you do.
+  Trips live in the client's memory, so a relaunch resets the breaker, while flag overrides are
+  stored and apply again at the next launch. On watchOS the drawer covers the screen as a list.
+
+The app installs both plugins at launch, in `Apps/ExampleApp/ExampleApp.swift`; copy that wiring
+into your own app. Release builds compile the same code, but DebugDrawer's calls do nothing there
+and the drawer has no plugins, so the screen shows no Open Debug Drawer button and the app has no
+Debug menu.
 
 ## Unleash
 
