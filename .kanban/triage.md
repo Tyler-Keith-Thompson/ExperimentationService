@@ -62,6 +62,8 @@ small, typed, testable core that no single vendor shapes.
   Unleash) is reached through that SDK, and the project ships an example adapter for it in the
   `Examples/` package (owner: "vendors with dedicated SDKs should just use them; we might only ship
   examples instead of full integrations"), so the published package never depends on a vendor SDK.
+  An adapter may be Apple-only when the vendor's SDK is, as most are (owner: "If that's what makes
+  sense for that vendor, sure").
   A vendor without one, or an open protocol (OFREP), gets a package module that talks HTTP through
   the owner's RESTService, injected through DependencyInjection, so it builds on Linux and tests
   without the network.
