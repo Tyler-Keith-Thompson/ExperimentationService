@@ -25,7 +25,8 @@ small, typed, testable core that no single vendor shapes.
 - N2. Anything one vendor's model dictates in the core (Split "treatments", LaunchDarkly "contexts"
   as core types). The core stays vendor-neutral; vendor terms live in that vendor's module.
 - N3. Statistics: significance, experiment analysis, results reporting. Vendors and analytics tools do it.
-- N4. General analytics or event tracking. Analytics belongs to Traffluent; at most an exposure hook here.
+- N4. General analytics or event tracking. Analytics belongs to Traffluent; here, only exposures,
+  through the Traffluent integration in D8.
 - N5. General remote configuration, app settings or "tweaks" unrelated to flags or experiments.
   DebugDrawer's Tweaks covers tweaks.
 - N6. Code or names taken from the owner's former employer's ExperimentationService module. Concepts
@@ -87,9 +88,14 @@ small, typed, testable core that no single vendor shapes.
   passes again. A trip from code, an override or a vendor stays until that same source clears it,
   so a passing health check never undoes a deliberate trip. (Rejected: any passing health check
   resets the breaker, which would undo an operator's trip.)
+- D8. Exposures (a flag or experiment evaluated for a user) are reported through a Traffluent
+  integration module (owner: "Traffluent integration of course"). The core reports exposures
+  through a hook of its own and never imports Traffluent. A separate module turns them into typed
+  Traffluent events, so an app that doesn't use Traffluent doesn't link it. Delivering the events
+  stays Traffluent's job. (Rejected: the hook alone, which leaves every app to write the same
+  events.)
 
 ## Open questions
-- Q5. Exposure/impression reporting: a hook only, or a Traffluent integration module?
 - Q6. Platforms beyond Apple and Linux: WebAssembly, Android, Windows?
 - Q7. Should flags be declared with a macro (`@FeatureFlag`) or plain types only?
 - Q8. Server-side use (many users per process, per-request context) as a goal, or app-first only?
