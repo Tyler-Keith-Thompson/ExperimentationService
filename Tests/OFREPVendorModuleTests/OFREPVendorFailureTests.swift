@@ -11,6 +11,7 @@ import Foundation
 import FoundationNetworking
 #endif
 import RESTService
+import RESTServiceURLSession
 import HTTPTypes
 import Mockable
 import OFREPVendorModule
@@ -39,6 +40,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let vendor = OFREPVendor(baseURL: baseURL, headerFields: [.authorization: "Bearer revoked"])
             let sut = FlagClient(vendor: vendor)
@@ -78,6 +80,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let vendor = OFREPVendor(baseURL: baseURL)
             let sut = FlagClient(vendor: vendor)
@@ -110,6 +113,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let vendor = OFREPVendor(baseURL: baseURL)
             let sut = FlagClient(vendor: vendor)
@@ -151,6 +155,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -189,6 +194,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             let thrown: OFREPVendor.Failure?
@@ -225,6 +231,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             let thrown: OFREPVendor.Failure?
@@ -253,6 +260,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -264,7 +272,10 @@ struct OFREPVendorFailureTests {
     }
 
     @Test("Each failure RESTService throws for a request that got no response fails with unreachable", arguments: [
-        RESTServiceError.transportFailed(URLError(.cannotConnectToHost)),
+        RESTServiceError.transportFailed(.notSent),
+        .transportFailed(.timedOut),
+        .transportFailed(.connectionLost),
+        .transportFailed(.other),
         .notHTTPResponse,
         .invalidRequest
     ])
@@ -279,6 +290,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -294,7 +306,7 @@ struct OFREPVendorFailureTests {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { _, _, _, _ in
-            DeferredTask<RESTServiceResponse> { throw RESTServiceError.transportFailed(URLError(.notConnectedToInternet)) }
+            DeferredTask<RESTServiceResponse> { throw RESTServiceError.transportFailed(.notSent) }
         }
         let expectedFailure: OFREPVendor.Failure? = .unreachable
         let expectedStatus = OFREPVendor.Status.failed(.unreachable)
@@ -303,6 +315,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let vendor = OFREPVendor(baseURL: baseURL)
             let failure: OFREPVendor.Failure?
@@ -346,6 +359,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let vendor = OFREPVendor(baseURL: baseURL)
 
@@ -396,6 +410,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             var iterator = sut.changes.makeAsyncIterator()
@@ -446,6 +461,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             var iterator = sut.changes.makeAsyncIterator()
@@ -475,6 +491,7 @@ struct OFREPVendorFailureTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, context: context)
             let failure: OFREPVendor.Failure?
@@ -511,6 +528,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -531,7 +549,7 @@ struct OFREPVendorFailureTests {
         #expect(actual.status == expectedStatus)
     }
 
-    @Test("A refresh cancelled while URLSession is sending fails with CancellationError and records no failure")
+    @Test("A refresh cancelled while its request fails anyway fails with CancellationError and records no failure")
     func cancelledTransport() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let sent = SingleValueSubject<Void>()
@@ -543,7 +561,9 @@ struct OFREPVendorFailureTests {
                 do {
                     try await never.execute()
                 } catch {
-                    throw RESTServiceError.transportFailed(URLError(.cancelled))
+                    // A failure rather than CancellationError, so the vendor itself must notice
+                    // that its refresh was cancelled.
+                    throw RESTServiceError.transportFailed(.other)
                 }
                 return RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: url)
             }
@@ -554,6 +574,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -583,6 +604,7 @@ struct OFREPVendorFailureTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             var sut: OFREPVendor? = OFREPVendor(baseURL: baseURL)
             let changes = try #require(sut).changes

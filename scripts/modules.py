@@ -59,12 +59,14 @@ PACKAGES = [
     # plugin). Apple platforms only: it is SwiftUI, UIKit and AppKit throughout.
     ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.5"),
     # The owner's REST client remote vendors send their requests through: units of work, typed
-    # header fields and status errors, and a mockable client. Exact, not "minor:": its 0.0.x
-    # patch releases change its API (0.0.61 moved the URLSession transport into a product of its
-    # own), and SwiftPM, with no committed Package.resolved, would take them while Bazel stays put.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.51"),
-    # Factories on `Container`: the REST client and the OFREP vendor's session and clock.
-    ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.25"),
+    # header fields and status errors, and a mockable client; its RESTServiceURLSession product
+    # sends over a URLSession. Exact, not "minor:": its 0.0.x patch releases change its API (0.0.61
+    # moved the URLSession transport into that product), and SwiftPM, with no committed
+    # Package.resolved, would take them while Bazel stays put.
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.61"),
+    # Factories on `Container`: the REST client and the OFREP vendor's session and clock. At least
+    # 1.0.29, which RESTService 0.0.61 requires.
+    ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.30"),
     # Apple's HTTP vocabulary (HTTPRequest, HTTPResponse, HTTPFields), which RESTService speaks.
     ("swift-http-types", "https://github.com/apple/swift-http-types", "1.8.0"),
     # The clock remote vendors poll on (`AnyClock`), and the `TestClock` tests advance. Its
@@ -157,7 +159,7 @@ MODULES = [
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
     # Vendors
     ("JSONVendorModule", "Vendors", "JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.", ["FeatureFlags", "afluent/Afluent"]),
-    ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
+    ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test.", ["FeatureFlags", "afluent/Afluent"]),
     # Debug tools
@@ -284,7 +286,7 @@ EXECUTABLES = [
 TEST_TARGETS = [
     ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-property-based/PropertyBased"]),
     ("JSONVendorModuleTests", ["JSONVendorModule", "FeatureFlags", TEST_SUPPORT, "afluent/Afluent", "swift-property-based/PropertyBased"]),
-    ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
+    ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
     (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting", "afluent/Afluent"]),

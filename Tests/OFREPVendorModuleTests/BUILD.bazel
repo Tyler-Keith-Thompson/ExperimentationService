@@ -24,6 +24,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_restservice//:RESTService",
+        "@swiftpkg_restservice//:RESTServiceURLSession",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",

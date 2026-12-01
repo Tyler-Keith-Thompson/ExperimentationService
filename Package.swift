@@ -45,8 +45,8 @@ let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
     .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.63"),
     .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", exact: "0.0.51"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", exact: "0.0.61"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.30"),
     .package(url: "https://github.com/apple/swift-http-types", from: "1.8.0"),
     .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
     .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
@@ -57,7 +57,7 @@ let targets: [Target] = [
     .target(name: "FeatureFlags", dependencies: [.product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "AsyncAlgorithms", package: "swift-async-algorithms")], exclude: bazelFiles, swiftSettings: [.define("MOCKING", .when(configuration: .debug))]),
     // Vendors
     .target(name: "JSONVendorModule", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
-    .target(name: "OFREPVendorModule", dependencies: ["FeatureFlags", .product(name: "RESTService", package: "restservice"), .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Clocks", package: "swift-clocks"), .product(name: "HTTPTypes", package: "swift-http-types"), .product(name: "Logging", package: "swift-log")], exclude: bazelFiles),
+    .target(name: "OFREPVendorModule", dependencies: ["FeatureFlags", .product(name: "RESTService", package: "restservice"), .product(name: "RESTServiceURLSession", package: "restservice"), .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Clocks", package: "swift-clocks"), .product(name: "HTTPTypes", package: "swift-http-types"), .product(name: "Logging", package: "swift-log")], exclude: bazelFiles),
     // Testing
     .target(name: "FeatureFlagsTesting", dependencies: ["FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     // Debug tools
@@ -71,7 +71,7 @@ let targets: [Target] = [
 
     .testTarget(name: "FeatureFlagsTests", dependencies: ["FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles),
     .testTarget(name: "JSONVendorModuleTests", dependencies: ["JSONVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Afluent", package: "afluent"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
-    .testTarget(name: "OFREPVendorModuleTests", dependencies: ["OFREPVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "RESTService", package: "restservice"), .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable"), .product(name: "Clocks", package: "swift-clocks"), .product(name: "HTTPTypes", package: "swift-http-types"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
+    .testTarget(name: "OFREPVendorModuleTests", dependencies: ["OFREPVendorModule", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "RESTService", package: "restservice"), .product(name: "RESTServiceURLSession", package: "restservice"), .product(name: "Afluent", package: "afluent"), .product(name: "DependencyInjection", package: "dependencyinjection"), .product(name: "Mockable", package: "mockable"), .product(name: "Clocks", package: "swift-clocks"), .product(name: "HTTPTypes", package: "swift-http-types"), .product(name: "PropertyBased", package: "swift-property-based")], exclude: bazelFiles, resources: [.copy("Fixtures")]),
     .testTarget(name: "FeatureFlagsTestingTests", dependencies: ["FeatureFlagsTesting", "FeatureFlags", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),
     .testTarget(name: "FeatureFlagsDebugDrawerTests", dependencies: ["FeatureFlagsDebugDrawer", "FeatureFlags", "ExperimentationServiceTestSupport", .product(name: "Mockable", package: "mockable"), .product(name: "PropertyBased", package: "swift-property-based")] + appleOnly(.product(name: "DebugDrawer", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "DebugDrawerFeatureFlagsPlugin", package: "debugdrawer", condition: .when(platforms: applePlatforms)), .product(name: "ViewInspector", package: "viewinspector", condition: .when(platforms: applePlatforms)), .product(name: "SnapshotTesting", package: "swift-snapshot-testing", condition: .when(platforms: applePlatforms)), .product(name: "IssueReportingTestSupport", package: "xctest-dynamic-overlay", condition: .when(platforms: applePlatforms))), exclude: ["BUILD.bazel", "__Snapshots__"]),
     .testTarget(name: "ExperimentationServiceTests", dependencies: ["ExperimentationService", "FeatureFlagsTesting", .product(name: "Afluent", package: "afluent")], exclude: bazelFiles),

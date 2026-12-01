@@ -8,6 +8,7 @@ import ExperimentationServiceTestSupport
 import FeatureFlags
 import Foundation
 import RESTService
+import RESTServiceURLSession
 import Mockable
 import OFREPVendorModule
 import PropertyBased
@@ -46,6 +47,7 @@ struct OFREPVendorPropertyTests {
             let actual = try await withTestContainer {
                 Container.RESTService.register { _ in restService }
                 Container.ofrepVendorSession.useProduction()
+                Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
                 Container.ofrepVendorClock.register { AnyClock(TestClock()) }
                 let sut = OFREPVendor(baseURL: baseURL)
                 try await sut.refresh().execute()
@@ -95,6 +97,7 @@ struct OFREPVendorPropertyTests {
             let actual = try await withTestContainer {
                 Container.RESTService.register { _ in restService }
                 Container.ofrepVendorSession.useProduction()
+                Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
                 Container.ofrepVendorClock.register { AnyClock(TestClock()) }
                 let sut = OFREPVendor(baseURL: baseURL)
                 try await sut.refresh().execute()

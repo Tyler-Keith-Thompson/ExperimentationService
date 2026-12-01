@@ -11,6 +11,7 @@ swift_library(
     deps = [
         "//Sources/FeatureFlags",
         "@swiftpkg_restservice//:RESTService",
+        "@swiftpkg_restservice//:RESTServiceURLSession",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_swift_clocks//:Clocks",

@@ -6,6 +6,7 @@ import Foundation
 import HTTPTypes
 import Logging
 import RESTService
+import RESTServiceURLSession
 import Synchronization
 
 // A class, as JSONVendor is: every holder of the vendor sees one cache and its refreshes. The
@@ -44,8 +45,9 @@ import Synchronization
 /// cached, the vendor keeps answering with them, and ``status`` says why they are stale.
 ///
 /// The vendor sends requests through the `RESTService` client `Container.RESTService` gives for
-/// `baseURL`, `headerFields` and `Container.ofrepVendorSession`, and polls on
-/// `Container.ofrepVendorClock`, all resolved when it is made. It never logs the context.
+/// `baseURL`, `headerFields` and the transport `Container.RESTServiceURLSessionTransport` gives
+/// for `Container.ofrepVendorSession`, and polls on `Container.ofrepVendorClock`, all resolved
+/// when it is made. It never logs the context.
 public final class OFREPVendor: Vendor {
     private static let logger = Logger(label: "OFREPVendorModule.OFREPVendor")
 
@@ -103,7 +105,11 @@ public final class OFREPVendor: Vendor {
         // path's last segment unless it ends in a slash.
         endpoint = baseURL.appending(path: "ofrep/v1/evaluate/flags")
         restService = Container.RESTService(
-            RESTServiceConfiguration(baseURL: baseURL, headerFields: headerFields, session: Container.ofrepVendorSession())
+            RESTServiceConfiguration(
+                baseURL: baseURL,
+                headerFields: headerFields,
+                transport: Container.RESTServiceURLSessionTransport(Container.ofrepVendorSession())
+            )
         )
         cache = Mutex(EvaluationCache(context: context))
         self.name = name

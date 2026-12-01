@@ -10,6 +10,11 @@
       "OFREPVendorTests/clientConfiguration()"
     ]
   },
+  "transportignoressession": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/clientConfiguration()"
+    ]
+  },
   "namedropped": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorTests/fixtureThroughClient()",

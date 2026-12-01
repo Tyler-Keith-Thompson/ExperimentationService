@@ -64,7 +64,7 @@ let package = Package(
         // The same requirements as the root manifest's, so both resolve one version of each.
         .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.63"),
-        .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.30"),
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
         .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
     ] + appleOnlyDependencies,

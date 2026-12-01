@@ -20,8 +20,12 @@ R = "BulkEvaluationResponse.swift"
 MUTANTS = [
     # Making the vendor
     Mutant("endpointpath", V, '"ofrep/v1/evaluate/flags"', '"ofrep/v1/evaluate"'),
-    Mutant("configdropsheaders", V, "RESTServiceConfiguration(baseURL: baseURL, headerFields: headerFields, session: Container.ofrepVendorSession())",
-           "RESTServiceConfiguration(baseURL: baseURL, headerFields: [:], session: Container.ofrepVendorSession())"),
+    # The argument's value: the sixth "headerFields", after four in the initializer's docs and
+    # signature and the argument label on the same line. A mutant replaces an expression, so it
+    # can't match the label and value together.
+    Mutant("configdropsheaders", V, "headerFields", "[:]", nth=5),
+    Mutant("transportignoressession", V, "Container.RESTServiceURLSessionTransport(Container.ofrepVendorSession())",
+           "Container.RESTServiceURLSessionTransport(.shared)"),
     Mutant("namedropped", V, "self.name = name", 'self.name = "OFREPVendor"', mode="stmt"),
     Mutant("changesheardnowhere", V, "changedKeys.eraseToAnyAsyncSequence()",
            "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),
