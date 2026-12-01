@@ -16,6 +16,8 @@ library by path (`..`), so the published package never depends on what the examp
 | `Tests/PostHogExampleTests` | Its tests, against a recorded `/flags` response |
 | `Sources/StatsigExample` | `StatsigVendor`, a vendor over Statsig's Swift SDK (see below) |
 | `Tests/StatsigExampleTests` | Its tests, against a recorded `/v1/initialize` response |
+| `Sources/ConfigCatExample` | `ConfigCatVendor`, a vendor over ConfigCat's Swift SDK (see below) |
+| `Tests/ConfigCatExampleTests` | Its tests, against a recorded `config_v6.json` and ConfigCat's own evaluation test matrix |
 
 SwiftPM builds and tests the package (`just examples-test`). The apps need application bundles,
 which SwiftPM doesn't make, so Bazel builds them from the hand-written `BUILD.bazel` files here.
@@ -179,3 +181,52 @@ let refreshing = Task { await vendor.run() }
 
 The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, and its
 sources and tests sit under `#if canImport(Statsig)`.
+
+## ConfigCat
+
+`ConfigCatVendor` answers flags from ConfigCat's feature flags and settings through its Swift SDK,
+[swift-sdk](https://github.com/configcat/swift-sdk). Like the others, it's an example to copy into
+an app, not part of the library.
+
+```swift
+let vendor = ConfigCatVendor(configuration: try ConfigCatConfiguration(
+    sdkKey: settings.configCatSDKKey
+))
+let client = FlagClient(vendors: [vendor, StaticVendor(bundledDefaults)])
+try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
+let refreshing = Task { await vendor.run() }
+```
+
+- The SDK downloads the config and evaluates its targeting rules and percentage options on the
+  device, so the vendor evaluates for the context each flag is read in. An empty context, which is
+  what the client passes when you name none, stands for the context of the latest `start(for:)`.
+- The targeting key becomes the ConfigCat user's identifier, which percentage options bucket by.
+  The text attributes `email` and `country` fill the user's fields of those names, and every other
+  attribute becomes a custom attribute.
+- A feature flag answers with a Boolean, and a setting with its text, whole number or decimal. A
+  key the config doesn't have answers `nil`, and the client moves on to its next vendor.
+- `run()` downloads the config again each time it's `refreshInterval` old (60 seconds by default),
+  on `Container.configCatClock`, until its task is cancelled. The vendor polls manually rather
+  than with the SDK's auto polling, whose timer no test can advance. That task holds the vendor,
+  so the vendor and its SDK client stay alive until you cancel it.
+- Until a download succeeds, and after a failed one while the SDK holds no config, resolving
+  throws `VendorError`, so flags get their defaults. `status` gives the reason as a
+  `ConfigCatVendor.Failure` (`invalidSDKKey`, `serverError`, `malformedResponse`, `unreachable`,
+  `sdkKeyInUse`, ...). After a failure with a config held, the status is `stale` and the vendor
+  keeps answering.
+- After each download that changes the config, `changes` gives the key of each value that changed,
+  among the keys resolved so far, in any context they were resolved in. A download that finds the
+  config unchanged (a 304 for the ETag the SDK holds) gives nothing. After a start, or when the
+  vendor starts or stops answering, it gives every key resolved so far. It ends when the vendor is
+  released.
+- The SDK keeps one client per SDK key, process-wide. The vendor makes the client for its key at
+  its first load and closes it when released. If another vendor's client still holds the key, the
+  vendor's loads fail with `sdkKeyInUse` and leave that client alone. Its first load after the
+  other vendor is released succeeds, so release a vendor before making its replacement, or start
+  the replacement again afterwards. The vendor keeps the config in memory, not in the SDK's
+  `UserDefaults` cache.
+- `Container.configCatTransport` sends every request the SDK makes. That's how the vendor tells a
+  rate limit from a server error, and it's the seam the tests answer with recorded responses.
+
+The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, and its
+sources and tests sit under `#if canImport(ConfigCat)`.

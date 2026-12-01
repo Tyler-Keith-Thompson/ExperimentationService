@@ -1,5 +1,5 @@
 {
-  "originHash" : "c582e3f16911136082b2dd1a945ca13cc3bd7a3841a9a8660fd89d42de60addb",
+  "originHash" : "2adb4f3f3dbc2e33b8a9a396a220e961274f7668b3cb2562e15e28f9dd4c9f2d",
   "pins" : [
     {
       "identity" : "afluent",
@@ -197,6 +197,15 @@
       "state" : {
         "revision" : "b02f20e48540322de1bd63002c56f7ae81c6a0d2",
         "version" : "0.15.3"
+      }
+    },
+    {
+      "identity" : "swift-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/configcat/swift-sdk",
+      "state" : {
+        "revision" : "42d033fda49aaae96da538d57678bc356d927c0d",
+        "version" : "11.3.2"
       }
     },
     {

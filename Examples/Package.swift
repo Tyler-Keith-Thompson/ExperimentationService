@@ -14,8 +14,9 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 // and Combine's ObservableObject. LaunchDarkly's does too: its manifest names only Apple platforms,
 // and it reaches for SystemConfiguration and the platforms' UI frameworks. PostHog's imports Darwin
 // for its storage. Statsig's names only Apple platforms and needs Objective-C's runtime for its
-// `@objc` listener protocol. So all four are declared on an Apple host alone, as the root manifest
-// does its Apple-only packages, and each example's sources and tests sit under
+// `@objc` listener protocol. ConfigCat's imports os.log, and calls URLSession without
+// FoundationNetworking. So all five are declared on an Apple host alone, as the root manifest does
+// its Apple-only packages, and each example's sources and tests sit under
 // `#if canImport(<SDK module>)`, which leaves them empty on Linux.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
@@ -30,6 +31,9 @@ let appleOnlyDependencies: [Package.Dependency] = [
     // statsig-kit is Statsig's client SDK for Apple platforms, which reads a precomputed
     // /v1/initialize response; swift-on-device-evaluations-sdk evaluates rules on the device instead.
     .package(url: "https://github.com/statsig-io/statsig-kit", from: "1.62.10"),
+    // Exact: the tests' percentage vectors pin the SDK's bucketing, so a newer SDK is taken on
+    // purpose, with the tests run against it.
+    .package(url: "https://github.com/configcat/swift-sdk", exact: "11.3.2"),
 ]
 
 func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
@@ -177,6 +181,34 @@ let package = Package(
                 .product(name: "Clocks", package: "swift-clocks"),
             ] + appleOnly(
                 .product(name: "Statsig", package: "statsig-kit", condition: .when(platforms: applePlatforms))
+            ),
+            resources: [.copy("Fixtures")]
+        ),
+        // A vendor over ConfigCat's Swift SDK: an adapter an app copies, not a module the library ships.
+        .target(
+            name: "ConfigCatExample",
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "ConfigCat", package: "swift-sdk", condition: .when(platforms: applePlatforms))
+            ),
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        .testTarget(
+            name: "ConfigCatExampleTests",
+            dependencies: [
+                "ConfigCatExample",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "ConfigCat", package: "swift-sdk", condition: .when(platforms: applePlatforms))
             ),
             resources: [.copy("Fixtures")]
         ),
