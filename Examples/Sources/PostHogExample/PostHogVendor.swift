@@ -133,6 +133,9 @@ public final class PostHogVendor: Vendor {
     ///   targeting key, which changes nothing.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        // Left untyped on purpose: Swift 6.4.2 corrupts the error of a `throws(Failure)` closure
+        // converted to DeferredTask's untyped `async throws` closure, and crashes compiling it at
+        // -O (ES2-32 has the repro). Inferred untyped, the getter's Failure arrives intact.
         return DeferredTask { try context.distinctId }
             .flatMap { distinctId in
                 // flatMap needs a concrete unit of work, and `any AsynchronousUnitOfWork` isn't one:
