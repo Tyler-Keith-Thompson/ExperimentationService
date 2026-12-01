@@ -69,7 +69,9 @@ small, typed, testable core that no single vendor shapes.
   without the network.
 - D2. Precedence, highest first: circuit breaker, override, locked-in value, vendor value, default.
 - D3. A locked-in value is held until the feature that locked it ends it (or an override/breaker
-  supersedes it), stored through a pluggable store; in-memory by default.
+  supersedes it), stored through a pluggable store. Locks live in memory only: they don't survive
+  a relaunch, so there is no persisted or per-user lock store, and a request for one doesn't
+  belong (owner: "no, in-memory only").
 - D4. Split is one vendor among many, never the default or the shape of the core (owner: "shouldn't
   be using Split alone").
 - D5. OpenFeature's Remote Evaluation Protocol (OFREP) is the first remote vendor, since one adapter
@@ -81,7 +83,6 @@ small, typed, testable core that no single vendor shapes.
   one of them belongs here.
 
 ## Open questions
-- Q3. Should locked-in values survive app relaunch (UserDefaults/file store), and scoped per user?
 - Q4. Who can trip a CircuitBreaker: only local code and overrides, or also a remote vendor flag?
   And can a tripped breaker reset itself?
 - Q5. Exposure/impression reporting: a hook only, or a Traffluent integration module?
