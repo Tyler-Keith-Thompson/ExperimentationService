@@ -98,7 +98,13 @@ small, typed, testable core that no single vendor shapes.
   "Yes"). The core, the package vendor modules and the testing module build on every one of them;
   only view modules (SwiftUI) and SDK example adapters may be platform-limited (D1). A request to
   add CI or fix a build on one of these platforms belongs here.
+- D10. Flags are declared as plain values (`FeatureFlag("key", default:)`), with no declaration
+  macro (owner: "If a macro adds something, do that. If it doesn't, don't"). A macro would save
+  nothing on a one-line declaration, and deriving the key from the property name would change the
+  vendor key whenever someone renames the property. The one thing a macro could add is discovering
+  every flag for the DebugDrawer plugin without listing each one; that goes through the owner's
+  LinkerSets library rather than a macro of this package's own. A request for a macro that adds
+  something real belongs here. (Rejected: `@FeatureFlag` deriving keys from names.)
 
 ## Open questions
-- Q7. Should flags be declared with a macro (`@FeatureFlag`) or plain types only?
 - Q8. Server-side use (many users per process, per-request context) as a goal, or app-first only?
