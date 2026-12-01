@@ -62,9 +62,12 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
     // so this runs only once none is.
     deinit {
         subscription.unsubscribe()
+        // The route goes first, so a request the close starts, or one still in flight, finds no
+        // route and fails as cancelled rather than running its transport in a container that may
+        // already be finished.
+        FlagsURLProtocol.unregister(route)
         // The instance is this service's own, so closing it touches no one else's.
         sdk.close()
-        FlagsURLProtocol.unregister(route)
         // The subject, not `self`, which is going; queued after any keys still to send.
         let flagChanges = flagChanges
         sends.async {
