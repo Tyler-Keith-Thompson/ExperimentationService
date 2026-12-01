@@ -81,10 +81,14 @@ small, typed, testable core that no single vendor shapes.
   Amplitude Experiment, Flagsmith, DevCycle (owner: "All those look good"). Each follows D1: an
   example adapter over its Swift SDK where it has one, a package module otherwise. A request for
   one of them belongs here.
+- D7. A circuit breaker can be tripped by local code, by an override, by a remote vendor's flag,
+  and by itself when a health check fails (owner: "Local, overrides, remote, and itself if a
+  healthcheck fails, sure"). A breaker that tripped itself resets itself once its health check
+  passes again. A trip from code, an override or a vendor stays until that same source clears it,
+  so a passing health check never undoes a deliberate trip. (Rejected: any passing health check
+  resets the breaker, which would undo an operator's trip.)
 
 ## Open questions
-- Q4. Who can trip a CircuitBreaker: only local code and overrides, or also a remote vendor flag?
-  And can a tripped breaker reset itself?
 - Q5. Exposure/impression reporting: a hook only, or a Traffluent integration module?
 - Q6. Platforms beyond Apple and Linux: WebAssembly, Android, Windows?
 - Q7. Should flags be declared with a macro (`@FeatureFlag`) or plain types only?
