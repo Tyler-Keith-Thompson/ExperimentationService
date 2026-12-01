@@ -14,6 +14,8 @@ library by path (`..`), so the published package never depends on what the examp
 | `Tests/LaunchDarklyExampleTests` | Its tests, against a recorded evaluation response and stream patch |
 | `Sources/PostHogExample` | `PostHogVendor`, a vendor over PostHog's Swift SDK (see below) |
 | `Tests/PostHogExampleTests` | Its tests, against a recorded `/flags` response |
+| `Sources/StatsigExample` | `StatsigVendor`, a vendor over Statsig's Swift SDK (see below) |
+| `Tests/StatsigExampleTests` | Its tests, against a recorded `/v1/initialize` response |
 
 SwiftPM builds and tests the package (`just examples-test`). The apps need application bundles,
 which SwiftPM doesn't make, so Bazel builds them from the hand-written `BUILD.bazel` files here.
@@ -133,3 +135,47 @@ try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
 The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, with
 no traits, so session replay, crash reporting and surveys are left out. Its sources and tests sit
 under `#if canImport(PostHog)`.
+
+## Statsig
+
+`StatsigVendor` answers flags from Statsig's feature gates, dynamic configs and experiments
+through its Swift SDK, [statsig-kit](https://github.com/statsig-io/statsig-kit). Like the others,
+it's an example to copy into an app, not part of the library.
+
+```swift
+let vendor = StatsigVendor(configuration: try StatsigConfiguration(
+    sdkKey: settings.statsigClientKey
+))
+let client = FlagClient(vendors: [vendor, StaticVendor(bundledDefaults)])
+try await vendor.start(for: EvaluationContext(targetingKey: user.id)).execute()
+let refreshing = Task { await vendor.run() }
+```
+
+- `start(for:)` makes the targeting key Statsig's user ID and loads that user's values. The text
+  attributes `email`, `ip`, `country`, `locale`, `appVersion` and `userAgent` fill the user's
+  fields of those names, and a `customIDs` structure sets its custom IDs. Every other attribute
+  becomes a custom field.
+- A gate's name answers with whether it passes. A dynamic config's or experiment's name answers
+  with its parameters as a structure, so a `Codable` struct can read it. `name.parameter` answers
+  with one parameter, so read an experiment's variant as an `Experiment` keyed that way. A key the
+  SDK has no value for answers `nil`, and the client moves on to its next vendor.
+- Reading a value logs Statsig's exposure for it, which experiments count. The SDK hashes names
+  itself, so keys are the names as the Statsig console shows them.
+- `run()` refreshes the values each time they're `refreshInterval` old (60 seconds by default),
+  on `Container.statsigClock`, until its task is cancelled. That task holds the vendor, so the
+  vendor and its SDK client stay alive until you cancel it.
+- Until a load succeeds, and after a failed one while the SDK holds no values for the user,
+  resolving throws `VendorError`, so flags get their defaults. `status` gives the reason as a
+  `StatsigVendor.Failure` (`serverError`, `malformedResponse`, `unreachable`, ...). After a failure
+  with values held, the status is `stale` and the vendor keeps answering.
+- After each load, `changes` gives the key of each value that changed, among the keys resolved so
+  far. The response names everything by a hash, so the vendor can only compare keys someone has
+  asked for. After a start, or when the vendor starts or stops answering, it gives every key
+  resolved so far. It ends when the vendor is released.
+- The vendor makes its own `StatsigClient` and shuts it down when released. It never touches the
+  SDK's static `Statsig`. Make one vendor per SDK key.
+- `Container.statsigTransport` sends every request the SDK makes. That's how the vendor learns why
+  a load failed, and it's the seam the tests answer with recorded responses.
+
+The SDK builds only for Apple platforms. `Package.swift` declares it only on an Apple host, and its
+sources and tests sit under `#if canImport(Statsig)`.

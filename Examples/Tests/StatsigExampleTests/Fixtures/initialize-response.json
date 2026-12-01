@@ -1,0 +1,73 @@
+{
+  "feature_gates": {
+    "4222855429": {
+      "name": "4222855429",
+      "value": true,
+      "rule_id": "6Jc1Bq9zXqXbfRpu1J0dY3",
+      "id_type": "userID",
+      "secondary_exposures": []
+    },
+    "2442673356": {
+      "name": "2442673356",
+      "value": false,
+      "rule_id": "default",
+      "id_type": "userID",
+      "secondary_exposures": []
+    }
+  },
+  "dynamic_configs": {
+    "4049686595": {
+      "name": "4049686595",
+      "value": {
+        "layout": "stepped",
+        "button_color": "green",
+        "max_items": 5
+      },
+      "rule_id": "2RamGsERWbWMIMnSfOlQuX",
+      "group": "2RamGsERWbWMIMnSfOlQuX",
+      "group_name": "Test",
+      "id_type": "userID",
+      "is_device_based": false,
+      "is_experiment_active": true,
+      "is_user_in_experiment": true,
+      "is_in_layer": false,
+      "explicit_parameters": [],
+      "passed": true,
+      "secondary_exposures": []
+    },
+    "3921699265": {
+      "name": "3921699265",
+      "value": {
+        "currency": "EUR",
+        "taxRate": 0.2,
+        "regions": ["eu", "uk"]
+      },
+      "rule_id": "default",
+      "group": "default",
+      "id_type": "userID",
+      "is_device_based": false,
+      "passed": false,
+      "secondary_exposures": []
+    }
+  },
+  "layer_configs": {},
+  "param_stores": {},
+  "sdkParams": {},
+  "has_updates": true,
+  "generator": "scrapi-nest",
+  "time": 1764460800000,
+  "evaluated_keys": {
+    "userID": "user-1"
+  },
+  "hash_used": "djb2",
+  "derived_fields": {
+    "country": "NZ"
+  },
+  "user": {
+    "userID": "user-1"
+  },
+  "sdkInfo": {
+    "sdkType": "ios-client",
+    "sdkVersion": "1.62.10"
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "originHash" : "b409e48de638e82cc9aa2083c351373ccad9df0147599c49b0e77a4913fb3677",
+  "originHash" : "c582e3f16911136082b2dd1a945ca13cc3bd7a3841a9a8660fd89d42de60addb",
   "pins" : [
     {
       "identity" : "afluent",
@@ -71,6 +71,15 @@
       "state" : {
         "revision" : "d0ac77a8f8949e19ca8b265d0f36d1be6f12522c",
         "version" : "0.0.51"
+      }
+    },
+    {
+      "identity" : "statsig-kit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/statsig-io/statsig-kit",
+      "state" : {
+        "revision" : "2417a4c71a1aa28261a295523374187198aaaf98",
+        "version" : "1.62.10"
       }
     },
     {

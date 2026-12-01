@@ -13,8 +13,9 @@ let applePlatforms: [Platform] = [.macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .
 // Unleash's SDK builds for Apple platforms alone: it uses URLSession without FoundationNetworking
 // and Combine's ObservableObject. LaunchDarkly's does too: its manifest names only Apple platforms,
 // and it reaches for SystemConfiguration and the platforms' UI frameworks. PostHog's imports Darwin
-// for its storage. So all three are declared on an Apple host alone, as the root manifest does its
-// Apple-only packages, and each example's sources and tests sit under
+// for its storage. Statsig's names only Apple platforms and needs Objective-C's runtime for its
+// `@objc` listener protocol. So all four are declared on an Apple host alone, as the root manifest
+// does its Apple-only packages, and each example's sources and tests sit under
 // `#if canImport(<SDK module>)`, which leaves them empty on Linux.
 #if canImport(Darwin)
 let appleOnlyDependencies: [Package.Dependency] = [
@@ -26,6 +27,9 @@ let appleOnlyDependencies: [Package.Dependency] = [
     // No traits: the example reads flags, so it leaves out session replay, crash reporting and
     // surveys, and the libraries PostHog vendors for them.
     .package(url: "https://github.com/PostHog/posthog-ios", from: "4.2.1", traits: []),
+    // statsig-kit is Statsig's client SDK for Apple platforms, which reads a precomputed
+    // /v1/initialize response; swift-on-device-evaluations-sdk evaluates rules on the device instead.
+    .package(url: "https://github.com/statsig-io/statsig-kit", from: "1.62.10"),
 ]
 
 func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { products }
@@ -45,6 +49,7 @@ let package = Package(
         .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.55"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.25"),
+        .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
     ] + appleOnlyDependencies,
     targets: [
         .target(
@@ -144,6 +149,34 @@ let package = Package(
                 .product(name: "Mockable", package: "mockable"),
             ] + appleOnly(
                 .product(name: "PostHog", package: "posthog-ios", condition: .when(platforms: applePlatforms))
+            ),
+            resources: [.copy("Fixtures")]
+        ),
+        // A vendor over Statsig's Swift SDK: an adapter an app copies, not a module the library ships.
+        .target(
+            name: "StatsigExample",
+            dependencies: [
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "Statsig", package: "statsig-kit", condition: .when(platforms: applePlatforms))
+            ),
+            swiftSettings: [.define("MOCKING", .when(configuration: .debug))]
+        ),
+        .testTarget(
+            name: "StatsigExampleTests",
+            dependencies: [
+                "StatsigExample",
+                .product(name: "FeatureFlags", package: "ExperimentationService"),
+                .product(name: "Afluent", package: "afluent"),
+                .product(name: "DependencyInjection", package: "dependencyinjection"),
+                .product(name: "Mockable", package: "mockable"),
+                .product(name: "Clocks", package: "swift-clocks"),
+            ] + appleOnly(
+                .product(name: "Statsig", package: "statsig-kit", condition: .when(platforms: applePlatforms))
             ),
             resources: [.copy("Fixtures")]
         ),
