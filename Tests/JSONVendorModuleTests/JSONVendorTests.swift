@@ -6,7 +6,6 @@
 // which subscribes it, before reloading; it then reloads once more with a document that changes
 // only its "marker" key, so reading up to that key shows everything the first reload reported.
 
-import Afluent
 import ExperimentationServiceTestSupport
 import FeatureFlags
 import Foundation
@@ -284,5 +283,17 @@ struct JSONVendorTests {
 
         #expect(actualValues == expectedValues)
         #expect(actualChanges == expectedChanges)
+    }
+
+    @Test("A released vendor's changes sequence ends")
+    func changesEndOnRelease() async throws {
+        var sut: JSONVendor? = try JSONVendor(Data(#"{"limit": 3}"#.utf8))
+        let expected: String? = nil
+        var iterator = try #require(sut).changes.makeAsyncIterator()
+
+        sut = nil
+        let actual = try await iterator.next()
+
+        #expect(actual == expected)
     }
 }

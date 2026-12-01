@@ -1,3 +1,7 @@
+// `changes` is an Afluent `AnyAsyncSequence`, so the type alone is re-exported: a vendor written
+// against this module names it without importing Afluent, and Afluent's other types stay out of
+// every importer's namespace.
+@_exported import typealias Afluent.AnyAsyncSequence
 import Afluent
 import AsyncAlgorithms
 import Mockable

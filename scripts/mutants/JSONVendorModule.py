@@ -17,18 +17,11 @@ MUTANTS = [
     Mutant("namedropped", J, "self.name = name", 'self.name = "JSONVendor"', mode="stmt"),
     Mutant("malformedaccepted", J, "throw MalformedDocument()", "return [:]", mode="stmt"),
     # Resolving
-    Mutant("answersnothing", J, "$0[key]", "nil"),
-    Mutant("ignoreskey", J, "$0[key]", "$0.values.first"),
-    # Reloading
-    Mutant("reloadkeepsvalues", J, "values = newValues", "_ = newValues", mode="stmt"),
-    Mutant("reloadreportsnothing", J, "changedKeys.send(key)", "_ = key", mode="stmt"),
-    Mutant("reloadreportstwice", J, "changedKeys.send(key)", "changedKeys.send(key)\n            changedKeys.send(key)", mode="stmt"),
-    Mutant("changesheardnowhere", J, "changedKeys.eraseToAnyAsyncSequence()",
-           "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),
-    Mutant("diffagainstitself", J, "values.keysDiffering(from: newValues)", "newValues.keysDiffering(from: newValues)"),
-    # The keys a reload changes
-    Mutant("reportsunchanged", J, "self[$0] != other[$0]", "true"),
-    Mutant("missesremoved", J, "Set(keys).union(other.keys)", "Set(other.keys)"),
-    Mutant("missesadded", J, "Set(keys).union(other.keys)", "Set(keys)"),
-    Mutant("reportsdescending", J, "differing.sorted()", "differing.sorted(by: >)"),
+    Mutant("answersnothing", J, "store[key]", "nil"),
+    Mutant("ignoreskey", J, "store[key]", 'store[""]'),
+    Mutant("valuesempty", J, "store.values", "[String: FlagValue]()"),
+    # Reloading. Which keys a reload reports is FlagValueStore's, mutated in FeatureFlags.py.
+    Mutant("reloadkeepsvalues", J, "store.replaceValues(with: newValues)", "_ = newValues", mode="stmt"),
+    # A store made on the spot is released at once, so its `changes` ends before any reload.
+    Mutant("changesheardnowhere", J, "store.changes", "FlagValueStore().changes"),
 ]

@@ -688,11 +688,9 @@
       "FlagClientPropertyTests/matchesLookup()",
       "FlagClientPropertyTests/overrideMatchesLookup()",
       "FlagClientPropertyTests/vendorsMatchFirstMatch()",
-      "FlagClientTests/missingKey()",
       "FlagClientTests/scalarTypes()",
       "FlagClientTests/valueOf()",
-      "FlagClientVendorsTests/secondAnswersWhenFirstHasNone()",
-      "StaticVendorTests/removeValue()"
+      "FlagClientVendorsTests/secondAnswersWhenFirstHasNone()"
     ]
   },
   "staticnamedropped": {
@@ -759,38 +757,197 @@
       "StaticVendorTests/removeValue()"
     ]
   },
-  "updatereturnsnil": {
+  "staticchangesheardnowhere": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "StaticVendorTests/updateValue()"
+      "FlagClientStreamCompositionTests/erasesValues()",
+      "FlagClientValuesTests/initialThenUpdated()",
+      "FlagClientValuesTests/removedKeyGivesDefault()",
+      "FlagClientVendorsTests/higherStartsAnswering()",
+      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
+      "FlagClientVendorsTests/winningChangeEmits()",
+      "StaticVendorTests/changesReportKeys()"
     ]
   },
-  "removereturnsnil": {
+  "valuestoreignoreskey": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientOverrideTests/removeAllOverrides()",
+      "FlagClientOverrideTests/removeAllOverridesEmits()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientPropertyTests/lockMatchesLookup()",
+      "FlagClientPropertyTests/matchesLookup()",
+      "FlagClientPropertyTests/overrideMatchesLookup()",
+      "FlagClientPropertyTests/vendorsMatchFirstMatch()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientTests/missingKey()",
+      "FlagClientTests/scalarTypes()",
+      "FlagClientTests/valueOf()",
+      "FlagClientVendorsTests/secondAnswersWhenFirstHasNone()",
+      "FlagValueStoreTests/initialValues()",
       "StaticVendorTests/removeValue()"
     ]
   },
-  "updatereportsnothing": {
+  "valuestorevaluesempty": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/initialValues()",
+      "FlagValueStoreTests/removeValue()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()",
+      "FlagValueStoreTests/updateValue()",
+      "StaticVendorTests/removeMissingKey()",
+      "StaticVendorTests/removeValue()",
+      "StaticVendorTests/updateNewKey()",
+      "StaticVendorTests/updateValue()"
+    ]
+  },
+  "valuestoreupdatestoresnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientLockTests/unlockEmits()",
+      "FlagClientLockTests/unlockRestoresVendorValue()",
+      "FlagClientLockTests/unlockedFollowsVendor()",
+      "FlagClientStreamCompositionTests/erasesValues()",
       "FlagClientValuesTests/initialThenUpdated()",
       "FlagClientVendorsTests/higherStartsAnswering()",
       "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
       "FlagClientVendorsTests/winningChangeEmits()",
-      "StaticVendorTests/changesReportKeys()"
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()",
+      "FlagValueStoreTests/updateValue()",
+      "StaticVendorTests/updateNewKey()",
+      "StaticVendorTests/updateValue()"
     ]
   },
-  "updatereportswrongkey": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientValuesTests/initialThenUpdated()",
-      "FlagClientVendorsTests/higherStartsAnswering()",
-      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
-      "FlagClientVendorsTests/winningChangeEmits()",
-      "StaticVendorTests/changesReportKeys()"
-    ]
-  },
-  "removereportsnothing": {
+  "valuestoreremovekeepsvalue": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientValuesTests/removedKeyGivesDefault()",
+      "FlagValueStoreTests/removeValue()",
+      "StaticVendorTests/removeValue()"
+    ]
+  },
+  "valuestoreupdatereturnsnil": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStoreTests/updateValue()",
+      "StaticVendorTests/updateValue()"
+    ]
+  },
+  "valuestoreremovereturnsnil": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStoreTests/removeValue()",
+      "StaticVendorTests/removeValue()"
+    ]
+  },
+  "valuestoreupdatereportsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientStreamCompositionTests/erasesValues()",
+      "FlagClientValuesTests/initialThenUpdated()",
+      "FlagClientVendorsTests/higherStartsAnswering()",
+      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
+      "FlagClientVendorsTests/winningChangeEmits()",
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/changesEndOnRelease()",
+      "FlagValueStoreTests/everyListenerHears()",
+      "FlagValueStoreTests/identicalReplacementReportsNothing()",
+      "FlagValueStoreTests/listenerMissesEarlierChanges()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()",
+      "FlagValueStoreTests/updateAndRemoveReportKey()",
       "StaticVendorTests/changesReportKeys()"
+    ]
+  },
+  "valuestoreupdatereportswrongkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientStreamCompositionTests/erasesValues()",
+      "FlagClientValuesTests/initialThenUpdated()",
+      "FlagClientVendorsTests/higherStartsAnswering()",
+      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
+      "FlagClientVendorsTests/winningChangeEmits()",
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/changesEndOnRelease()",
+      "FlagValueStoreTests/everyListenerHears()",
+      "FlagValueStoreTests/identicalReplacementReportsNothing()",
+      "FlagValueStoreTests/listenerMissesEarlierChanges()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()",
+      "FlagValueStoreTests/updateAndRemoveReportKey()",
+      "StaticVendorTests/changesReportKeys()"
+    ]
+  },
+  "valuestoreremovereportsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientValuesTests/removedKeyGivesDefault()",
+      "FlagValueStoreTests/updateAndRemoveReportKey()",
+      "StaticVendorTests/changesReportKeys()"
+    ]
+  },
+  "valuestorereplacereportsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "valuestorechangesheardnowhere": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientStreamCompositionTests/erasesValues()",
+      "FlagClientValuesTests/initialThenUpdated()",
+      "FlagClientValuesTests/removedKeyGivesDefault()",
+      "FlagClientVendorsTests/higherStartsAnswering()",
+      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
+      "FlagClientVendorsTests/winningChangeEmits()",
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/changesEndOnRelease()",
+      "FlagValueStoreTests/everyListenerHears()",
+      "FlagValueStoreTests/identicalReplacementReportsNothing()",
+      "FlagValueStoreTests/listenerMissesEarlierChanges()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()",
+      "FlagValueStoreTests/updateAndRemoveReportKey()",
+      "StaticVendorTests/changesEndOnRelease()",
+      "StaticVendorTests/changesReportKeys()"
+    ]
+  },
+  "valuestorechangesneverend": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStoreTests/changesEndOnRelease()",
+      "StaticVendorTests/changesEndOnRelease()"
+    ]
+  },
+  "replacekeepsvalues": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacereturnsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacediffsagainstitself": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacereportsunchanged": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/identicalReplacementReportsNothing()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacemissesremoved": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacemissesadded": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
+    ]
+  },
+  "replacereportsdescending": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueStorePropertyTests/replaceReportsDifference()",
+      "FlagValueStoreTests/replaceReportsChangedKeysSorted()"
     ]
   },
   "valuesinitialisdefault": {

@@ -158,7 +158,7 @@ MODULES = [
     # Core
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
     # Vendors
-    ("JSONVendorModule", "Vendors", "JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.", ["FeatureFlags", "afluent/Afluent"]),
+    ("JSONVendorModule", "Vendors", "JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.", ["FeatureFlags"]),
     ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test.", ["FeatureFlags", "afluent/Afluent"]),
@@ -289,7 +289,7 @@ TEST_TARGETS = [
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
-    (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting", "afluent/Afluent"]),
+    (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

@@ -13,6 +13,7 @@ C = "FlagClient.swift"
 V = "FlagValueConvertible.swift"
 E = "FlagValue.swift"
 S = "StaticVendor.swift"
+G = "FlagValueStore.swift"
 F = "FeatureFlag.swift"
 X = "EvaluationContext.swift"
 P = "Vendor.swift"
@@ -96,19 +97,42 @@ MUTANTS = [
     Mutant("structuredecodedempty", E, "self = .structure(values)", "self = .structure([:])", mode="stmt"),
     Mutant("noshapedecodedasnull", E, NO_SHAPE_THROW, "self = .null", mode="stmt"),
     # StaticVendor, FeatureFlag and EvaluationContext
-    Mutant("staticanswersnothing", S, "$0[key]", "nil"),
-    Mutant("staticignoreskey", S, "$0[key]", "$0.values.first"),
+    Mutant("staticanswersnothing", S, "store[key]", "nil"),
+    Mutant("staticignoreskey", S, "store[key]", 'store[""]'),
     Mutant("staticnamedropped", S, "self.name = name", 'self.name = ""', mode="stmt"),
-    # StaticVendor's updates. A vendor that reports no change leaves a listener waiting, so those
-    # two mutants are caught by the suites' time limit, a minute each.
-    Mutant("staticvaluesempty", S, "storage.withLock { $0 }", "[String: FlagValue]()"),
-    Mutant("updatestoresnothing", S, "$0.updateValue(value, forKey: key)", "$0[key]"),
-    Mutant("removekeepsvalue", S, "$0.removeValue(forKey: key)", "$0[key]"),
-    Mutant("updatereturnsnil", S, "return previous", "return nil", mode="stmt", nth=0),
-    Mutant("removereturnsnil", S, "return previous", "return nil", mode="stmt", nth=1),
-    Mutant("updatereportsnothing", S, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
-    Mutant("updatereportswrongkey", S, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
-    Mutant("removereportsnothing", S, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
+    # StaticVendor's updates, which its FlagValueStore makes. A vendor that reports no change
+    # leaves a listener waiting, so those mutants are caught by the suites' time limit, a minute each.
+    Mutant("staticinitempty", S, "store = FlagValueStore(values)", "store = FlagValueStore()", mode="stmt"),
+    Mutant("staticvaluesempty", S, "store.values", "[String: FlagValue]()"),
+    Mutant("updatestoresnothing", S, "store.updateValue(value, forKey: key)", "store[key]"),
+    Mutant("removekeepsvalue", S, "store.removeValue(forKey: key)", "store[key]"),
+    # A store made on the spot is released at once, so its `changes` ends before any update.
+    Mutant("staticchangesheardnowhere", S, "store.changes", "FlagValueStore().changes"),
+    # FlagValueStore. `$0[key]` is the subscript's read; the update and removal mutants below write
+    # more of it, so these two come first.
+    Mutant("valuestoreanswersnothing", G, "$0[key]", "nil"),
+    Mutant("valuestoreignoreskey", G, "$0[key]", "$0.values.first"),
+    Mutant("valuestoreinitempty", G, "storage = Mutex(values)", "storage = Mutex([:])", mode="stmt"),
+    Mutant("valuestorevaluesempty", G, "storage.withLock { $0 }", "[String: FlagValue]()"),
+    Mutant("valuestoreupdatestoresnothing", G, "$0.updateValue(value, forKey: key)", "$0[key]"),
+    Mutant("valuestoreremovekeepsvalue", G, "$0.removeValue(forKey: key)", "$0[key]"),
+    Mutant("valuestoreupdatereturnsnil", G, "return previous", "return nil", mode="stmt", nth=0),
+    Mutant("valuestoreremovereturnsnil", G, "return previous", "return nil", mode="stmt", nth=1),
+    Mutant("valuestoreupdatereportsnothing", G, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
+    Mutant("valuestoreupdatereportswrongkey", G, "changedKeys.send(key)", 'changedKeys.send("")', mode="stmt", nth=0),
+    Mutant("valuestoreremovereportsnothing", G, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
+    Mutant("valuestorereplacereportsnothing", G, "changedKeys.send(key)", "_ = key", mode="stmt", nth=2),
+    Mutant("valuestorechangesheardnowhere", G, "changedKeys.eraseToAnyAsyncSequence()",
+           "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),
+    Mutant("valuestorechangesneverend", G, "changedKeys.send(completion: .finished)", "_ = changedKeys", mode="stmt"),
+    # replaceValues(with:): nth=1 of `return changed` is the method's own, after its lock's.
+    Mutant("replacekeepsvalues", G, "values = newValues", "_ = newValues", mode="stmt"),
+    Mutant("replacereturnsnothing", G, "return changed", "return []", mode="stmt", nth=1),
+    Mutant("replacediffsagainstitself", G, "values.keysDiffering(from: newValues)", "newValues.keysDiffering(from: newValues)"),
+    Mutant("replacereportsunchanged", G, "self[$0] != other[$0]", "true"),
+    Mutant("replacemissesremoved", G, "Set(keys).union(other.keys)", "Set(other.keys)"),
+    Mutant("replacemissesadded", G, "Set(keys).union(other.keys)", "Set(keys)"),
+    Mutant("replacereportsdescending", G, "differing.sorted()", "differing.sorted(by: >)"),
     # FlagClient.values(of:in:)
     Mutant("valuesinitialisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=0),
     Mutant("valueschangeignorescontext", C, "value(of: flag, in: context)", "value(of: flag)", nth=1),

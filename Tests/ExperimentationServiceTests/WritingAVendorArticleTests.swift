@@ -3,42 +3,34 @@
 // the article's two tests. A line the article follows with a `// value` comment is wrapped in an
 // assertion of that value.
 
-import Afluent
 import ExperimentationService
 import FeatureFlagsTesting
 import Synchronization
 import Testing
 
 final class RemoteConfigVendor: Vendor {
-    // `nil` until the first fetch arrives.
-    private let fetched = Mutex<[String: FlagValue]?>(nil)
-    private let changedKeys = PassthroughSubject<String>()
+    private let store = FlagValueStore()
+    // `false` until the first fetch arrives.
+    private let fetched = Atomic(false)
 
     let name = "RemoteConfig"
 
     var changes: AnyAsyncSequence<String> {
-        changedKeys.eraseToAnyAsyncSequence()
-    }
-
-    deinit {
-        changedKeys.send(completion: .finished)
+        store.changes
     }
 
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
-        guard let values = fetched.withLock({ $0 }) else {
+        guard fetched.load(ordering: .acquiring) else {
             throw VendorError()
         }
-        return values[key]
+        return store[key]
     }
 
     func receive(_ values: [String: FlagValue]) {
-        let previous = fetched.withLock { fetched in
-            defer { fetched = values }
-            return fetched ?? [:]
-        }
-        for key in Set(previous.keys).union(values.keys).sorted() where previous[key] != values[key] {
-            changedKeys.send(key)
-        }
+        // Ready first, then the values: a resolve in between answers nil for a moment, and the
+        // keys reported next correct it. The other order could report a key while still not ready.
+        fetched.store(true, ordering: .releasing)
+        store.replaceValues(with: values)
     }
 }
 

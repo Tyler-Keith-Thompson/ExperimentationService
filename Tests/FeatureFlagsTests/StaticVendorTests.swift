@@ -87,4 +87,16 @@ struct StaticVendorTests {
 
         #expect(actual == expected)
     }
+
+    @Test("A released vendor's changes sequence ends")
+    func changesEndOnRelease() async throws {
+        var sut: StaticVendor? = StaticVendor(["limit": .int(1)])
+        let expected: String? = nil
+        var iterator = try #require(sut).changes.makeAsyncIterator()
+
+        sut = nil
+        let actual = try await iterator.next()
+
+        #expect(actual == expected)
+    }
 }

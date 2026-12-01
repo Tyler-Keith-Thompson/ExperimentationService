@@ -1,13 +1,9 @@
-import Afluent
 import FeatureFlags
 import Foundation
-import Synchronization
 
-// A class rather than a struct over shared storage: a struct's copies would share their reloads,
-// which no reader of a value type expects. The values sit behind a Mutex because `resolve` is
-// synchronous, so an actor's hops would make it async; switch to an actor if a reload ever has
-// to await. The keys go out through a PassthroughSubject, which fans each one out to every
-// listener subscribed at the time.
+// A class rather than a struct, for the same reason as the FlagValueStore it wraps: a reload
+// changes its values in place, and every holder sees the change. The store holds the values and
+// reports the keys a reload changes; this type adds the document's decoding and the vendor's name.
 //
 // The vendor takes bytes rather than a URL: reading a bundled file or downloading one is a
 // transport's job, which the app owns, so this module knows nothing of disks or networks.
@@ -35,23 +31,22 @@ import Synchronization
 /// and reports the keys whose values changed through ``changes``. Every holder of the vendor sees
 /// the new values, so it is a class.
 public final class JSONVendor: Vendor {
-    private let storage: Mutex<[String: FlagValue]>
-    private let changedKeys = PassthroughSubject<String>()
+    private let store: FlagValueStore
 
     /// The value of each flag the document holds, by key.
     ///
     /// - Complexity: O(1); the dictionary is copied on write.
     public var values: [String: FlagValue] {
-        storage.withLock { $0 }
+        store.values
     }
 
     /// The name evaluations give as the source of the vendor's answers.
     public let name: String
 
     /// The key of each flag whose value a reload adds, changes or removes, from when an iterator
-    /// is made.
+    /// is made until the vendor is released.
     public var changes: AnyAsyncSequence<String> {
-        changedKeys.eraseToAnyAsyncSequence()
+        store.changes
     }
 
     /// A vendor answering with the values in `document`.
@@ -63,7 +58,7 @@ public final class JSONVendor: Vendor {
     /// - Throws: ``MalformedDocument`` when `document` isn't JSON or its top level isn't an object.
     /// - Complexity: O(*n*), where *n* is the size of `document`.
     public init(_ document: Data, name: String = "JSONVendor") throws(MalformedDocument) {
-        storage = Mutex(try Self.values(in: document))
+        store = FlagValueStore(try Self.values(in: document))
         self.name = name
     }
 
@@ -71,7 +66,7 @@ public final class JSONVendor: Vendor {
     ///
     /// - Complexity: O(1) on average.
     public func resolve(_ key: String, in context: EvaluationContext) -> FlagValue? {
-        storage.withLock { $0[key] }
+        store[key]
     }
 
     /// Answers with the values in `document` from now on, and reports through ``changes`` each
@@ -86,14 +81,7 @@ public final class JSONVendor: Vendor {
     ///   of keys in either document, plus one step per listener to ``changes`` for each changed key.
     public func reload(_ document: Data) throws(MalformedDocument) {
         let newValues = try Self.values(in: document)
-        let changed = storage.withLock { values in
-            let changed = values.keysDiffering(from: newValues)
-            values = newValues
-            return changed
-        }
-        for key in changed {
-            changedKeys.send(key)
-        }
+        store.replaceValues(with: newValues)
     }
 
     private static func values(in document: Data) throws(MalformedDocument) -> [String: FlagValue] {
@@ -102,14 +90,5 @@ public final class JSONVendor: Vendor {
         } catch {
             throw MalformedDocument()
         }
-    }
-}
-
-extension [String: FlagValue] {
-    /// The keys whose value differs between `self` and `other`, present in one and not the other
-    /// included, sorted.
-    fileprivate func keysDiffering(from other: Self) -> [String] {
-        let differing = Set(keys).union(other.keys).filter { self[$0] != other[$0] }
-        return differing.sorted()
     }
 }

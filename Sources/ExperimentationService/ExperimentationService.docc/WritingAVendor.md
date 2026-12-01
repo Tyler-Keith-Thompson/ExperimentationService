@@ -7,46 +7,37 @@ Connect a flag service the library has no vendor for.
 A ``/FeatureFlags/Vendor`` has one requirement that every conformer implements,
 ``/FeatureFlags/Vendor/resolve(_:in:)``, and two with defaults: ``/FeatureFlags/Vendor/changes``
 and ``/FeatureFlags/Vendor/name``. Resolving is synchronous, so a vendor answers from values it
-has already fetched; fetch them in the background and keep them behind a `Mutex`.
-
-`changes` is an `AnyAsyncSequence` from [Afluent](https://github.com/Tyler-Keith-Thompson/Afluent),
-so a vendor that reports changes imports Afluent too.
+has already fetched; fetch them in the background and keep them in a
+``/FeatureFlags/FlagValueStore``. The store answers from its values, and reports the keys a new
+set of values changes through its `changes`, which the vendor passes on as its own.
 
 ```swift
-import Afluent
 import ExperimentationService
 import Synchronization
 
 final class RemoteConfigVendor: Vendor {
-    // `nil` until the first fetch arrives.
-    private let fetched = Mutex<[String: FlagValue]?>(nil)
-    private let changedKeys = PassthroughSubject<String>()
+    private let store = FlagValueStore()
+    // `false` until the first fetch arrives.
+    private let fetched = Atomic(false)
 
     let name = "RemoteConfig"
 
     var changes: AnyAsyncSequence<String> {
-        changedKeys.eraseToAnyAsyncSequence()
-    }
-
-    deinit {
-        changedKeys.send(completion: .finished)
+        store.changes
     }
 
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue? {
-        guard let values = fetched.withLock({ $0 }) else {
+        guard fetched.load(ordering: .acquiring) else {
             throw VendorError()
         }
-        return values[key]
+        return store[key]
     }
 
     func receive(_ values: [String: FlagValue]) {
-        let previous = fetched.withLock { fetched in
-            defer { fetched = values }
-            return fetched ?? [:]
-        }
-        for key in Set(previous.keys).union(values.keys).sorted() where previous[key] != values[key] {
-            changedKeys.send(key)
-        }
+        // Ready first, then the values: a resolve in between answers nil for a moment, and the
+        // keys reported next correct it. The other order could report a key while still not ready.
+        fetched.store(true, ordering: .releasing)
+        store.replaceValues(with: values)
     }
 }
 ```
@@ -79,10 +70,12 @@ client converts it, and reports a value the flag's type can't hold as
 
 Send the key of each flag whose value may have changed through `changes`, after the new value is
 in place, so a listener that resolves the key again reads it. A key whose value is the same as
-before is allowed: listeners compare. Each iterator hears the changes made from its creation on,
-which Afluent's `PassthroughSubject` gives.
+before is allowed: listeners compare. Each iterator hears the changes made from its creation on.
+A ``/FeatureFlags/FlagValueStore`` does all of this: ``/FeatureFlags/FlagValueStore/replaceValues(with:)``
+reports each key whose value differs, sorted, once the new values are in place.
 
-End the sequence when the vendor's values stop changing, such as when the vendor is released.
+End the sequence when the vendor's values stop changing, such as when the vendor is released. A
+store's `changes` ends when the store is released, so a vendor that holds one ends with it.
 Until every source of a ``/FeatureFlags/FlagClient/values(of:in:)`` stream ends, the stream waits
 for more. A vendor whose values never change can leave `changes` out: its default is a sequence
 that ends at once.

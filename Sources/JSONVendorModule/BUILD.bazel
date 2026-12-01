@@ -10,7 +10,6 @@ swift_library(
     module_name = "JSONVendorModule",
     deps = [
         "//Sources/FeatureFlags",
-        "@swiftpkg_afluent//:Afluent",
     ],
     visibility = ["//visibility:public"],
 )

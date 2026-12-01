@@ -1,11 +1,6 @@
-import Afluent
-import Synchronization
-
-// A class rather than a struct over shared storage: a struct's copies would share their updates,
-// which no reader of a value type expects. The values sit behind a Mutex because `resolve` is
-// synchronous, so an actor's hops would make it async; switch to an actor if an update ever has
-// to await. The keys go out through a PassthroughSubject, which fans each one out to every
-// listener subscribed at the time.
+// A class rather than a struct, for the same reason as the FlagValueStore it wraps: its values
+// change in place, and every holder sees the change. The store holds the values and reports the
+// keys; this type adds the vendor's name and its answers.
 
 /// A vendor that answers from a dictionary, whatever the context: for tests, previews, and apps
 /// that ship their flags' values or set them at run time.
@@ -17,22 +12,22 @@ import Synchronization
 ///
 /// Its values change in place, and every holder of the vendor sees the change, so it is a class.
 public final class StaticVendor: Vendor {
-    private let storage: Mutex<[String: FlagValue]>
-    private let changedKeys = PassthroughSubject<String>()
+    private let store: FlagValueStore
 
     /// The value of each flag the vendor answers for, by key.
     ///
     /// - Complexity: O(1); the dictionary is copied on write.
     public var values: [String: FlagValue] {
-        storage.withLock { $0 }
+        store.values
     }
 
     /// The name evaluations give as the source of the vendor's answers.
     public let name: String
 
-    /// The key of each flag whose value is updated or removed, from when an iterator is made.
+    /// The key of each flag whose value is updated or removed, from when an iterator is made
+    /// until the vendor is released.
     public var changes: AnyAsyncSequence<String> {
-        changedKeys.eraseToAnyAsyncSequence()
+        store.changes
     }
 
     /// A vendor answering with `values`.
@@ -42,7 +37,7 @@ public final class StaticVendor: Vendor {
     ///   - name: The name evaluations give as the source of the vendor's answers, so that two
     ///     static vendors of one client can be told apart.
     public init(_ values: [String: FlagValue], name: String = "StaticVendor") {
-        storage = Mutex(values)
+        store = FlagValueStore(values)
         self.name = name
     }
 
@@ -50,7 +45,7 @@ public final class StaticVendor: Vendor {
     ///
     /// - Complexity: O(1) on average.
     public func resolve(_ key: String, in context: EvaluationContext) -> FlagValue? {
-        storage.withLock { $0[key] }
+        store[key]
     }
 
     /// Answers `value` for `key` from now on, and reports `key` through ``changes``.
@@ -62,9 +57,7 @@ public final class StaticVendor: Vendor {
     /// - Complexity: O(1) on average, plus one step per listener to ``changes``.
     @discardableResult
     public func updateValue(_ value: FlagValue, forKey key: String) -> FlagValue? {
-        let previous = storage.withLock { $0.updateValue(value, forKey: key) }
-        changedKeys.send(key)
-        return previous
+        store.updateValue(value, forKey: key)
     }
 
     /// Answers `nil` for `key` from now on, so the flag has its default value, and reports `key`
@@ -75,8 +68,6 @@ public final class StaticVendor: Vendor {
     /// - Complexity: O(1) on average, plus one step per listener to ``changes``.
     @discardableResult
     public func removeValue(forKey key: String) -> FlagValue? {
-        let previous = storage.withLock { $0.removeValue(forKey: key) }
-        changedKeys.send(key)
-        return previous
+        store.removeValue(forKey: key)
     }
 }
