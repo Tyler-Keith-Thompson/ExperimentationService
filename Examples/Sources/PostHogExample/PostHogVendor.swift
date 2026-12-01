@@ -122,8 +122,9 @@ public final class PostHogVendor: Vendor {
     ///
     /// The context's targeting key is PostHog's distinct ID; with none, the person is anonymous.
     /// Switching from one identified person to another resets the SDK to a new anonymous person
-    /// first, as PostHog's docs say for a log-out, so flags answer from the anonymous person's
-    /// load until the new person's lands. Each attribute is a person property for flags, sent with
+    /// first, as PostHog's docs say for a log-out, so flags answer `nil`, then from the anonymous
+    /// person's load, until the new person's lands. Before the work ends, ``changes`` sends the key
+    /// of every flag held before the switch or after the load. Each attribute is a person property for flags, sent with
     /// the flags request only, a null one left out. Run it again to switch context. Nothing
     /// changes until the work runs.
     ///

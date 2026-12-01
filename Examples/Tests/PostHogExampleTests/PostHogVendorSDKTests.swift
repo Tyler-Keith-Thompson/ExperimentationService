@@ -14,7 +14,8 @@
 // vendor's changes have ended, which the service sends after it has closed the SDK.
 //
 // No test sleeps: the SDK calls a load's callback after its request, so a start's work ends once
-// the flags are stored.
+// the flags are stored. The person-switch tests also hop to the main actor once, which runs after
+// the listener calls the SDK queued on the main queue.
 
 #if canImport(PostHog)
 import Afluent
@@ -345,6 +346,168 @@ struct PostHogVendorSDKTests {
         let actualDistinctId = requests.withLock { $0.last?.distinctId }
         #expect(actual.layout == expected)
         #expect(actualDistinctId == expectedDistinctId)
+    }
+
+    @Test("After switching between identified people, a consumer that re-resolved mid-switch holds the new person's value for every flag")
+    func switchingPersonRefreshesMidSwitchConsumers() async throws {
+        let projectToken = "phc_\(UUID().uuidString)"
+        let host = try #require(URL(string: "http://127.0.0.1:9"))
+        let configuration = try PostHogConfiguration(projectToken: projectToken, host: host)
+        let store = applicationSupportDirectoryURL().appending(path: projectToken)
+        defer { try? FileManager.default.removeItem(at: store) }
+        let response = try #require(HTTPURLResponse(url: host, statusCode: 200, httpVersion: nil, headerFields: nil))
+        // Every person has new-checkout on, so no load's diff names it; only checkout-layout
+        // differs, and only between the anonymous person and user-2.
+        let personA = Data(#"""
+            {"flags": {
+                "new-checkout": {"key": "new-checkout", "enabled": true, "variant": null},
+                "checkout-layout": {"key": "checkout-layout", "enabled": true, "variant": "stepped"}
+            }}
+            """#.utf8)
+        let anonymous = personA
+        let personB = Data(#"""
+            {"flags": {
+                "new-checkout": {"key": "new-checkout", "enabled": true, "variant": null},
+                "checkout-layout": {"key": "checkout-layout", "enabled": true, "variant": "single-page"}
+            }}
+            """#.utf8)
+        // Switching resets the SDK, which drops its flags, then loads the new anonymous person's.
+        // The transport holds that load's request until the consumers have re-resolved while the
+        // SDK holds no flags.
+        let switching = Mutex(false)
+        let anonymousRequested = SingleValueSubject<Void>()
+        let anonymousHeld = SingleValueSubject<Void>()
+        let transport = MockPostHogTransport()
+        given(transport).send(.any).willProduce { request in
+            let sent = (request.httpBody).flatMap { try? JSONDecoder().decode(FlagsRequestBody.self, from: $0) }
+            let isAnonymous = sent?.distinctId != "user-1" && sent?.distinctId != "user-2"
+            let body = switch sent?.distinctId {
+            case "user-1": personA
+            case "user-2": personB
+            default: anonymous
+            }
+            let holds = isAnonymous && switching.withLock { $0 }
+            return DeferredTask {
+                if holds {
+                    try? anonymousRequested.send()
+                    try await anonymousHeld.execute()
+                }
+                return PostHogHTTPResponse(response: response, body: body)
+            }
+            .eraseToAnyUnitOfWork()
+        }
+        // The fallback's changes make the consumers re-resolve when the test says.
+        let fallbackChanges = PassthroughSubject<String>()
+        let fallback = MockVendor()
+        given(fallback)
+            .name.willReturn("fallback")
+            .changes.willReturn(fallbackChanges.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(nil)
+        let expectedBefore = (checkout: true, layout: CheckoutLayout.stepped)
+        let expectedMidSwitch = (checkout: false, layout: CheckoutLayout.control)
+        let expectedAfter = (checkout: true, layout: CheckoutLayout.singlePage)
+
+        let actual = try await withTestContainer {
+            Container.postHogService.useProduction()
+            Container.postHogTransport.register { transport }
+            let vendor = PostHogVendor(configuration: configuration)
+            let sut = FlagClient(vendors: [vendor, fallback])
+            var checkout = sut.values(of: FeatureFlag("new-checkout", default: false)).makeAsyncIterator()
+            var layout = sut.values(of: FeatureFlag("checkout-layout", default: CheckoutLayout.control)).makeAsyncIterator()
+            try await vendor.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            // The SDK queues its flag listeners on the main queue before a load's callback ends the
+            // start, and drops a call still queued when it resets. The main actor runs its jobs on
+            // that queue in order, so this hop runs after user-1's listener call: an ordering
+            // point, not a wait. Its later diffs then never name new-checkout.
+            await MainActor.run {}
+            // The first elements subscribe to every vendor's changes.
+            let before = (checkout: try await checkout.next(), layout: try await layout.next())
+            switching.withLock { $0 = true }
+            let switchingPerson = Task {
+                try await vendor.start(for: EvaluationContext(targetingKey: "user-2")).execute()
+            }
+            try await anonymousRequested.execute()
+            fallbackChanges.send("new-checkout")
+            fallbackChanges.send("checkout-layout")
+            let midSwitch = (checkout: try await checkout.next(), layout: try await layout.next())
+            try anonymousHeld.send()
+
+            try await switchingPerson.value
+            let after = (checkout: try await checkout.next(), layout: try await layout.next())
+            return (before: before, midSwitch: midSwitch, after: after, changes: vendor.changes)
+        }
+        fallbackChanges.send(completion: .finished)
+        for try await _ in actual.changes {}
+
+        #expect(actual.before.checkout == expectedBefore.checkout)
+        #expect(actual.before.layout == expectedBefore.layout)
+        #expect(actual.midSwitch.checkout == expectedMidSwitch.checkout)
+        #expect(actual.midSwitch.layout == expectedMidSwitch.layout)
+        #expect(actual.after.checkout == expectedAfter.checkout)
+        #expect(actual.after.layout == expectedAfter.layout)
+    }
+
+    @Test("After switching between identified people, changes sends every key held before the switch or after the new person's load")
+    func switchingPersonSendsChangedKeys() async throws {
+        let projectToken = "phc_\(UUID().uuidString)"
+        let host = try #require(URL(string: "http://127.0.0.1:9"))
+        let configuration = try PostHogConfiguration(projectToken: projectToken, host: host)
+        let store = applicationSupportDirectoryURL().appending(path: projectToken)
+        defer { try? FileManager.default.removeItem(at: store) }
+        let response = try #require(HTTPURLResponse(url: host, statusCode: 200, httpVersion: nil, headerFields: nil))
+        // user-2 changes checkout-layout, loses theme and gains dark-mode; new-checkout stays. The
+        // anonymous person has user-1's flags, so no listener diff names new-checkout, and only
+        // the re-send after the switch does.
+        let personA = Data(#"""
+            {"flags": {
+                "new-checkout": {"key": "new-checkout", "enabled": true, "variant": null},
+                "checkout-layout": {"key": "checkout-layout", "enabled": true, "variant": "stepped"},
+                "theme": {"key": "theme", "enabled": true, "variant": null}
+            }}
+            """#.utf8)
+        let anonymous = personA
+        let personB = Data(#"""
+            {"flags": {
+                "new-checkout": {"key": "new-checkout", "enabled": true, "variant": null},
+                "checkout-layout": {"key": "checkout-layout", "enabled": true, "variant": "single-page"},
+                "dark-mode": {"key": "dark-mode", "enabled": true, "variant": null}
+            }}
+            """#.utf8)
+        let transport = MockPostHogTransport()
+        given(transport).send(.any).willProduce { request in
+            let sent = (request.httpBody).flatMap { try? JSONDecoder().decode(FlagsRequestBody.self, from: $0) }
+            let body = switch sent?.distinctId {
+            case "user-1": personA
+            case "user-2": personB
+            default: anonymous
+            }
+            return DeferredTask { PostHogHTTPResponse(response: response, body: body) }.eraseToAnyUnitOfWork()
+        }
+        let expected: Set<String> = ["checkout-layout", "dark-mode", "new-checkout", "theme"]
+
+        let actual = try await withTestContainer {
+            Container.postHogService.useProduction()
+            Container.postHogTransport.register { transport }
+            let vendor = PostHogVendor(configuration: configuration)
+            try await vendor.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            // The SDK queues its flag listeners on the main queue before a load's callback ends the
+            // start, and drops a call still queued when it resets. The main actor runs its jobs on
+            // that queue in order, so this hop runs after user-1's listener call: an ordering
+            // point, not a wait.
+            await MainActor.run {}
+            let changes = vendor.changes.makeAsyncIterator()
+
+            try await vendor.start(for: EvaluationContext(targetingKey: "user-2")).execute()
+            return changes
+        }
+        // The vendor is gone: its changes hold every key the switch sent, and then end.
+        var remaining = actual
+        var sent: Set<String> = []
+        while let key = try await remaining.next() {
+            sent.insert(key)
+        }
+
+        #expect(sent == expected)
     }
 
     @Test(

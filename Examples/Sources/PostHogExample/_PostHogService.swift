@@ -84,14 +84,16 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
     func identify(distinctId: String?, personProperties: [String: FlagValue]) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             try await identifies.enqueue { [self] in
-                switchPerson(to: distinctId, personProperties: personProperties)
+                // Read before the switch: a reset drops them, and the new person may not have them.
+                let heldBefore = Set(PostHogFlag.all(in: sdk).keys)
+                let resetPerson = switchPerson(to: distinctId, personProperties: personProperties)
                 // A SingleValueSubject bridges the SDK's callback: a continuation would too, but
                 // would trap should the callback ever come twice.
                 let loaded = SingleValueSubject<Bool>()
                 sdk.reloadFeatureFlags { result in
                     try? loaded.send(result.errorsLoading)
                 }
-                try record(loadFailed: try await loaded.execute())
+                try record(loadFailed: try await loaded.execute(), resetFrom: resetPerson ? heldBefore : nil)
             }
         }
         .eraseToAnyUnitOfWork()
@@ -99,14 +101,18 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
 
     /// Makes `distinctId` the SDK's person, with `personProperties` for flags, without waiting for
     /// their flags.
-    private func switchPerson(to distinctId: String?, personProperties: [String: FlagValue]) {
+    ///
+    /// - Returns: Whether the SDK was reset to a new anonymous person on the way, which drops
+    ///   every flag it held.
+    private func switchPerson(to distinctId: String?, personProperties: [String: FlagValue]) -> Bool {
         // The SDK doesn't say whether it has identified someone; once it has, its distinct ID is no
         // longer its anonymous one.
         let current = sdk.getDistinctId()
         let isIdentified = current != sdk.getAnonymousId()
         // The SDK ignores an identify while someone else is identified: switching person means
         // resetting to a new anonymous one first, as PostHog's docs say for a log-out.
-        if isIdentified, distinctId != current {
+        let resets = isIdentified && distinctId != current
+        if resets {
             sdk.reset()
         }
         // Set before identifying, so the load identify starts carries them. Reset first: the SDK
@@ -116,12 +122,18 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
         if let distinctId, distinctId != sdk.getDistinctId() {
             sdk.identify(distinctId)
         }
+        return resets
     }
 
-    /// Records how a load ended in ``status``.
+    /// Records how a load ended in ``status``, and sends every key held before or after it when
+    /// the load followed a reset or the vendor started or stopped answering.
     ///
+    /// - Parameters:
+    ///   - loadFailed: Whether the SDK said the load failed.
+    ///   - heldBefore: The keys the SDK held before it was reset to a new person for this load, or
+    ///     `nil` when it wasn't reset.
     /// - Throws: Why the load failed, when it did.
-    private func record(loadFailed: Bool) throws(PostHogVendor.Failure) {
+    private func record(loadFailed: Bool, resetFrom heldBefore: Set<String>?) throws(PostHogVendor.Failure) {
         // The SDK says only that the load failed; its `/flags` request says why.
         let failure = loadFailed ? PostHogVendor.Failure(route.latestExchange) : nil
         let status: PostHogVendor.Status = if let failure {
@@ -133,12 +145,16 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
             defer { current = status }
             return current
         }
-        // The listener may already have sent this load's keys while resolving still threw (an
+        // The listener sends only each load's diff, which misses a consumer that re-resolved at
+        // the wrong moment. It may have sent this load's keys while resolving still threw (an
         // identify's own load lands before the reload this waits for, whose diff is then empty),
-        // so a consumer that re-resolved on them got its default. Once resolving answers, every
-        // key the SDK holds goes out again, after the status is set; extra keys are allowed.
-        if !previous.answers, status.answers {
-            for key in PostHogFlag.all(in: sdk).keys.sorted() {
+        // so the consumer got its default. And a reset leaves the SDK holding no flags until the
+        // anonymous person's load lands, then the new person's: a consumer that re-resolved in
+        // between got its default too, and neither diff names a key all three people agree on.
+        // So after a reset, or once resolving starts or stops answering, every key held before
+        // or after goes out again, after the status is set; extra keys are allowed.
+        if heldBefore != nil || previous.answers != status.answers {
+            for key in (heldBefore ?? []).union(PostHogFlag.all(in: sdk).keys).sorted() {
                 flagChanges.send(key)
             }
         }
