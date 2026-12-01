@@ -72,11 +72,13 @@ small, typed, testable core that no single vendor shapes.
   be using Split alone").
 - D5. OpenFeature's Remote Evaluation Protocol (OFREP) is the first remote vendor, since one adapter
   reaches several backends (flagd, GO Feature Flag, others).
+- D6. After the first batch (Split, LaunchDarkly, Unleash, PostHog, ConfigCat, Statsig), these
+  vendors are wanted, in this order: Firebase Remote Config, Optimizely, Eppo, GrowthBook,
+  Amplitude Experiment, Flagsmith, DevCycle (owner: "All those look good"). Each follows D1: an
+  example adapter over its Swift SDK where it has one, a package module otherwise. A request for
+  one of them belongs here.
 
 ## Open questions
-- Q1. Which named vendors matter most, and in what order, beyond the first batch in the starter
-  backlog (Split, LaunchDarkly, Unleash, PostHog, ConfigCat, Statsig)? Firebase Remote Config,
-  Optimizely, Eppo, GrowthBook, Amplitude Experiment, Flagsmith, DevCycle?
 - Q3. Should locked-in values survive app relaunch (UserDefaults/file store), and scoped per user?
 - Q4. Who can trip a CircuitBreaker: only local code and overrides, or also a remote vendor flag?
   And can a tripped breaker reset itself?
