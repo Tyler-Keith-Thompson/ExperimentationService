@@ -42,7 +42,7 @@ extension FlagClient {
     public func variants<Variant: Equatable>(
         of experiment: Experiment<Variant>,
         in context: EvaluationContext = EvaluationContext()
-    ) -> some AsyncSequence<Variant, any Error> {
+    ) -> some AsyncSequence<Variant, any Error> & Sendable {
         values(of: experiment.flag, in: context)
     }
 }

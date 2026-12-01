@@ -174,9 +174,13 @@ public struct FlagClient: Sendable {
     public func values<Value: Equatable>(
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
-    ) -> some AsyncSequence<Value, any Error> {
+    ) -> some AsyncSequence<Value, any Error> & Sendable {
         // Afluent has no operator to put one sequence after another, to interleave several or to
         // drop repeats, so `chain`, `merge` and `removeDuplicates` come from swift-async-algorithms.
+        // The result is Sendable, so callers can pass it to those operators in turn: `Deferred`
+        // holds only a `@Sendable` closure, and `removeDuplicates` keeps a Sendable base Sendable.
+        // `Deferred` needs a Sendable upstream, which the `AsyncIteratorSequence` over each
+        // `changes` iterator is, because an `AnyAsyncSequence`'s iterator is Sendable.
         Deferred {
             // Listen to every source before resolving the current value, so a change made in
             // between is heard. `merge` takes at most three sequences and there may be any number
@@ -319,7 +323,7 @@ public struct FlagClient: Sendable {
     /// - Throws: Whatever ``CircuitBreakerStore/changes`` throws. Cancelling the iterating task
     ///   ends the sequence, or throws `CancellationError` from it.
     /// - Complexity: One state read per change reported for `breaker`.
-    public func states(of breaker: CircuitBreaker) -> some AsyncSequence<CircuitBreaker.State, any Error> {
+    public func states(of breaker: CircuitBreaker) -> some AsyncSequence<CircuitBreaker.State, any Error> & Sendable {
         Deferred {
             // Listen before reading the current state, so a change made in between is heard.
             let changes = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())

@@ -681,7 +681,6 @@
   },
   "staticignoreskey": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientLockTests/unlockedFollowsVendor()",
       "FlagClientOverrideTests/removeAllOverrides()",
       "FlagClientOverrideTests/removeAllOverridesEmits()",
       "FlagClientPropertyTests/breakerMatchesLookup()",
