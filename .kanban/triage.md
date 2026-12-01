@@ -2,7 +2,7 @@
 
 ## What it is
 A vendor-agnostic Swift library for feature flags, A/B tests and experiments, for apps and services
-on every platform Swift runs on (Apple platforms and Linux). App code asks one typed API for a value
+on every platform Swift runs on (Apple platforms, Linux, WebAssembly, Android and Windows; D9). App code asks one typed API for a value
 and listens to its changes through Afluent, whichever vendor answers behind it. It optimizes for a
 small, typed, testable core that no single vendor shapes.
 
@@ -94,8 +94,11 @@ small, typed, testable core that no single vendor shapes.
   Traffluent events, so an app that doesn't use Traffluent doesn't link it. Delivering the events
   stays Traffluent's job. (Rejected: the hook alone, which leaves every app to write the same
   events.)
+- D9. WebAssembly, Android and Windows are supported platforms alongside Apple and Linux (owner:
+  "Yes"). The core, the package vendor modules and the testing module build on every one of them;
+  only view modules (SwiftUI) and SDK example adapters may be platform-limited (D1). A request to
+  add CI or fix a build on one of these platforms belongs here.
 
 ## Open questions
-- Q6. Platforms beyond Apple and Linux: WebAssembly, Android, Windows?
 - Q7. Should flags be declared with a macro (`@FeatureFlag`) or plain types only?
 - Q8. Server-side use (many users per process, per-request context) as a goal, or app-first only?
