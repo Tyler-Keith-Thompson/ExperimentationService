@@ -105,6 +105,11 @@ small, typed, testable core that no single vendor shapes.
   every flag for the DebugDrawer plugin without listing each one; that goes through the owner's
   LinkerSets library rather than a macro of this package's own. A request for a macro that adds
   something real belongs here. (Rejected: `@FeatureFlag` deriving keys from names.)
+- D11. Server-side use is a goal alongside apps (owner: "Server side is a goal"): one process
+  serves many users, each request evaluating flags in its own `EvaluationContext`. So nothing in
+  the core may assume one user per process. Evaluation takes the context as an argument, locks
+  (D3) and breakers are safe under concurrent requests, and a remote vendor offers a way to
+  answer for many contexts, not only the one it fetched. A request that makes server use work
+  or faster belongs here.
 
 ## Open questions
-- Q8. Server-side use (many users per process, per-request context) as a goal, or app-first only?
