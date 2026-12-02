@@ -38,7 +38,7 @@ struct LockingInAValueArticleTests {
         let expectedLock: LockedValue? = .default
 
         let actualLock = client.lock(banner)
-        let actualStored = client.locks.value(forKey: "holiday-banner")
+        let actualStored = client.locks.value(for: LockKey(flagKey: "holiday-banner"))
         vendor.updateValue(.bool(true), forKey: "holiday-banner")
         let actualAfterChange = client.value(of: banner)
 
@@ -50,7 +50,7 @@ struct LockingInAValueArticleTests {
     @Test("A client given saved locks answers with them over its vendor")
     func savedLocks() {
         let vendor = StaticVendor(["checkout-layout": .string("stepped")])
-        let saved = InMemoryLockStore(["checkout-layout": .value(.string("single-page"))])
+        let saved = InMemoryLockStore([LockKey(flagKey: "checkout-layout"): .value(.string("single-page"))])
         let client = FlagClient(vendor: vendor, locks: saved)
         let expected = "single-page"
 

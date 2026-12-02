@@ -196,7 +196,7 @@ MODULES = [
     ("FeatureFlags", "Core", "FeatureFlag, Experiment, Vendor, StaticVendor, OverrideStore, LockStore, CircuitBreaker and FlagClient: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change.", ["mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms"]),
     # Vendors
     ("JSONVendorModule", "Vendors", "JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.", ["FeatureFlags"]),
-    ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
+    ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), for its own context or any other a server asks about, caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test; VendorConformance: a check that a vendor keeps the rules of Vendor.", ["FeatureFlags", "afluent/Afluent"]),
     # Integrations
@@ -327,11 +327,12 @@ EXECUTABLES = [
 TEST_TARGETS = [
     ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "afluent/AfluentTesting", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks", "swift-property-based/PropertyBased"]),
     ("JSONVendorModuleTests", ["JSONVendorModule", "FeatureFlags", "FeatureFlagsTesting", TEST_SUPPORT, "afluent/Afluent", "swift-property-based/PropertyBased"]),
-    ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
+    ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsTraffluentTests", ["FeatureFlagsTraffluent", "FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros", "traffluent/Sessions", "traffluent/Persistence", "traffluent/TrackerTesting", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "linkersets/LinkerSets"]),
-    (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting"]),
+    # The OFREP samples make a vendor inside withTestContainer, over a mocked client and a TestClock.
+    (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting", "dependencyinjection/DependencyInjection", "restservice/RESTService", "restservice/RESTServiceURLSession", "mockable/Mockable", "swift-clocks/Clocks"]),
 ]
 
 # Executables a test target runs as child processes, by test target name, each by name from

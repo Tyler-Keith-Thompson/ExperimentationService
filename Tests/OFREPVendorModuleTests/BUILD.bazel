@@ -26,6 +26,7 @@ swift_library(
         "@swiftpkg_restservice//:RESTService",
         "@swiftpkg_restservice//:RESTServiceURLSession",
         "@swiftpkg_afluent//:Afluent",
+        "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_clocks//:Clocks",

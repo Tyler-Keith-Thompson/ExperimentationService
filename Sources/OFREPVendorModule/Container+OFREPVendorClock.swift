@@ -4,10 +4,12 @@ import DependencyInjection
 // Named after the module rather than `clock`, as an application's own `Container.clock` would
 // otherwise collide with it wherever both modules are imported.
 extension Container {
-    /// The clock an ``OFREPVendor`` polls on; a `ContinuousClock` by default.
+    /// The clock an ``OFREPVendor`` keeps time on; a `ContinuousClock` by default.
     ///
-    /// A vendor resolves it once, when it is made. Register another to control the polling, such
-    /// as a `TestClock` that a test advances:
+    /// It times the polling interval, how old each context's evaluations are against its
+    /// `maxAge`, and how long a server's `Retry-After` holds requests back. A vendor resolves it
+    /// once, when it is made. Register another to control those times, such as a `TestClock` that
+    /// a test advances:
     ///
     /// ```swift
     /// let clock = TestClock()

@@ -95,7 +95,7 @@ struct FlagClientVendorBreakerTests {
         let sut = FlagClient(
             vendor: StaticVendor(["payments-kill": .bool(false)]),
             overrides: InMemoryOverrideStore(["payments-kill": .bool(true)]),
-            locks: InMemoryLockStore(["payments-kill": .value(.bool(true))])
+            locks: InMemoryLockStore([LockKey(flagKey: "payments-kill"): .value(.bool(true))])
         )
         let expected = CircuitBreaker.State.reset
 

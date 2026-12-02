@@ -52,7 +52,7 @@ struct FlagClientCircuitBreakerTests {
         let overrides = MockOverrideStore()
         given(overrides).value(forKey: .any).willReturn(.bool(true))
         let locks = MockLockStore()
-        given(locks).value(forKey: .any).willReturn(.value(.bool(true)))
+        given(locks).value(for: .any).willReturn(.value(.bool(true)))
         let sut = FlagClient(
             vendor: vendor,
             overrides: overrides,
@@ -66,7 +66,7 @@ struct FlagClientCircuitBreakerTests {
         #expect(actual == expected)
         verify(vendor).resolve(.any, in: .any).called(.never)
         verify(overrides).value(forKey: .any).called(.never)
-        verify(locks).value(forKey: .any).called(.never)
+        verify(locks).value(for: .any).called(.never)
     }
 
     @Test("The client asks the breakers for each breaker guarding the flag, once")
@@ -140,8 +140,8 @@ struct FlagClientCircuitBreakerTests {
             .value(forKey: .any).willReturn(nil)
         let locks = MockLockStore()
         given(locks)
-            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
-            .value(forKey: .any).willReturn(nil)
+            .changes.willReturn([LockKey]().async.eraseToAnyAsyncSequence())
+            .value(for: .any).willReturn(nil)
         let changes = PassthroughSubject<String>()
         let breakers = MockCircuitBreakerStore()
         given(breakers)
@@ -257,7 +257,7 @@ struct FlagClientCircuitBreakerTests {
         let actual = sut.evaluation(of: flag)
 
         #expect(actualLocked == expectedLocked)
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
         #expect(actual == expected)
     }
 

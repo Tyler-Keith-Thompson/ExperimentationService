@@ -35,7 +35,7 @@ struct FlagClientLockTests {
         let actual = sut.lock(flag)
 
         #expect(actual == expected)
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
     }
 
     @Test("Unlocking gives the flag the vendor's current value again")
@@ -116,7 +116,7 @@ struct FlagClientLockTests {
         let actual = sut.lock(flag)
 
         #expect(actual == expected)
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
     }
 
     @Test("A flag never locked follows the vendor's changes")
@@ -139,7 +139,7 @@ struct FlagClientLockTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let vendor = MockVendor()
         given(vendor).resolve(.any, in: .any).willReturn(.bool(false))
-        let sut = FlagClient(vendor: vendor, locks: InMemoryLockStore(["new-checkout": .value(.bool(true))]))
+        let sut = FlagClient(vendor: vendor, locks: InMemoryLockStore([LockKey(flagKey: "new-checkout"): .value(.bool(true))]))
         let expected = FlagEvaluation(value: true, reason: .locked)
 
         let actual = sut.evaluation(of: flag)
@@ -151,7 +151,7 @@ struct FlagClientLockTests {
     @Test("A flag locked at its default has its default value, for reason locked")
     func lockedAtDefault() {
         let flag = FeatureFlag("limit", default: 7)
-        let sut = FlagClient(vendor: StaticVendor(["limit": .int(1)]), locks: InMemoryLockStore(["limit": .default]))
+        let sut = FlagClient(vendor: StaticVendor(["limit": .int(1)]), locks: InMemoryLockStore([LockKey(flagKey: "limit"): .default]))
         let expected = FlagEvaluation(value: 7, reason: .locked)
 
         let actual = sut.evaluation(of: flag)
@@ -174,7 +174,7 @@ struct FlagClientLockTests {
         let actual = sut.evaluation(of: flag)
 
         #expect(actualLocked == expectedLocked)
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
         #expect(actual == expected)
     }
 
@@ -191,7 +191,7 @@ struct FlagClientLockTests {
         sut.lock(flag)
         let actual = sut.evaluation(of: flag)
 
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
         #expect(actual == expected)
     }
 
@@ -203,7 +203,7 @@ struct FlagClientLockTests {
         let expectedStored: LockedValue? = .default
 
         sut.lock(flag)
-        let actual = locks.value(forKey: "new-checkout")
+        let actual = locks.value(for: LockKey(flagKey: "new-checkout"))
 
         #expect(actual == expectedStored)
     }
@@ -222,7 +222,7 @@ struct FlagClientLockTests {
         let actual = sut.lock(flag)
 
         #expect(actual == expected)
-        #expect(locks.value(forKey: "limit") == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
     }
 
     @Test("Locking asks the vendor for the flag's key in the context it is given, once")
@@ -254,7 +254,7 @@ struct FlagClientLockTests {
     @Test("Unlocking a flag never locked leaves the flag and the other locks as they were")
     func unlockNeverLocked() {
         let flag = FeatureFlag("new-checkout", default: false)
-        let locks = InMemoryLockStore(["limit": .value(.int(1))])
+        let locks = InMemoryLockStore([LockKey(flagKey: "limit"): .value(.int(1))])
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]), locks: locks)
         let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
         let expectedStored: LockedValue? = .value(.int(1))
@@ -263,8 +263,8 @@ struct FlagClientLockTests {
         let actual = sut.evaluation(of: flag)
 
         #expect(actual == expected)
-        #expect(locks.value(forKey: "limit") == expectedStored)
-        #expect(locks.value(forKey: "new-checkout") == nil)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedStored)
+        #expect(locks.value(for: LockKey(flagKey: "new-checkout")) == nil)
     }
 
     @Test("Unlocking one flag leaves the others' locks")
@@ -273,7 +273,7 @@ struct FlagClientLockTests {
         let limit = FeatureFlag("limit", default: 0)
         let sut = FlagClient(
             vendor: StaticVendor([:]),
-            locks: InMemoryLockStore(["new-checkout": .value(.bool(true)), "limit": .value(.int(5))])
+            locks: InMemoryLockStore([LockKey(flagKey: "new-checkout"): .value(.bool(true)), LockKey(flagKey: "limit"): .value(.int(5))])
         )
         let expected = FlagEvaluation(value: 5, reason: .locked)
 
@@ -288,7 +288,7 @@ struct FlagClientLockTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(
             vendor: StaticVendor(["new-checkout": .bool(true)]),
-            locks: InMemoryLockStore(["new-checkout": .value(.string("yes"))])
+            locks: InMemoryLockStore([LockKey(flagKey: "new-checkout"): .value(.string("yes"))])
         )
         let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
@@ -300,12 +300,12 @@ struct FlagClientLockTests {
     @Test("Locking a flag whose stored lock its type can't hold locks it again")
     func lockReplacesMismatchedLock() {
         let flag = FeatureFlag("new-checkout", default: false)
-        let locks = InMemoryLockStore(["new-checkout": .value(.string("yes"))])
+        let locks = InMemoryLockStore([LockKey(flagKey: "new-checkout"): .value(.string("yes"))])
         let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]), locks: locks)
         let expectedStored: LockedValue? = .value(.bool(true))
 
         sut.lock(flag)
-        let actual = locks.value(forKey: "new-checkout")
+        let actual = locks.value(for: LockKey(flagKey: "new-checkout"))
 
         #expect(actual == expectedStored)
     }
@@ -315,7 +315,7 @@ struct FlagClientLockTests {
         let flag = FeatureFlag("new-checkout", default: false)
         let sut = FlagClient(
             vendor: StaticVendor(["new-checkout": .bool(true)]),
-            locks: InMemoryLockStore(["other": .value(.bool(false))])
+            locks: InMemoryLockStore([LockKey(flagKey: "other"): .value(.bool(false))])
         )
         let expected = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
 
@@ -349,8 +349,8 @@ struct FlagClientLockTests {
             .value(forKey: .any).willReturn(nil)
         let locks = MockLockStore()
         given(locks)
-            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
-            .value(forKey: .any).willReturn(.value(.int(1)))
+            .changes.willReturn([LockKey]().async.eraseToAnyAsyncSequence())
+            .value(for: .any).willReturn(.value(.int(1)))
         let breakers = MockCircuitBreakerStore()
         given(breakers).changes.willReturn([String]().async.eraseToAnyAsyncSequence())
         let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks, breakers: breakers)
@@ -376,11 +376,11 @@ struct FlagClientLockTests {
     func lockChangesFailureIsThrown() async throws {
         struct ChangesFailed: Error {}
         let flag = FeatureFlag("limit", default: 0)
-        let changes = PassthroughSubject<String>()
+        let changes = PassthroughSubject<LockKey>()
         let locks = MockLockStore()
         given(locks)
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
-            .value(forKey: .any).willReturn(nil)
+            .value(for: .any).willReturn(nil)
         let sut = FlagClient(vendor: StaticVendor(["limit": .int(1)]), locks: locks)
         var iterator = sut.values(of: flag).makeAsyncIterator()
         _ = try await iterator.next()

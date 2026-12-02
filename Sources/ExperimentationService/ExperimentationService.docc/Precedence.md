@@ -12,7 +12,7 @@ flag:
 |---|---|
 | A ``/FeatureFlags/CircuitBreaker`` guarding the flag that app code, an override, its vendor flag or a health check has tripped, which gives its off value | ``/FeatureFlags/FlagEvaluation/Reason/circuitBreaker`` |
 | An override in the client's ``/FeatureFlags/OverrideStore`` | ``/FeatureFlags/FlagEvaluation/Reason/override`` |
-| The value the flag was locked at in the client's ``/FeatureFlags/LockStore`` | ``/FeatureFlags/FlagEvaluation/Reason/locked`` |
+| The value the flag was locked at for the context's subject in the client's ``/FeatureFlags/LockStore`` | ``/FeatureFlags/FlagEvaluation/Reason/locked`` |
 | The first vendor, in priority order, whose answer the flag's type holds | ``/FeatureFlags/FlagEvaluation/Reason/resolved(by:)``, with the vendor's ``/FeatureFlags/Vendor/name`` |
 | The flag's default value | ``/FeatureFlags/FlagEvaluation/Reason/default``, or ``/FeatureFlags/FlagEvaluation/Reason/error(_:)`` when a vendor threw or answered with another type |
 

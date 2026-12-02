@@ -20,10 +20,12 @@ import AsyncAlgorithms
 /// fallback.evaluation(of: FeatureFlag("dark-mode", default: false))  // true, resolved by "bundled"
 /// ```
 ///
-/// ``lock(_:in:)`` keeps a flag at the value it has when a feature starts, whatever the vendors
-/// answer later, until ``unlock(_:)`` ends the lock. ``trip(_:by:)`` shuts off every flag a breaker
-/// guards, until ``reset(_:by:)``; a breaker's vendor flag (``CircuitBreaker/vendorKey``) and a
-/// failing health check (``monitor(_:every:clock:healthCheck:)``) trip it too.
+/// ``lock(_:in:)`` keeps a flag at the value it has for a subject when a feature starts, whatever
+/// the vendors answer later, until ``unlock(_:in:)`` ends the lock. Each subject, by its context's
+/// targeting key, has locks of its own, so one client serves many. ``trip(_:by:)`` shuts off every
+/// flag a breaker guards, until ``reset(_:by:)``; a breaker's vendor flag
+/// (``CircuitBreaker/vendorKey``) and a failing health check
+/// (``monitor(_:every:clock:healthCheck:)``) trip it too.
 /// ``values(of:in:)`` streams a flag's value as the vendors' values, the overrides, the locks and
 /// its breakers change, and ``states(of:in:)`` streams a breaker's state. Given an
 /// ``ExposureReporter``, the client reports each value app code reads as an ``Exposure``.
@@ -33,8 +35,8 @@ public struct FlagClient: Sendable {
     public let vendors: [any Vendor]
     /// The overrides that take the place of the vendors' answers.
     public let overrides: any OverrideStore
-    /// The values flags were locked at, which take the place of the vendors' answers below the
-    /// overrides.
+    /// The values flags were locked at for each subject, which take the place of the vendors'
+    /// answers below the overrides.
     public let locks: any LockStore
     /// The state of each circuit breaker, which shuts off the flags it guards above everything
     /// else.
@@ -125,7 +127,8 @@ public struct FlagClient: Sendable {
         if let override = overrides.value(forKey: flag.key), let value = try? Value(flagValue: override) {
             return FlagEvaluation(value: value, reason: .override)
         }
-        if let locked = locks.value(forKey: flag.key), let value = flag.value(lockedAt: locked) {
+        if let locked = locks.value(for: LockKey(flagKey: flag.key, targetingKey: context.targetingKey)),
+           let value = flag.value(lockedAt: locked) {
             return FlagEvaluation(value: value, reason: .locked)
         }
         var firstFailure: FlagEvaluation<Value>.ErrorCode?
@@ -163,12 +166,13 @@ public struct FlagClient: Sendable {
 
     /// The value of `flag` for `context`, then its value again each time it changes.
     ///
-    /// Each value is resolved as ``value(of:in:)`` resolves it, after every change any vendor, the
-    /// override store or the lock store reports for `flag`'s key or the vendor key of a breaker
-    /// guarding it, and every change the circuit breaker store reports for a breaker guarding
-    /// `flag`. So a key every vendor stops answering for, or fails to resolve, gives `flag`'s
-    /// default value, a locked flag keeps its value until it is unlocked, and a tripped breaker
-    /// gives its off value until every source that tripped it resets it. A value equal
+    /// Each value is resolved as ``value(of:in:)`` resolves it, after every change any vendor or the
+    /// override store reports for `flag`'s key or the vendor key of a breaker guarding it, every
+    /// change the lock store reports for `flag`'s lock for `context`'s subject, and every change
+    /// the circuit breaker store reports for a breaker guarding `flag`. So a key every vendor stops
+    /// answering for, or fails to resolve, gives `flag`'s default value, a locked flag keeps its
+    /// value until it is unlocked, and a tripped breaker gives its off value until every source
+    /// that tripped it resets it. A value equal
     /// to the one before it isn't repeated, so a change in a vendor that a higher-priority vendor's
     /// answer shadows emits nothing. Nothing is resolved until the first element is requested, and
     /// each iteration resolves on its own. Each element emitted reports one ``Exposure`` of kind
@@ -218,7 +222,11 @@ public struct FlagClient: Sendable {
             // erased so the fold has one type.
             let vendorChanges = vendors.map { AsyncIteratorSequence($0.changes.makeAsyncIterator()) }
             let overrideChanges = AsyncIteratorSequence(overrides.changes.makeAsyncIterator())
+            // A lock is a subject's own, so another subject's lock of the same flag wakes nothing.
+            let targetingKey = context.targetingKey
             let lockChanges = AsyncIteratorSequence(locks.changes.makeAsyncIterator())
+                .filter { $0.targetingKey == targetingKey }
+                .map(\.flagKey)
             let breakerChanges = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())
             let keyChanges = vendorChanges.reduce(merge(overrideChanges, lockChanges).eraseToAnyAsyncSequence()) {
                 merge($0, $1).eraseToAnyAsyncSequence()
@@ -266,15 +274,18 @@ public struct FlagClient: Sendable {
         overrides.removeAll()
     }
 
-    /// Locks `flag` at the value it has below its override, the first vendor answer its type holds
-    /// or its default, so it keeps that value whatever the vendors answer later, until
-    /// ``unlock(_:)``; and reports
-    /// the change to the listeners of `flag`'s ``values(of:in:)``.
+    /// Locks `flag` for `context`'s subject at the value it has below its override, the first
+    /// vendor answer its type holds or its default, so it keeps that value for that subject
+    /// whatever the vendors answer later, until ``unlock(_:in:)``; and reports the change to the
+    /// listeners of `flag`'s ``values(of:in:)`` for that subject.
     ///
-    /// Call it when a feature starts, so the feature keeps the value it started with. A flag
-    /// already locked keeps the value it was locked at. An override still takes the place of the
-    /// locked value while it is set, and is never what a flag is locked at; so does a tripped
-    /// breaker's off value, and resetting the breaker gives the flag its locked value.
+    /// Call it when a feature starts, so the feature keeps the value it started with. The lock is
+    /// kept under `flag`'s key and `context`'s targeting key, so another subject's evaluation never
+    /// sees it, and every context without a targeting key shares the anonymous subject's locks. A
+    /// flag already locked for the subject keeps the value it was locked at. An override still
+    /// takes the place of the locked value while it is set, and is never what a flag is locked
+    /// at; so does a tripped breaker's off value, and resetting the breaker gives the flag its
+    /// locked value.
     ///
     /// ```swift
     /// let isOn = client.lock(FeatureFlag("new-checkout", default: false))
@@ -282,7 +293,8 @@ public struct FlagClient: Sendable {
     ///
     /// - Parameters:
     ///   - flag: The flag to lock.
-    ///   - context: Who and what the flag is evaluated for when it is locked.
+    ///   - context: Who and what the flag is evaluated for when it is locked, whose targeting key
+    ///     the lock is kept under.
     /// - Returns: `flag`'s value from now on, as ``value(of:in:)`` gives it: a tripped breaker's
     ///   off value, else its override, else the value it is locked at. Like ``value(of:in:)``, it
     ///   reports one ``Exposure`` of kind ``Exposure/Kind/flag`` to ``reporter``.
@@ -294,18 +306,38 @@ public struct FlagClient: Sendable {
         // A lock the flag's type can't hold is replaced, as evaluating skips it. Reading then
         // storing isn't atomic, so two locks of one flag at the same moment may both store, the
         // later winning; both hold the value the flag had at that moment.
-        if locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil {
-            locks.updateValue(lockedValue(of: flag, in: context), forKey: flag.key)
+        let key = LockKey(flagKey: flag.key, targetingKey: context.targetingKey)
+        if locks.value(for: key).flatMap(flag.value(lockedAt:)) == nil {
+            locks.updateValue(lockedValue(of: flag, in: context), for: key)
         }
         return value(of: flag, in: context)
     }
 
-    /// Ends `flag`'s lock, so the vendors answer for it again, and reports the change to the
-    /// listeners of `flag`'s ``values(of:in:)``.
+    /// Ends `flag`'s lock for `context`'s subject, so the vendors answer for it again, and reports
+    /// the change to the listeners of `flag`'s ``values(of:in:)`` for that subject.
     ///
-    /// - Parameter flag: The flag to unlock.
-    public func unlock<Value>(_ flag: FeatureFlag<Value>) {
-        locks.removeValue(forKey: flag.key)
+    /// Other subjects' locks of `flag` stay.
+    ///
+    /// - Parameters:
+    ///   - flag: The flag to unlock.
+    ///   - context: The context whose subject's lock to end.
+    public func unlock<Value>(_ flag: FeatureFlag<Value>, in context: EvaluationContext = EvaluationContext()) {
+        locks.removeValue(for: LockKey(flagKey: flag.key, targetingKey: context.targetingKey))
+    }
+
+    /// Ends every lock of `context`'s subject, and reports each to the listeners of its flag's
+    /// ``values(of:in:)`` for that subject.
+    ///
+    /// A server calls it when a subject's session ends, so its lock store doesn't keep the locks
+    /// of every subject it has served. Other subjects' locks stay.
+    ///
+    /// ```swift
+    /// client.unlockAll(in: EvaluationContext(targetingKey: "user-42"))
+    /// ```
+    ///
+    /// - Parameter context: The context whose subject's locks to end.
+    public func unlockAll(in context: EvaluationContext) {
+        locks.removeAll(forTargetingKey: context.targetingKey)
     }
 
     // What `flag` is locked at: the first vendor answer `flag`'s type holds, else its default.

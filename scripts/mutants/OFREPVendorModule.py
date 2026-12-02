@@ -16,6 +16,9 @@ O = "Outcome.swift"
 A = "Attempt.swift"
 Q = "BulkEvaluationRequest.swift"
 R = "BulkEvaluationResponse.swift"
+E = "EvaluationCaches.swift"
+L = "OFREPVendor+ContextCacheLimits.swift"
+F = "Fetch.swift"
 
 MUTANTS = [
     # Making the vendor
@@ -31,14 +34,17 @@ MUTANTS = [
            "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),
     # Refreshing
     Mutant("contextignored", V, "refresh(changingContextTo: context)", "refresh(changingContextTo: nil)"),
-    Mutant("reportsnothing", V, "changedKeys.send(key)", "_ = key", mode="stmt"),
+    # nth=0 of `changedKeys.send(key)` is a fetch for another context's (recordOther), nth=1 a
+    # refresh's (record).
+    Mutant("otherreportsnothing", V, "changedKeys.send(key)", "_ = key", mode="stmt", nth=0),
+    Mutant("reportsnothing", V, "changedKeys.send(key)", "_ = key", mode="stmt", nth=1),
     # Polling
     Mutant("nonpositiveaccepted", V, "interval > .zero", "true"),
     # shorterwait comes first, so the two after it pick the original inside its schema (nth=1).
-    Mutant("shorterwait", V, "max(start.advanced(by: interval), cache.withLock { $0.notBefore } ?? start)",
-           "min(start.advanced(by: interval), cache.withLock { $0.notBefore } ?? start)"),
+    Mutant("shorterwait", V, "max(start.advanced(by: interval), otherContexts.withLock { $0.hold?.until } ?? start)",
+           "min(start.advanced(by: interval), otherContexts.withLock { $0.hold?.until } ?? start)"),
     Mutant("ignoresinterval", V, "start.advanced(by: interval)", "start", nth=1),
-    Mutant("ignoresretryafter", V, "cache.withLock { $0.notBefore } ?? start", "start", nth=1),
+    Mutant("ignoresretryafter", V, "otherContexts.withLock { $0.hold?.until } ?? start", "start", nth=1),
     # Resolving
     # `throw .failed` is the failed state's (nth=0), then a flag the server answered with an error
     # (nth=1); failedisnotready's schema adds a `throw .notReady` after the not-loaded one.
@@ -61,7 +67,6 @@ MUTANTS = [
     Mutant("diffreportsnothing", C, "previous.keysDiffering(from: evaluations)", "[String]()"),
     Mutant("notmodifiedwithoutetag", C, "attempt.eTag != nil", "true"),
     Mutant("staleasfailed", C, "state.snapshot.map { .stale($0, failure) } ?? .failed(failure)", "State.failed(failure)"),
-    Mutant("retryafterdropped", C, "retryAfter.map { attempt.sentAt.advanced(by: $0) }", "nil"),
     Mutant("reportsunchanged", C, "self[$0] != other[$0]", "true"),
     Mutant("missesremoved", C, "Set(keys).union(other.keys)", "Set(other.keys)"),
     Mutant("missesadded", C, "Set(keys).union(other.keys)", "Set(keys)"),
@@ -94,4 +99,69 @@ MUTANTS = [
     Mutant("emptyerrorcodefails", R, "!errorCode.isEmpty", "true"),
     Mutant("malformedaccepted", R, "throw .malformedResponse", "throw .unexpectedStatus", mode="stmt"),
     Mutant("changesneverend", V, "changedKeys.send(completion: .finished)", "_ = changedKeys", mode="stmt"),
+    # Contexts other than the vendor's own, and the vendor's own as prepare(for:) fetches it.
+    # Unplanted: waiting with the subject's `execute()` rather than `toAsyncSequence()`, which
+    # differs only when a cancelled waiter and a later one overlap a fetch, which no deterministic
+    # test arranges; the outcome a cancelled exchange gives, as nothing cancels the tasks that run
+    # one; and the guard for a finished fetch's missing entry, which no entry in flight can be.
+    Mutant("limitsdropped", V, "EvaluationCaches(limits: contextCacheLimits)", "EvaluationCaches(limits: .default)"),
+    Mutant("emptynotown", V, "context == EvaluationContext() || context == self.context", "context == self.context"),
+    Mutant("ownnotown", V, "context == EvaluationContext() || context == self.context", "context == EvaluationContext()"),
+    Mutant("everycontextown", V, "context == EvaluationContext() || context == self.context", "true"),
+    # `start(fetch)` is the resolve's (nth=0), then the prepare's (nth=1).
+    Mutant("resolveneverfetches", V, "start(fetch)", "_ = fetch", mode="stmt", nth=0),
+    Mutant("preparenofetch", V, "start(fetch)", "_ = fetch", mode="stmt", nth=1),
+    Mutant("prepareownnofetch", V, "startOwn(fetch)", "_ = fetch", mode="stmt"),
+    Mutant("prepareownneverages", V, "$0.limits.maxAge", "Duration.seconds(1_000_000)"),
+    # `$0.hold?.until` is the own prepare's (nth=0); polling's sits inside shorterwait's schema.
+    Mutant("prepareownignoreshold", V, "$0.hold?.until", "AnyClock<Duration>.Instant?.none", nth=0),
+    Mutant("prepareneverwaits", V, "!use.hasFetched", "false"),
+    Mutant("preparealwayswaits", V, "!use.hasFetched", "true"),
+    # `try? fetch.done.send()` is another context's fetch's (nth=0), then the own one's (nth=1).
+    Mutant("otherdonenotsent", V, "try? fetch.done.send()", "_ = fetch", mode="stmt", nth=0),
+    Mutant("owndonenotsent", V, "try? fetch.done.send()", "_ = fetch", mode="stmt", nth=1),
+    Mutant("ownfetchnotrecorded", V, "try? record(Exchange(attempt: fetch.attempt, outcome: outcome))", "_ = outcome", mode="stmt"),
+    Mutant("ownfetchneverends", V, "cache.withLock { $0.endFetch() }", "_ = fetch", mode="stmt"),
+    Mutant("refreshignoreshold", V, "otherContexts.withLock({ $0.failureHolding(at: now) })", "OFREPVendor.Failure?.none"),
+    Mutant("ownretryafternotheld", V, "otherContexts.withLock { $0.holdRequests(after: exchange.outcome, of: exchange.attempt) }",
+           "_ = exchange", mode="stmt"),
+    Mutant("preparenowait", F, "_ = try? await waiting.next()", "_ = waiting", mode="stmt"),
+    # One context's fetches
+    Mutant("neveraged", C, "now >= $0.advanced(by: maxAge)", "false"),
+    Mutant("alwaysaged", C, "now >= $0.advanced(by: maxAge)", "true"),
+    Mutant("agedlate", C, "now >= $0.advanced(by: maxAge)", "now > $0.advanced(by: maxAge)"),
+    Mutant("holdignored", C, "notBefore.map { now < $0 } ?? false", "false"),
+    Mutant("heldpastwait", C, "now < $0", "now <= $0"),
+    Mutant("fetchwhilefetching", C, "inFlight == nil", "true"),
+    Mutant("fetchingnotmarked", C, "inFlight = started", "_ = started", mode="stmt"),
+    Mutant("alwaysfetched", C, "fetchedAt != nil", "true"),
+    Mutant("neverfetched", C, "fetchedAt != nil", "false"),
+    Mutant("fetchtimenotkept", C, "fetchedAt = attempt.sentAt", "_ = attempt", mode="stmt"),
+    Mutant("endfetchkeepsinflight", C, "inFlight = nil", "_ = inFlight", mode="stmt"),
+    # The evaluations kept for other contexts
+    Mutant("lookupanswersnil", E, "entries[context]?.cache.value(of: key) ?? nil", "nil"),
+    Mutant("usenotrecorded", E, "entry.lastUse = uses", "_ = uses", mode="stmt"),
+    Mutant("otherholdignored", E, "hold?.until", "AnyClock<Duration>.Instant?.none"),
+    Mutant("neverdrops", E, "entries.count > limits.countLimit", "false"),
+    Mutant("dropsatlimit", E, "entries.count > limits.countLimit", "entries.count >= limits.countLimit"),
+    Mutant("dropsinflight", E, "$0.value.cache.inFlight == nil", "true"),
+    Mutant("dropsjustused", E, "$0.key != used", "true"),
+    Mutant("dropsmostrecent", E, "$0.value.lastUse < $1.value.lastUse", "$0.value.lastUse > $1.value.lastUse"),
+    Mutant("otherfetchneverends", E, "entry.cache.endFetch()", "_ = entry", mode="stmt"),
+    Mutant("otherretryafternotheld", E, "holdRequests(after: outcome, of: fetch.attempt)", "_ = outcome", mode="stmt"),
+    # The Retry-After hold
+    # Each mutant whose original holds another's comes first, so the inner one finds its original
+    # once, inside the outer one's schema.
+    Mutant("holdnotkept", E, "hold = Hold(until: until, failure: failure)", "_ = until", mode="stmt"),
+    Mutant("holdnevertaken", E, "hold.map({ until > $0.until }) ?? true", "false"),
+    Mutant("holdshortened", E, "until > $0.until", "true"),
+    Mutant("holdneverpasses", E, "now < $0.until ? $0.failure : nil", "$0.failure"),
+    Mutant("heldatwaitsend", E, "now < $0.until", "now <= $0.until"),
+    # ContextCacheLimits
+    Mutant("countlimitunchecked", L, "countLimit > 0", "true"),
+    Mutant("maxageunchecked", L, "maxAge > .zero", "true"),
+    Mutant("countlimitdropped", L, "countLimit = validCountLimit", "countLimit = 1", mode="stmt"),
+    Mutant("maxagedropped", L, "self.maxAge = maxAge", "self.maxAge = .seconds(1)", mode="stmt"),
+    Mutant("defaultcountwrong", L, "1_000", "1"),
+    Mutant("defaultagewrong", L, ".seconds(60)", ".seconds(1)"),
 ]

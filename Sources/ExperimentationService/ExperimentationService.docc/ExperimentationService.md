@@ -31,6 +31,7 @@ print(client.value(of: newCheckout))  // true
 - <doc:ComposingVendors>
 - <doc:WritingAVendor>
 - <doc:ReportingExposures>
+- <doc:ServerSideUse>
 
 ### Modules
 

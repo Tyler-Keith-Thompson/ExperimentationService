@@ -20,6 +20,11 @@ swift_library(
     deps = [
         "//Sources/ExperimentationService",
         "//Sources/FeatureFlagsTesting",
+        "@swiftpkg_dependencyinjection//:DependencyInjection",
+        "@swiftpkg_restservice//:RESTService",
+        "@swiftpkg_restservice//:RESTServiceURLSession",
+        "@swiftpkg_mockable//:Mockable",
+        "@swiftpkg_swift_clocks//:Clocks",
     ],
 )
 

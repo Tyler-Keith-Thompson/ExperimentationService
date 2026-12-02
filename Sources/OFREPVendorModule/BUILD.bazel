@@ -3,7 +3,7 @@
 load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.
+# OFREPVendor: a vendor that evaluates flags through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), for its own context or any other a server asks about, caches the results, refreshes them on a clock and reports the keys a refresh changes.
 swift_library(
     name = "OFREPVendorModule",
     srcs = glob(["**/*.swift"]),

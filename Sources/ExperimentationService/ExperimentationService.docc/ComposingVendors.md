@@ -51,10 +51,10 @@ client.value(of: FeatureFlag("checkout-limit", default: 3))  // 3
 
 ## Values from an OFREP server
 
-``/OFREPVendorModule/OFREPVendor`` evaluates every flag for one context through the OpenFeature
-Remote Evaluation Protocol, so it reaches flagd, GO Feature Flag and other OFREP servers. It answers
-from what its last successful refresh fetched. It throws `VendorError.notReady` until its first
-refresh finishes, and `VendorError.failed` while every refresh so far has failed. Behind it, a
+``/OFREPVendorModule/OFREPVendor`` evaluates every flag for a context at once through the
+OpenFeature Remote Evaluation Protocol, so it reaches flagd, GO Feature Flag and other OFREP
+servers. It answers from what its last successful refresh fetched. It throws
+`VendorError.notReady` until its first refresh finishes, and `VendorError.failed` while every refresh so far has failed. Behind it, a
 bundled vendor answers until then:
 
 ```swift
@@ -66,9 +66,11 @@ func makeClient(flagsServer: URL, userID: String) -> FlagClient {
 ```
 
 Start polling with ``/OFREPVendorModule/OFREPVendor/run(pollingEvery:)`` in a task that lives as
-long as the vendor, or fetch once with ``/OFREPVendorModule/OFREPVendor/refresh()``.
-``/OFREPVendorModule/OFREPVendor/refresh(for:)`` switches the vendor to another context, as the
-vendor ignores the context a client passes it.
+long as the vendor, or fetch once with ``/OFREPVendorModule/OFREPVendor/refresh()``. The vendor's
+own context is the one an empty context stands for, so an app that evaluates without a context gets
+its user's values; ``/OFREPVendorModule/OFREPVendor/refresh(for:)`` switches it to another. Any
+other context a client passes gets that context's own values, fetched the first time it is asked
+for, as <doc:ServerSideUse> describes.
 
 ## Vendors with SDKs of their own
 

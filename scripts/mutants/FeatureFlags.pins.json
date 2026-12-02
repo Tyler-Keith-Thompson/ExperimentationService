@@ -1397,6 +1397,18 @@
       "InMemoryOverrideStoreTests/removeAllReportsKeys()"
     ]
   },
+  "unlocknothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientLockTests/unlockEmits()",
+      "FlagClientLockTests/unlockRestoresVendorValue()"
+    ]
+  },
+  "unlockignoressubject": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/subjectsKeepTheirOwnLocks()"
+    ]
+  },
   "lockreasonresolved": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/lockKeepsVariant()",
@@ -1542,16 +1554,51 @@
       "FlagClientVendorsTests/lockCapturesFirstUsableAnswer()"
     ]
   },
-  "unlocknothing": {
+  "unlockallnothing": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientLockTests/unlockEmits()",
-      "FlagClientLockTests/unlockRestoresVendorValue()"
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/unlockAllAnonymous()",
+      "FlagClientSubjectLockTests/unlockAllEndsOneSubject()"
+    ]
+  },
+  "unlockalleveryone": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/unlockAllAnonymous()",
+      "FlagClientSubjectLockTests/unlockAllEndsOneSubject()"
+    ]
+  },
+  "unlockallanonymous": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/unlockAllEndsOneSubject()"
     ]
   },
   "valuesignorelocks": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientLockTests/lockChangesFailureIsThrown()",
       "FlagClientLockTests/unlockEmits()"
+    ]
+  },
+  "valuesanysubjectslock": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockTests/streamIgnoresOtherSubjectsLock()"
+    ]
+  },
+  "valuesanonymouslocksonly": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockTests/streamHearsOwnLock()",
+      "FlagClientSubjectLockTests/streamIgnoresOtherSubjectsLock()"
+    ]
+  },
+  "preparenothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientPrepareTests/preparesEveryVendor()"
+    ]
+  },
+  "prepareignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientPrepareTests/preparesEveryVendor()"
     ]
   },
   "lockstoreremovekeepsvalue": {
@@ -1561,17 +1608,69 @@
       "InMemoryLockStoreTests/removeValue()"
     ]
   },
+  "lockstoreremovesubject": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientLockTests/unlockNeverLocked()",
+      "FlagClientLockTests/unlockOne()",
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "InMemoryLockStoreTests/removeValue()"
+    ]
+  },
+  "lockstoreremovesubjectreportsnone": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/unlockAllAnonymous()",
+      "FlagClientSubjectLockTests/unlockAllEndsOneSubject()",
+      "InMemoryLockStoreTests/removeAllForAnonymous()",
+      "InMemoryLockStoreTests/removeAllForSubject()",
+      "InMemoryLockStoreTests/removeAllForSubjectReportsKeys()"
+    ]
+  },
+  "lockstoreremovesubjectkeeps": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientSubjectLockPropertyTests/locksMatchReference()",
+      "FlagClientSubjectLockTests/unlockAllAnonymous()",
+      "FlagClientSubjectLockTests/unlockAllEndsOneSubject()",
+      "InMemoryLockStoreTests/removeAllForAnonymous()",
+      "InMemoryLockStoreTests/removeAllForSubject()"
+    ]
+  },
+  "lockstoreremovesubjectunsorted": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryLockStoreTests/removeAllForSubjectReportsKeys()"
+    ]
+  },
+  "lockstoreremovesubjectreportsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryLockStoreTests/removeAllForSubjectReportsKeys()"
+    ]
+  },
+  "lockstoreremovesubjectreportsanonymous": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryLockStoreTests/removeAllForSubjectReportsKeys()"
+    ]
+  },
   "lockstoreremoveallkeepsvalues": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "InMemoryLockStoreTests/removeAll()"
     ]
   },
-  "lockstoreremoveallunsorted": {
+  "lockstoreremoveallreversed": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "InMemoryLockStoreTests/removeAllReportsKeys()"
     ]
   },
   "lockstoreremoveallreportsnone": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryLockStoreTests/removeAllReportsKeys()"
+    ]
+  },
+  "lockkeyorderignoressubject": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryLockStoreTests/removeAllReportsKeys()"
+    ]
+  },
+  "lockkeyordersubjectsdescending": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "InMemoryLockStoreTests/removeAllReportsKeys()"
     ]

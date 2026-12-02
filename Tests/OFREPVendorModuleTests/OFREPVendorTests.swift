@@ -323,8 +323,8 @@ struct OFREPVendorTests {
         #expect(actual.evaluation == expectedEvaluation)
     }
 
-    @Test("Resolving ignores the context it's given and answers for the vendor's own")
-    func ignoresContext() async throws {
+    @Test("Resolving in an empty context answers with the vendor's own context's values")
+    func emptyContextIsOwn() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))
         let restService = MockRESTService()
         given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, _, _ in
@@ -332,7 +332,6 @@ struct OFREPVendorTests {
                 RESTServiceResponse(data: Data(#"{"flags": [{"key": "limit", "value": 3}]}"#.utf8), response: HTTPResponse(status: .ok), url: url)
             }
         }
-        let other = EvaluationContext(targetingKey: "someone-else", attributes: ["plan": .string("free")])
         let expected: FlagValue? = .int(3)
 
         let actual = try await withTestContainer {
@@ -342,10 +341,11 @@ struct OFREPVendorTests {
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, context: EvaluationContext(targetingKey: "user-1"))
             try await sut.refresh().execute()
-            return try sut.resolve("limit", in: other)
+            return try sut.resolve("limit", in: EvaluationContext())
         }
 
         #expect(actual == expected)
+        verify(restService).request(.any, method: .any, body: .any, requestModifier: .any).called(.once)
     }
 
     @Test("An empty flags array gives a ready vendor that knows no flag")

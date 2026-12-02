@@ -3,14 +3,16 @@ import FeatureFlags
 import Foundation
 import RESTService
 
-/// An ``OFREPVendor``'s state between refreshes: the context it evaluates for, the evaluations of
-/// its last successful refresh, and how the latest one went.
+/// An ``OFREPVendor``'s state for one context between fetches: the context it evaluates for, the
+/// evaluations of its last successful fetch, how the latest one went, and the fetch in flight.
 struct EvaluationCache {
     /// The context requests evaluate for.
     private(set) var context: EvaluationContext
     private(set) var state = State.notLoaded
-    /// The earliest a polling vendor sends again, as the server's `Retry-After` asked, or `nil`.
-    private(set) var notBefore: AnyClock<Duration>.Instant?
+    /// When the request behind the latest outcome taken was sent, or `nil` before one.
+    private(set) var fetchedAt: AnyClock<Duration>.Instant?
+    /// The fetch ``use(at:maxAge:notBefore:)`` started that hasn't ended, or `nil`.
+    private(set) var inFlight: Fetch?
     /// The number of the newest request begun.
     private var newestRequest: UInt64 = 0
     /// Responses to requests numbered up to this one are dropped: one answered after a newer
@@ -50,6 +52,39 @@ struct EvaluationCache {
     struct Snapshot {
         var evaluations: [String: Evaluation]
         var eTag: EntityTag?
+    }
+
+    /// What using the cache found: the fetch its caller starts, if any, and the one to wait for.
+    struct Use {
+        /// A fetch the caller starts, already marked in flight, or `nil`.
+        var started: Fetch?
+        /// The fetch in flight after the use, whether it started it or found it, or `nil`.
+        var inFlight: Fetch?
+        /// Whether an outcome has been taken, so the context has evaluations or a failure to
+        /// answer with.
+        var hasFetched: Bool
+    }
+
+    /// Uses the cache at `now`, starting a fetch when none is in flight, the last one is `maxAge`
+    /// old or there was none, and no server's `Retry-After` holds requests back until after `now`.
+    mutating func use(
+        at now: AnyClock<Duration>.Instant,
+        maxAge: Duration,
+        notBefore: AnyClock<Duration>.Instant?
+    ) -> Use {
+        let isDue = fetchedAt.map { now >= $0.advanced(by: maxAge) } ?? true
+        let isHeld = notBefore.map { now < $0 } ?? false
+        var started: Fetch?
+        if inFlight == nil, isDue, !isHeld {
+            started = Fetch(attempt: begin(changingContextTo: nil, at: now))
+            inFlight = started
+        }
+        return Use(started: started, inFlight: inFlight, hasFetched: fetchedAt != nil)
+    }
+
+    /// Marks the fetch in flight ended, so a later use may start another.
+    mutating func endFetch() {
+        inFlight = nil
     }
 
     /// The value the last successful refresh gave `key`, or `nil` when the server doesn't know
@@ -102,33 +137,27 @@ struct EvaluationCache {
             return []
         }
         appliedThrough = attempt.number
+        fetchedAt = attempt.sentAt
         switch outcome {
         case .evaluated(let evaluations, let eTag):
             let previous = state.snapshot?.evaluations ?? [:]
             state = .ready(Snapshot(evaluations: evaluations, eTag: eTag))
-            notBefore = nil
             return previous.keysDiffering(from: evaluations)
         case .notModified:
             // A server that answers 304 to a request that named no entity tag has sent nothing
             // to keep.
             guard let snapshot = state.snapshot, attempt.eTag != nil else {
-                return try fail(.unexpectedStatus, retryAfter: nil, of: attempt)
+                return try fail(.unexpectedStatus)
             }
             state = .ready(snapshot)
-            notBefore = nil
             return []
-        case .failed(let failure, let retryAfter):
-            return try fail(failure, retryAfter: retryAfter, of: attempt)
+        case .failed(let failure, _):
+            return try fail(failure)
         }
     }
 
-    private mutating func fail(
-        _ failure: OFREPVendor.Failure,
-        retryAfter: Duration?,
-        of attempt: Attempt
-    ) throws(OFREPVendor.Failure) -> [String] {
+    private mutating func fail(_ failure: OFREPVendor.Failure) throws(OFREPVendor.Failure) -> [String] {
         state = state.snapshot.map { .stale($0, failure) } ?? .failed(failure)
-        notBefore = retryAfter.map { attempt.sentAt.advanced(by: $0) }
         throw failure
     }
 }

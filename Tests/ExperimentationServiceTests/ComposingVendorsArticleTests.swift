@@ -1,11 +1,17 @@
 // The samples of the Composing vendors article (ExperimentationService.docc/ComposingVendors.md),
 // copied verbatim, so the article cannot drift from the code. A line the article follows with a
 // `// value` comment is wrapped in an assertion of that value. The OFREP sample only builds a
-// client and never refreshes, so no test reaches the network; it makes its vendor outside
-// `withTestContainer`, as no test in this target registers dependencies.
+// client and never refreshes, so no test reaches the network. It makes its vendor inside a test
+// container that registers a mocked client and transport and a TestClock: other tests in this
+// target open test containers, and resolving outside one while they do is a fatal error.
 
+import Clocks
+import DependencyInjection
 import ExperimentationService
 import Foundation
+import Mockable
+import RESTService
+import RESTServiceURLSession
 import Testing
 
 @Suite("Composing vendors article")
@@ -52,7 +58,7 @@ struct ComposingVendorsArticleTests {
         }
     }
 
-    // Windows builds no OFREPVendorModule (NON_WINDOWS_TARGETS in scripts/modules.py), so the
+    // WASI builds no OFREPVendorModule (NON_WASI_TARGETS in scripts/modules.py), so the
     // umbrella has no OFREPVendor there.
     #if canImport(OFREPVendorModule)
     @Test("An OFREP vendor that hasn't refreshed throws VendorError.notReady, so the vendor behind it answers")
@@ -60,18 +66,25 @@ struct ComposingVendorsArticleTests {
         let flagsServer = try #require(URL(string: "https://flags.example.com"))
         let expected = FlagEvaluation(value: false, reason: .resolved(by: "bundled"))
 
-        func makeClient(flagsServer: URL, userID: String) -> FlagClient {
-            let ofrep = OFREPVendor(baseURL: flagsServer, context: EvaluationContext(targetingKey: userID))
-            let bundled = StaticVendor(["new-checkout": .bool(false)], name: "bundled")
-            return FlagClient(vendors: [ofrep, bundled])
-        }
+        withTestContainer {
+            Container.RESTService.register { _ in MockRESTService() }
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
+            Container.ofrepVendorClock.register { AnyClock(TestClock()) }
 
-        let sut = makeClient(flagsServer: flagsServer, userID: "user-42")
-        let actual = sut.evaluation(of: FeatureFlag("new-checkout", default: true))
+            func makeClient(flagsServer: URL, userID: String) -> FlagClient {
+                let ofrep = OFREPVendor(baseURL: flagsServer, context: EvaluationContext(targetingKey: userID))
+                let bundled = StaticVendor(["new-checkout": .bool(false)], name: "bundled")
+                return FlagClient(vendors: [ofrep, bundled])
+            }
 
-        #expect(actual == expected)
-        #expect(throws: VendorError.notReady) {
-            try sut.vendors[0].resolve("new-checkout", in: EvaluationContext())
+            let sut = makeClient(flagsServer: flagsServer, userID: "user-42")
+            let actual = sut.evaluation(of: FeatureFlag("new-checkout", default: true))
+
+            #expect(actual == expected)
+            #expect(throws: VendorError.notReady) {
+                try sut.vendors[0].resolve("new-checkout", in: EvaluationContext())
+            }
         }
     }
     #endif

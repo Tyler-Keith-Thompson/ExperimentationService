@@ -294,7 +294,7 @@ struct FlagClientVendorsTests {
         first.updateValue(.int(1), forKey: "limit")
 
         #expect(actual == expectedValue)
-        #expect(locks.value(forKey: "limit") == expectedLocked)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedLocked)
         #expect(sut.value(of: flag) == expectedValue)
     }
 
@@ -324,7 +324,7 @@ struct FlagClientVendorsTests {
         let actual = sut.lock(flag)
 
         #expect(actual == expectedValue)
-        #expect(locks.value(forKey: "limit") == expectedLocked)
+        #expect(locks.value(for: LockKey(flagKey: "limit")) == expectedLocked)
     }
 
     @Test("A change in a lower-priority vendor that a higher one shadows emits nothing")
@@ -346,8 +346,8 @@ struct FlagClientVendorsTests {
             .value(forKey: .any).willReturn(nil)
         let locks = MockLockStore()
         given(locks)
-            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
-            .value(forKey: .any).willReturn(nil)
+            .changes.willReturn([LockKey]().async.eraseToAnyAsyncSequence())
+            .value(for: .any).willReturn(nil)
         let breakers = MockCircuitBreakerStore()
         given(breakers).changes.willReturn([String]().async.eraseToAnyAsyncSequence())
         let sut = FlagClient(vendors: [remote, bundled], overrides: overrides, locks: locks, breakers: breakers)
@@ -443,8 +443,8 @@ struct FlagClientVendorsTests {
             .value(forKey: .any).willReturn(nil)
         let locks = MockLockStore()
         given(locks)
-            .changes.willReturn([String]().async.eraseToAnyAsyncSequence())
-            .value(forKey: .any).willReturn(nil)
+            .changes.willReturn([LockKey]().async.eraseToAnyAsyncSequence())
+            .value(for: .any).willReturn(nil)
         let breakers = MockCircuitBreakerStore()
         given(breakers).changes.willReturn([String]().async.eraseToAnyAsyncSequence())
         let sut = FlagClient(vendors: [remote, bundled], overrides: overrides, locks: locks, breakers: breakers)

@@ -41,6 +41,23 @@ public protocol Vendor: Sendable {
     ///   first fetch finishes, or ``VendorError/failed`` when its service is unreachable or
     ///   answered with something it can't read.
     func resolve(_ key: String, in context: EvaluationContext) throws(VendorError) -> FlagValue?
+
+    /// Gets the vendor ready to answer for `context`, such as by fetching that context's values,
+    /// and returns once it can answer or has failed to.
+    ///
+    /// A server that evaluates for a different context on each request awaits it, through
+    /// ``FlagClient/prepare(for:)``, before it evaluates, so a vendor that fetches per context
+    /// answers rather than throwing ``VendorError/notReady``. It never throws: a vendor that can't
+    /// get ready throws from ``resolve(_:in:)`` as before, and a ``FlagClient`` gives the flag the
+    /// next answer or its default. A vendor that answers for any context from what it already
+    /// holds needn't implement it: the default returns at once.
+    ///
+    /// Cancelling the task that awaits it returns at once. A fetch it started carries on in the
+    /// background, and its values are kept, so a caller can bound the wait with a timeout without
+    /// costing other callers theirs.
+    ///
+    /// - Parameter context: Who and what flags are about to be evaluated for.
+    func prepare(for context: EvaluationContext) async
 }
 
 extension Vendor {
@@ -48,6 +65,9 @@ extension Vendor {
     public var changes: AnyAsyncSequence<String> {
         [String]().async.eraseToAnyAsyncSequence()
     }
+
+    /// Returns at once, for a vendor that answers for any context from what it already holds.
+    public func prepare(for context: EvaluationContext) async {}
 
     /// The name of the conforming type, such as `"StaticVendor"`.
     public var name: String {

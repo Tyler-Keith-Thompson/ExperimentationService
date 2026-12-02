@@ -144,7 +144,7 @@ struct FlagClientPropertyTests {
             let sut = FlagClient(
                 vendor: StaticVendor(values.mapValues(FlagValue.bool)),
                 overrides: InMemoryOverrideStore(overrides.mapValues(FlagValue.bool)),
-                locks: InMemoryLockStore(locks)
+                locks: InMemoryLockStore(Dictionary(uniqueKeysWithValues: locks.map { (LockKey(flagKey: $0.key), $0.value) }))
             )
             let expected: FlagEvaluation<Bool> = if let override = overrides[key] {
                 FlagEvaluation(value: override, reason: .override)
@@ -181,7 +181,7 @@ struct FlagClientPropertyTests {
             let sut = FlagClient(
                 vendor: StaticVendor(values.mapValues(FlagValue.bool)),
                 overrides: InMemoryOverrideStore(overrides.mapValues(FlagValue.bool)),
-                locks: InMemoryLockStore(locks),
+                locks: InMemoryLockStore(Dictionary(uniqueKeysWithValues: locks.map { (LockKey(flagKey: $0.key), $0.value) })),
                 breakers: InMemoryCircuitBreakerStore(tripped: Set(tripped.map { CircuitBreaker($0) }))
             )
             let flag = FeatureFlag(key, default: defaultValue)

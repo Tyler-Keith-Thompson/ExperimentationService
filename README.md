@@ -43,16 +43,16 @@ let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
 print(client.value(of: newCheckout))  // true
 ```
 
-The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/experimentationservice/gettingstarted) cover precedence, locking, circuit breakers, writing a vendor and reporting exposures.
+The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/experimentationservice/gettingstarted) cover precedence, locking, circuit breakers, writing a vendor, reporting exposures and server-side use.
 
 ## Modules
 
 | Module | Holds |
 |---|---|
 | `ExperimentationService` | The umbrella: `import ExperimentationService` imports `FeatureFlags`, `JSONVendorModule` and `OFREPVendorModule` |
-| `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
+| `FeatureFlags` | `FeatureFlag`, `Experiment`, `Vendor`, `StaticVendor`, `OverrideStore`, `LockStore`, `CircuitBreaker` and `FlagClient`: typed flags and experiments that one or more vendors resolve in priority order, overrides above the vendors, values locked in for each user while a feature runs, circuit breakers that shut a feature off above everything, defaults below it, and streams of their values as they change |
 | `JSONVendorModule` | `JSONVendor`: a vendor that answers from a JSON document of flag values, a file you bundle or bytes you download, and reports the keys a reload changes |
-| `OFREPVendorModule` | `OFREPVendor`: a vendor that evaluates every flag for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), answers from what it fetched, refreshes on a clock and reports the keys a refresh changes |
+| `OFREPVendorModule` | `OFREPVendor`: a vendor that evaluates flags through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), for its own context or any other a server asks about, answers from what it fetched, refreshes on a clock and reports the keys a refresh changes |
 | `FeatureFlagsTesting` | `TestVendor` and the `flagValues` trait: flag values your tests set, change and pin for one test; `VendorConformance`, a check that a vendor you write keeps the rules of `Vendor` (add it to test targets; `import ExperimentationService` leaves it out) |
 | `FeatureFlagsDebugDrawer` | `FlagClientProvider` and `CircuitBreakersPlugin`: [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugins that show why each flag and experiment has its value, override them, and trip or reset circuit breakers, listing every one the app registers through [LinkerSets](https://github.com/Tyler-Keith-Thompson/LinkerSets) (Apple platforms; `import ExperimentationService` leaves it out) |
 | `FeatureFlagsTraffluent` | `TrackerExposureReporter` and `FlagExposed`: each flag and experiment value your app reads, tracked as a typed [Traffluent](https://github.com/Tyler-Keith-Thompson/Traffluent) event, once for each run of equal reads (`import ExperimentationService` leaves it out) |
