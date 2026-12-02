@@ -54,8 +54,8 @@ public final class PostHogVendor: Vendor {
         service.status
     }
 
-    /// The key of each flag whose value or payload a load adds, changes or removes, sorted within
-    /// one load, from when an iterator is made. It ends when the vendor is released.
+    /// The key of each flag whose value or payload a load adds, changes or removes, from when an
+    /// iterator is made, in no promised order. It ends when the vendor is released.
     public var changes: AnyAsyncSequence<String> {
         service.changes
     }

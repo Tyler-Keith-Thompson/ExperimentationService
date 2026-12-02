@@ -14,8 +14,8 @@ public protocol PostHogService: Sendable {
     /// ``identify(distinctId:personProperties:configuration:)``.
     var status: PostHogVendor.Status { get }
 
-    /// The key of each flag whose value or payload a load adds, changes or removes, sorted within
-    /// one load, from when an iterator is made. It ends when the service is released.
+    /// The key of each flag whose value or payload a load adds, changes or removes, from when an
+    /// iterator is made, in no promised order. It ends when the service is released.
     var changes: AnyAsyncSequence<String> { get }
 
     /// The flag `key`'s value as the SDK holds it: a multivariate flag's variant as text, any other
