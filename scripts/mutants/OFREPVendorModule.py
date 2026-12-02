@@ -19,16 +19,24 @@ R = "BulkEvaluationResponse.swift"
 E = "EvaluationCaches.swift"
 L = "OFREPVendor+ContextCacheLimits.swift"
 F = "Fetch.swift"
+RC = "OFREPVendor+RESTServiceConfiguration.swift"
 
 MUTANTS = [
     # Making the vendor
     Mutant("endpointpath", V, '"ofrep/v1/evaluate/flags"', '"ofrep/v1/evaluate"'),
-    # The argument's value: the sixth "headerFields", after four in the initializer's docs and
-    # signature and the argument label on the same line. A mutant replaces an expression, so it
-    # can't match the label and value together.
-    Mutant("configdropsheaders", V, "headerFields", "[:]", nth=5),
-    Mutant("transportignoressession", V, "Container.RESTServiceURLSessionTransport(Container.ofrepVendorSession())",
-           "Container.RESTServiceURLSessionTransport(.shared)"),
+    Mutant("headersnotkept", V, "self.headerFields = headerFields", "self.headerFields = [:]", mode="stmt"),
+    Mutant("headersnotadded", A, "request.headerFields.append(contentsOf: headerFields)", "_ = headerFields", mode="stmt"),
+    # nth=0 is a fetch for another context's (start), nth=1 one for the vendor's own (startOwn).
+    Mutant("otherfetchdropsheaders", V,
+           "Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: headerFields)",
+           "Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: [:])", nth=0),
+    Mutant("ownfetchdropsheaders", V,
+           "Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: headerFields)",
+           "Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: [:])", nth=1),
+    Mutant("refreshdropsheaders", V, "Self.exchange(attempt, through: restService, to: endpoint, carrying: headerFields)",
+           "Self.exchange(attempt, through: restService, to: endpoint, carrying: [:])"),
+    Mutant("transportignoressession", RC, "RESTServiceConfiguration(session: Container.ofrepVendorSession())",
+           "RESTServiceConfiguration(session: .shared)"),
     Mutant("namedropped", V, "self.name = name", 'self.name = "OFREPVendor"', mode="stmt"),
     Mutant("changesheardnowhere", V, "changedKeys.eraseToAnyAsyncSequence()",
            "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),

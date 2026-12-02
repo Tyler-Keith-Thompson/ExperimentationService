@@ -8,7 +8,7 @@ import Statsig
 /// where the latest load left them, the keys whose values change, and the user the SDK evaluates
 /// for.
 ///
-/// `Container.statsigService` gives the SDK for a configuration. Tests register a mock.
+/// `Container.statsigService` gives one for each vendor. Tests register a mock.
 @Mockable
 public protocol StatsigService: Sendable {
     /// Where the values stand after the latest load.
@@ -37,17 +37,24 @@ public protocol StatsigService: Sendable {
     ///
     /// - Parameters:
     ///   - user: The user Statsig evaluates for.
+    ///   - configuration: The Statsig project, which the first load makes the SDK's client for.
     ///   - events: Called from inside the load as it begins and ends. Work cancelled before its
     ///     load is queued calls neither; work cancelled once its load is queued calls both, then
     ///     throws `CancellationError`.
     /// - Returns: The work. Nothing changes until it runs; it ends when the values have loaded, and
     ///   throws ``StatsigVendor/Failure`` when the load fails, which ``status`` reports too.
-    func updateUser(_ user: StatsigUser, events: StatsigVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void>
+    func updateUser(
+        _ user: StatsigUser,
+        configuration: StatsigConfiguration,
+        events: StatsigVendor.LoadEvents
+    ) -> any AsynchronousUnitOfWork<Void>
 
     /// A unit of work that loads the current user's values again.
     ///
+    /// - Parameter configuration: The Statsig project, which the first load makes the SDK's client
+    ///   for.
     /// - Returns: The work. Nothing changes until it runs; it throws as
-    ///   ``updateUser(_:events:)``'s does.
-    func refresh() -> any AsynchronousUnitOfWork<Void>
+    ///   ``updateUser(_:configuration:events:)``'s does.
+    func refresh(configuration: StatsigConfiguration) -> any AsynchronousUnitOfWork<Void>
 }
 #endif

@@ -48,9 +48,8 @@ import Synchronization
 /// interface, which sends them through `Container.splitTransport`.
 public final class SplitVendor: Vendor {
     @ConstructorInjected(Container.splitClock) private var clock: AnyClock<Duration>
-    // Resolved in init rather than with a macro: a macro's argument can't read init's parameters.
-    private let service: any SplitService
-    private let refreshInterval: Duration
+    @ConstructorInjected(Container.splitService) private var service: any SplitService
+    private let configuration: SplitConfiguration
     private let schedule = Mutex(RefreshSchedule())
 
     /// The name evaluations give as the source of the vendor's answers.
@@ -68,7 +67,8 @@ public final class SplitVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK client `Container.splitService` gives for `configuration`.
+    /// A vendor for the Split environment `configuration` names, reading the SDK through the
+    /// service `Container.splitService` gives.
     ///
     /// Resolving throws `VendorError` until a load succeeds: run ``start(for:)``.
     ///
@@ -76,8 +76,7 @@ public final class SplitVendor: Vendor {
     ///   - configuration: The Split environment, how often to refresh, and the SDK's cache.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: SplitConfiguration, name: String = "SplitVendor") {
-        service = Container.splitService(configuration)
-        refreshInterval = configuration.refreshInterval
+        self.configuration = configuration
         self.name = name
     }
 
@@ -112,6 +111,7 @@ public final class SplitVendor: Vendor {
     ///   Split can't take, which changes nothing.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         // The service calls these from inside the load, so a start whose load never runs, as when
         // its caller was cancelled first, leaves run()'s schedule as it was.
         let events = LoadEvents(
@@ -119,7 +119,7 @@ public final class SplitVendor: Vendor {
             ended: { [self] in recordLoadEnded() }
         )
         return DeferredTask {
-            try await service.updateContext(context, events: events).execute()
+            try await service.updateContext(context, configuration: configuration, events: events).execute()
         }
     }
 
@@ -137,7 +137,8 @@ public final class SplitVendor: Vendor {
     /// isn't destroyed, until that task is cancelled. Cancel it when you are done with the vendor.
     public func run() async {
         let clock = clock
-        let interval = refreshInterval
+        let configuration = configuration
+        let interval = configuration.refreshInterval
         while true {
             do {
                 switch schedule.withLock({ $0.wait(interval: interval) }) {
@@ -159,7 +160,7 @@ public final class SplitVendor: Vendor {
             }
             // The refresh began with the check above, under the same lock, so it ends here whether
             // or not its load ran; only a cancelled run() skips the load, and that ends the loop.
-            _ = try? await service.refresh().execute()
+            _ = try? await service.refresh(configuration: configuration).execute()
             recordLoadEnded()
         }
     }

@@ -16,48 +16,43 @@ import Synchronization
 // state with locks (read in 4.2.1's source): this type reads flags through `getFeatureFlagResult`
 // and `getAllFeatureFlags`, switches person with `reset`, `identify` and the person properties
 // for flags, loads with `reloadFeatureFlags`, and closes once, in deinit.
+//
+// The instance and its route are made by the first identify, from the configuration that identify
+// is handed: the service is one per vendor, and its vendor hands it the same configuration every
+// time.
 final class _PostHogService: PostHogService, @unchecked Sendable {
-    private let sdk: PostHogSDK
-    private let route: FlagsRoute
+    @ConstructorInjected(Container.postHogTransport) private var transport: any PostHogTransport
+    // The container the service was resolved in, which the route its first identify makes keeps
+    // for the transport's work. The identify already runs there, in a job of the identify queue,
+    // whose task was made with the service; naming the container keeps the route in it should the
+    // setup ever move out of the queue.
+    private let container: Container
+    // Made by the first identify; a Mutex as reading flags and deinit read it on any thread.
+    private let setup = Mutex<Setup?>(nil)
     private let currentStatus = Mutex<PostHogVendor.Status>(.notLoaded)
     private let flagChanges = PassthroughSubject<String>()
-    private let subscription: PostHogFeatureFlagsSubscription
     // Switching person is a check-then-act across an await (who is the SDK's person now?), so
     // identifies run one at a time; an actor would let a second start in while the first waits for
     // its flags.
     private let identifies = SerialTaskQueue()
 
-    init(configuration: PostHogConfiguration) {
-        route = FlagsRoute(projectToken: configuration.projectToken, transport: Container.postHogTransport())
-        FlagsURLProtocol.register(route)
-        let sdk = PostHogSDK.with(configuration.postHogConfig)
-        self.sdk = sdk
-        // From the flags the SDK starts with, a previous launch's cache included, so the first
-        // load reports only what it changes.
-        let snapshot = FlagSnapshot(PostHogFlag.all(in: sdk))
-        let flagChanges = flagChanges
-        // Weak: the SDK holds its listeners, so a strong reference would keep it alive. The SDK
-        // calls them one at a time, on the main thread, so each diff's keys go out before the
-        // next diff's.
-        subscription = sdk.onFeatureFlags { [weak sdk] _ in
-            guard let sdk else { return }
-            for key in snapshot.replace(with: PostHogFlag.all(in: sdk)) {
-                flagChanges.send(key)
-            }
-        }
+    init() {
+        container = Container.current
     }
 
     // `changes` ends here, when the vendor holding the service is released, rather than leaving
     // listeners suspended until their tasks are cancelled. An identify in flight holds the service,
     // so this runs only once none is.
     deinit {
-        subscription.unsubscribe()
-        // The route goes first, so a request the close starts, or one still in flight, finds no
-        // route and fails as cancelled rather than running its transport in a container that may
-        // already be finished.
-        FlagsURLProtocol.unregister(route)
-        // The instance is this service's own, so closing it touches no one else's.
-        sdk.close()
+        if let setup = setup.withLock({ $0 }) {
+            setup.subscription.unsubscribe()
+            // The route goes first, so a request the close starts, or one still in flight, finds
+            // no route and fails as cancelled rather than running its transport in a container
+            // that may already be finished.
+            FlagsURLProtocol.unregister(setup.route)
+            // The instance is this service's own, so closing it touches no one else's.
+            setup.sdk.close()
+        }
         flagChanges.send(completion: .finished)
     }
 
@@ -70,41 +65,76 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
     }
 
     func value(forKey key: String) -> FlagValue? {
-        sdk.getFeatureFlagResult(key)?.flagValue
+        setup.withLock { $0 }?.sdk.getFeatureFlagResult(key)?.flagValue
     }
 
     func payload(forKey key: String) -> FlagValue? {
         // A payload isn't exposure, so reading one captures no `$feature_flag_called`.
-        sdk.getFeatureFlagResult(key, sendFeatureFlagEvent: false)?.payloadValue
+        setup.withLock { $0 }?.sdk.getFeatureFlagResult(key, sendFeatureFlagEvent: false)?.payloadValue
     }
 
     // The work and the queued job hold the service strongly, so it outlives an identify in flight.
     // That ends: the SDK calls a reload's callback exactly once, after its request, which its
     // session times out. A cancelled caller doesn't cancel the queued job.
-    func identify(distinctId: String?, personProperties: [String: FlagValue]) -> any AsynchronousUnitOfWork<Void> {
+    func identify(
+        distinctId: String?,
+        personProperties: [String: FlagValue],
+        configuration: PostHogConfiguration
+    ) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             try await identifies.enqueue { [self] in
+                let setup = setUp(for: configuration)
+                let sdk = setup.sdk
                 // Read before the switch: a reset drops them, and the new person may not have them.
                 let heldBefore = Set(PostHogFlag.all(in: sdk).keys)
-                let resetPerson = switchPerson(to: distinctId, personProperties: personProperties)
+                let resetPerson = switchPerson(of: sdk, to: distinctId, personProperties: personProperties)
                 // A SingleValueSubject bridges the SDK's callback: a continuation would too, but
                 // would trap should the callback ever come twice.
                 let loaded = SingleValueSubject<Bool>()
                 sdk.reloadFeatureFlags { result in
                     try? loaded.send(result.errorsLoading)
                 }
-                try record(loadFailed: try await loaded.execute(), resetFrom: resetPerson ? heldBefore : nil)
+                try record(loadFailed: try await loaded.execute(), resetFrom: resetPerson ? heldBefore : nil, in: setup)
             }
         }
         .eraseToAnyUnitOfWork()
     }
 
-    /// Makes `distinctId` the SDK's person, with `personProperties` for flags, without waiting for
-    /// their flags.
+    /// The instance and route this service made, made now from `configuration` when no identify
+    /// has made them.
+    ///
+    /// Only an identify calls it, so one call runs at a time.
+    private func setUp(for configuration: PostHogConfiguration) -> Setup {
+        if let setup = setup.withLock({ $0 }) {
+            return setup
+        }
+        let route = withContainer(container) { FlagsRoute(projectToken: configuration.projectToken, transport: transport) }
+        FlagsURLProtocol.register(route)
+        let sdk = PostHogSDK.with(configuration.postHogConfig)
+        // From the flags the SDK starts with, a previous launch's cache included, so the first
+        // load reports only what it changes.
+        let snapshot = FlagSnapshot(PostHogFlag.all(in: sdk))
+        let flagChanges = flagChanges
+        // Weak: the SDK holds its listeners, so a strong reference would keep it alive. The SDK
+        // calls them one at a time, on the main thread, so each diff's keys go out before the
+        // next diff's.
+        let subscription = sdk.onFeatureFlags { [weak sdk] _ in
+            guard let sdk else { return }
+            for key in snapshot.replace(with: PostHogFlag.all(in: sdk)) {
+                flagChanges.send(key)
+            }
+        }
+        let made = Setup(sdk: sdk, route: route, subscription: subscription)
+        setup.withLock { $0 = made }
+        return made
+    }
+
+    /// Makes `distinctId` the person of `sdk`, with `personProperties` for flags, without waiting
+    /// for their flags.
     ///
     /// - Returns: Whether the SDK was reset to a new anonymous person on the way, which drops
     ///   every flag it held.
-    private func switchPerson(to distinctId: String?, personProperties: [String: FlagValue]) -> Bool {
+    private func switchPerson(of sdk: PostHogSDK, to distinctId: String?, personProperties: [String: FlagValue]) -> Bool {
         // The SDK doesn't say whether it has identified someone; once it has, its distinct ID is no
         // longer its anonymous one.
         let current = sdk.getDistinctId()
@@ -125,15 +155,18 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
         return resets
     }
 
-    /// Records how a load ended in ``status``, and sends every key held before or after it when
-    /// the load followed a reset or the vendor started or stopped answering.
+    /// Records how a load through `setup` ended in ``status``, and sends every key held before or
+    /// after it when the load followed a reset or the vendor started or stopped answering.
     ///
     /// - Parameters:
     ///   - loadFailed: Whether the SDK said the load failed.
     ///   - heldBefore: The keys the SDK held before it was reset to a new person for this load, or
     ///     `nil` when it wasn't reset.
+    ///   - setup: The instance that loaded, and its route.
     /// - Throws: Why the load failed, when it did.
-    private func record(loadFailed: Bool, resetFrom heldBefore: Set<String>?) throws(PostHogVendor.Failure) {
+    private func record(loadFailed: Bool, resetFrom heldBefore: Set<String>?, in setup: Setup) throws(PostHogVendor.Failure) {
+        let sdk = setup.sdk
+        let route = setup.route
         // The SDK says only that the load failed; its `/flags` request says why.
         let failure = loadFailed ? PostHogVendor.Failure(route.latestExchange) : nil
         let status: PostHogVendor.Status = if let failure {
@@ -162,6 +195,18 @@ final class _PostHogService: PostHogService, @unchecked Sendable {
             throw failure
         }
     }
+}
+
+// @unchecked for the reason the service is: the SDK's types are classes it never marks Sendable,
+// and it guards its own state.
+/// What a service makes from its configuration at its first identify.
+private struct Setup: @unchecked Sendable {
+    /// The service's own SDK instance.
+    let sdk: PostHogSDK
+    /// Where the instance's `/flags` requests go.
+    let route: FlagsRoute
+    /// The instance's flag listener, which sends the keys each load changes.
+    let subscription: PostHogFeatureFlagsSubscription
 }
 
 extension PostHogVendor.Status {
@@ -211,21 +256,23 @@ extension FlagValue {
 }
 
 extension Container {
-    /// The PostHog SDK as a ``PostHogVendor`` reads it, one instance for each vendor, for a
-    /// configuration.
+    // Unique, a service for each vendor: each makes its own SDK instance and closes it when its
+    // vendor is released.
+    /// The PostHog SDK as a ``PostHogVendor`` reads it, one instance for each vendor.
     ///
-    /// A vendor resolves it once, when it is made. A test that makes a vendor inside
+    /// A vendor resolves it once, when it is made, and hands it its configuration with each start;
+    /// the first start makes the SDK's instance from it. A test that makes a vendor inside
     /// `withTestContainer` must register this factory, or it crashes as unregistered. Register a
     /// mock:
     ///
     /// ```swift
-    /// Container.postHogService.register { _ in service }
+    /// Container.postHogService.register { service }
     /// ```
     ///
     /// or opt into the SDK with `Container.postHogService.useProduction()`, and register
     /// `Container.postHogTransport` to answer its `/flags` requests.
-    public static let postHogService = Factory { (configuration: PostHogConfiguration) in
-        _PostHogService(configuration: configuration) as any PostHogService
+    public static let postHogService = Factory {
+        _PostHogService() as any PostHogService
     }
 }
 #endif

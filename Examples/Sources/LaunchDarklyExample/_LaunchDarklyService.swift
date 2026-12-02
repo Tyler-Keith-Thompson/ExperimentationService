@@ -16,8 +16,7 @@ import Synchronization
 // 11.8.1's source). The client itself sits behind a Mutex, as a variation reads it synchronously
 // while an identify may be setting it.
 final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
-    private let configuration: LaunchDarklyConfiguration
-    private let starter: any LaunchDarklyClientStarter
+    @ConstructorInjected(Container.launchDarklyClientStarter) private var starter: any LaunchDarklyClientStarter
     private let client = Mutex<ObservedClient?>(nil)
     private let flagChanges = PassthroughSubject<String>()
     // The SDK holds observers' owners weakly and drops their handlers when the owner goes, so the
@@ -26,11 +25,6 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
     // Starting is a check-then-act across an await (is there a client yet?), so identifies run one
     // at a time; an actor would let a second start in while the first waits for its flags.
     private let identifies = SerialTaskQueue()
-
-    init(configuration: LaunchDarklyConfiguration) {
-        self.configuration = configuration
-        starter = Container.launchDarklyClientStarter()
-    }
 
     // `changes` ends here, when the vendor holding the service is released, rather than leaving
     // listeners suspended until their tasks are cancelled. An identify in flight holds the service,
@@ -58,26 +52,26 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
     // The work and the queued job hold the service strongly, so it outlives an identify in flight.
     // That ends: the SDK calls back exactly once, within the start wait, which the configuration
     // keeps above zero. A cancelled caller doesn't cancel the queued job.
-    func identify(_ context: LDContext) -> any AsynchronousUnitOfWork<Void> {
+    func identify(_ context: LDContext, configuration: LaunchDarklyConfiguration) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             try await identifies.enqueue { [self] in
                 let process = LDClient.get()
                 if let observed = client.withLock({ $0 }), observed.client === process {
-                    try await switchContext(of: observed.client, to: context)
+                    try await switchContext(of: observed.client, to: context, waiting: configuration.startWaitSeconds)
                 } else if let process {
                     // Another service started the process's client, or this one's was closed and
                     // started again: switch it, and leave closing it to whoever started it.
                     observe(process, isOwned: false)
-                    try await switchContext(of: process, to: context)
+                    try await switchContext(of: process, to: context, waiting: configuration.startWaitSeconds)
                 } else {
-                    try await start(for: context)
+                    try await start(for: context, configuration: configuration)
                 }
             }
         }
     }
 
-    /// Starts the SDK's client for `context` and listens to its flag changes.
-    private func start(for context: LDContext) async throws {
+    /// Starts the SDK's client for `context` with `configuration`, and listens to its flag changes.
+    private func start(for context: LDContext, configuration: LaunchDarklyConfiguration) async throws {
         // A SingleValueSubject bridges the SDK's callback: a continuation would too, but would trap
         // should the callback ever come twice.
         let started = SingleValueSubject<Bool>()
@@ -113,10 +107,10 @@ final class _LaunchDarklyService: LaunchDarklyService, @unchecked Sendable {
         }
     }
 
-    /// Switches the started `client` to `context`, waiting for its flags.
-    private func switchContext(of client: LDClient, to context: LDContext) async throws {
+    /// Switches the started `client` to `context`, waiting up to `timeout` seconds for its flags.
+    private func switchContext(of client: LDClient, to context: LDContext, waiting timeout: TimeInterval) async throws {
         let identified = SingleValueSubject<IdentifyResult>()
-        client.identify(context: context, timeout: configuration.startWaitSeconds) { result in
+        client.identify(context: context, timeout: timeout) { result in
             try? identified.send(result)
         }
         switch try await identified.execute() {
@@ -143,18 +137,19 @@ private struct ObservedClient: @unchecked Sendable {
 private final class ObserverOwner: Sendable {}
 
 extension Container {
-    /// The LaunchDarkly SDK as a ``LaunchDarklyVendor`` reads it, one service for each vendor, for a
-    /// configuration.
+    // Unique, a service for each vendor: each service observes the SDK's client for its own vendor,
+    // and closes the client it started when its vendor is released.
+    /// The LaunchDarkly SDK as a ``LaunchDarklyVendor`` reads it, one service for each vendor.
     ///
-    /// A vendor resolves it once, when it is made. A test that makes a vendor inside
-    /// `withTestContainer` must register this factory, or it crashes as unregistered. Register a
-    /// mock:
+    /// A vendor resolves it once, when it is made, and hands it its configuration with each
+    /// identify. A test that makes a vendor inside `withTestContainer` must register this factory,
+    /// or it crashes as unregistered. Register a mock:
     ///
     /// ```swift
-    /// Container.launchDarklyService.register { _ in service }
+    /// Container.launchDarklyService.register { service }
     /// ```
-    public static let launchDarklyService = Factory { (configuration: LaunchDarklyConfiguration) in
-        _LaunchDarklyService(configuration: configuration) as any LaunchDarklyService
+    public static let launchDarklyService = Factory {
+        _LaunchDarklyService() as any LaunchDarklyService
     }
 }
 #endif

@@ -19,12 +19,20 @@ import Synchronization
 // its own locks (read in 11.3.2's source). This type makes a snapshot or a user only to read it at
 // once, on the thread that made it, reads the options only in a load, loads one at a time, and
 // closes its client once, in deinit.
+//
+// The SDK key, options and route come from the configuration the first load is handed: the service
+// is one per vendor, and its vendor hands it the same configuration every time.
 final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
-    private let sdkKey: String
-    private let options: ConfigCatOptions
+    @ConstructorInjected(Container.configCatTransport) private var transport: any ConfigCatTransport
+    // The container the service was resolved in, which the route its first load makes keeps for
+    // the transport's work. The load already runs there, in a job of the load queue, whose task
+    // was made with the service; naming the container keeps the route in it should the setup ever
+    // move out of the queue.
+    private let container: Container
+    // Made by the first load; a Mutex as deinit reads it too.
+    private let setup = Mutex<Setup?>(nil)
     // The client this service made, once a load has; a Mutex as resolving reads it on any thread.
     private let client = Mutex<ConfigCatClient?>(nil)
-    private let route: ConfigCatRoute
     private let snapshot: ValueSnapshot
     private let configChanged = ConfigChangedSignal()
     private let valueChanges = PassthroughSubject<String>()
@@ -32,17 +40,8 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
     // await, so loads run one at a time; an actor would let a second start while the first waits.
     private let loads = SerialTaskQueue()
 
-    init(configuration: ConfigCatConfiguration) {
-        sdkKey = configuration.sdkKey
-        route = ConfigCatRoute(sdkKey: configuration.sdkKey, transport: Container.configCatTransport())
-        let sessionConfiguration = URLSessionConfiguration.default
-        sessionConfiguration.protocolClasses = [ConfigCatURLProtocol.self] + (sessionConfiguration.protocolClasses ?? [])
-        options = configuration.configCatOptions(sessionConfiguration: sessionConfiguration)
-        // The SDK calls its hooks while it holds its hooks' lock, and a resolve holds the
-        // snapshot's lock while the SDK takes that one, so the hook takes no lock of the vendor's:
-        // it only marks the config changed, and the load that downloaded it diffs the values.
-        let configChanged = configChanged
-        options.hooks.addOnConfigChanged { _, _ in configChanged.raise() }
+    init() {
+        container = Container.current
         let valueChanges = valueChanges
         // The snapshot announces under its lock, so the keys go out in the order of the changes.
         // Sending there is safe: a send only buffers the keys and resumes the waiting consumers,
@@ -62,7 +61,9 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
         // cancelled without reaching the transport, whose work would otherwise run on, unawaited,
         // in a container that may be gone. Unregistering leaves alone a route another service
         // registered for the key, as this one registers only once it has made its client.
-        ConfigCatURLProtocol.unregister(route)
+        if let route = setup.withLock({ $0 })?.route {
+            ConfigCatURLProtocol.unregister(route)
+        }
         client.withLock { $0 }?.close()
         valueChanges.send(completion: .finished)
     }
@@ -84,12 +85,16 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
         }
     }
 
-    func updateContext(_ context: EvaluationContext, events: ConfigCatVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void> {
-        load(startingFor: context, events: events)
+    func updateContext(
+        _ context: EvaluationContext,
+        configuration: ConfigCatConfiguration,
+        events: ConfigCatVendor.LoadEvents
+    ) -> any AsynchronousUnitOfWork<Void> {
+        load(startingFor: context, configuration: configuration, events: events)
     }
 
-    func refresh() -> any AsynchronousUnitOfWork<Void> {
-        load(startingFor: nil, events: nil)
+    func refresh(configuration: ConfigCatConfiguration) -> any AsynchronousUnitOfWork<Void> {
+        load(startingFor: nil, configuration: configuration, events: nil)
     }
 
     // The work and the queued job hold the service strongly, so it outlives a load in flight. That
@@ -99,19 +104,22 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
     // first. So `events` are called from the job, where they mark a load that ran.
     private func load(
         startingFor context: EvaluationContext?,
+        configuration: ConfigCatConfiguration,
         events: ConfigCatVendor.LoadEvents?
     ) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             try await loads.enqueue { [self] in
                 events?.began()
                 defer { events?.ended() }
+                let setup = setUp(for: configuration)
+                let route = setup.route
                 route.beginLoad()
                 if let context {
                     snapshot.start(for: context)
                 }
                 let client: ConfigCatClient
                 do throws(ConfigCatVendor.Failure) {
-                    client = try ownClient()
+                    client = try ownClient(with: setup)
                 } catch {
                     // The service has never had a client, so it holds no config to diff or answer
                     // from, and the status it leaves answers no more than the one before.
@@ -121,7 +129,6 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
                 // A SingleValueSubject bridges the SDK's completion: a continuation would too, but
                 // would trap should the completion ever come twice.
                 let refreshed = SingleValueSubject<ConfigCatVendor.Failure?>()
-                let route = route
                 client.forceRefresh { result in
                     // The SDK's error code says what failed; the request says which status came back.
                     try? refreshed.send(result.success ? nil : ConfigCatVendor.Failure(result.errorCode, exchange: route.latestExchange))
@@ -132,23 +139,49 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
         .eraseToAnyUnitOfWork()
     }
 
-    /// The client this service made for its SDK key, made now when no client holds the key.
+    /// The SDK key, options and route this service made, made now from `configuration` when no
+    /// load has made them.
+    ///
+    /// Only a load calls it, so one call runs at a time.
+    private func setUp(for configuration: ConfigCatConfiguration) -> Setup {
+        if let setup = setup.withLock({ $0 }) {
+            return setup
+        }
+        let sessionConfiguration = URLSessionConfiguration.default
+        sessionConfiguration.protocolClasses = [ConfigCatURLProtocol.self] + (sessionConfiguration.protocolClasses ?? [])
+        let options = configuration.configCatOptions(sessionConfiguration: sessionConfiguration)
+        // The SDK calls its hooks while it holds its hooks' lock, and a resolve holds the
+        // snapshot's lock while the SDK takes that one, so the hook takes no lock of the vendor's:
+        // it only marks the config changed, and the load that downloaded it diffs the values.
+        let configChanged = configChanged
+        options.hooks.addOnConfigChanged { _, _ in configChanged.raise() }
+        let made = Setup(
+            sdkKey: configuration.sdkKey,
+            options: options,
+            route: withContainer(container) { ConfigCatRoute(sdkKey: configuration.sdkKey, transport: transport) }
+        )
+        setup.withLock { $0 = made }
+        return made
+    }
+
+    /// The client this service made for the SDK key of `setup`, made now when no client holds the
+    /// key.
     ///
     /// Only a load calls it, so one call runs at a time.
     ///
     /// - Throws: ``ConfigCatVendor/Failure/sdkKeyInUse`` when a client this service didn't make
     ///   holds the key.
-    private func ownClient() throws(ConfigCatVendor.Failure) -> ConfigCatClient {
+    private func ownClient(with setup: Setup) throws(ConfigCatVendor.Failure) -> ConfigCatClient {
         if let client = client.withLock({ $0 }) {
             return client
         }
-        let candidate = ConfigCatClient.get(sdkKey: sdkKey, options: options)
-        guard candidate.hooks === options.hooks else {
+        let candidate = ConfigCatClient.get(sdkKey: setup.sdkKey, options: setup.options)
+        guard candidate.hooks === setup.options.hooks else {
             throw .sdkKeyInUse
         }
         // Registered only now, so the requests of the client that held the key until now kept
         // going through its own service's route.
-        ConfigCatURLProtocol.register(route)
+        ConfigCatURLProtocol.register(setup.route)
         client.withLock { $0 = candidate }
         return candidate
     }
@@ -185,6 +218,18 @@ final class _ConfigCatService: ConfigCatService, @unchecked Sendable {
             throw failure
         }
     }
+}
+
+// @unchecked for the reason the service is: the options are a class the SDK doesn't mark Sendable,
+// and the service reads them only in a load.
+/// What a service makes from its configuration at its first load.
+private struct Setup: @unchecked Sendable {
+    /// The SDK key its client is for.
+    let sdkKey: String
+    /// The options its client is made with, whose hooks tell its client from another's.
+    let options: ConfigCatOptions
+    /// Where its client's requests go.
+    let route: ConfigCatRoute
 }
 
 /// Whether the SDK has reported a new config since a load last looked.
@@ -235,21 +280,23 @@ extension ConfigCatVendor.Failure {
 }
 
 extension Container {
-    /// The ConfigCat SDK as a ``ConfigCatVendor`` reads it, through a client of the vendor's own,
-    /// for a configuration.
+    // Unique, a service for each vendor: each makes and closes its own vendor's client, which the
+    // sdkKeyInUse check tells from any other by its options' hooks.
+    /// The ConfigCat SDK as a ``ConfigCatVendor`` reads it, through a client of the vendor's own.
     ///
-    /// A vendor resolves it once, when it is made. A test that makes a vendor inside
+    /// A vendor resolves it once, when it is made, and hands it its configuration with each load;
+    /// the first load makes the client's options from it. A test that makes a vendor inside
     /// `withTestContainer` must register this factory, or it crashes as unregistered. Register a
     /// mock:
     ///
     /// ```swift
-    /// Container.configCatService.register { _ in service }
+    /// Container.configCatService.register { service }
     /// ```
     ///
     /// or opt into the SDK with `Container.configCatService.useProduction()`, and register
     /// `Container.configCatTransport` to answer its requests.
-    public static let configCatService = Factory { (configuration: ConfigCatConfiguration) in
-        _ConfigCatService(configuration: configuration) as any ConfigCatService
+    public static let configCatService = Factory {
+        _ConfigCatService() as any ConfigCatService
     }
 }
 #endif

@@ -21,7 +21,6 @@ import RESTServiceURLSession
 import HTTPTypes
 import Mockable
 import OFREPVendorModule
-import Synchronization
 import Testing
 
 @Suite("OFREPVendor: contexts other than its own", .timeLimit(.minutes(1)))
@@ -48,7 +47,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, context: own)
             try await sut.refresh().execute()
@@ -64,6 +62,43 @@ struct OFREPVendorContextTests {
         #expect(actual.other == expectedOther)
         #expect(actual.own == expectedOwn)
         #expect(actual.empty == expectedOwn)
+    }
+
+    @Test("Fetches for another context and for the vendor's own reach the transport for its endpoint, carrying its header fields once")
+    func fetchesCarryHeaderFields() async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let endpoint = try #require(URL(string: "https://flags.example.com/ofrep/v1/evaluate/flags"))
+        let own = EvaluationContext(targetingKey: "user-1")
+        let other = EvaluationContext(targetingKey: "user-2")
+        let transport = MockRESTServiceTransport()
+        given(transport).send(.any, body: .any).willReturn(
+            RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: endpoint)
+        )
+        let expectedAuthorization: [String] = ["Bearer key"]
+        @Sendable func asks(for targetingKey: String) -> (Data?) -> Bool {
+            { body in (body.flatMap { String(bytes: $0, encoding: .utf8) } ?? "").contains(targetingKey) }
+        }
+
+        await withTestContainer {
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.useProduction()
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in transport }
+            Container.ofrepVendorClock.register { AnyClock(TestClock()) }
+            let sut = OFREPVendor(baseURL: baseURL, context: own, headerFields: [.authorization: "Bearer key"])
+
+            await sut.prepare(for: other)
+            await sut.prepare(for: own)
+        }
+
+        verify(transport).send(
+            .matching { $0.url == endpoint && $0.headerFields[values: .authorization] == expectedAuthorization },
+            body: .matching(asks(for: "user-2"))
+        ).called(.once)
+        verify(transport).send(
+            .matching { $0.url == endpoint && $0.headerFields[values: .authorization] == expectedAuthorization },
+            body: .matching(asks(for: "user-1"))
+        ).called(.once)
     }
 
     @Test("The first resolve for a new context throws notReady, fetches it, and reports its keys when they land")
@@ -83,7 +118,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             var iterator = sut.changes.makeAsyncIterator()
@@ -122,7 +156,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             var iterator = sut.changes.makeAsyncIterator()
@@ -157,7 +190,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -179,7 +211,6 @@ struct OFREPVendorContextTests {
         let actual = withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, context: own)
             return (
@@ -209,7 +240,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
 
@@ -251,7 +281,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             try await sut.refresh().execute()
@@ -292,7 +321,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             var iterator = sut.changes.makeAsyncIterator()
@@ -338,7 +366,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL)
             return try await withTaskExecutorPreference(executor) {
@@ -389,7 +416,6 @@ struct OFREPVendorContextTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             await sut.prepare(for: EvaluationContext())

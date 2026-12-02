@@ -68,18 +68,23 @@ import Synchronization
 /// them, and ``status`` says why its own context's are stale.
 ///
 /// The vendor sends requests through the `RESTService` client `Container.RESTService` gives for
-/// `baseURL`, `headerFields` and the transport `Container.RESTServiceURLSessionTransport` gives
-/// for `Container.ofrepVendorSession`, all resolved when it is made. It keeps time on
-/// `Container.ofrepVendorClock`, also resolved then: the polling interval, each context's `maxAge`
-/// and a `Retry-After`'s wait. It never logs the context.
+/// `Container.ofrepVendorSession`, both resolved when it is made, and adds `headerFields` to each
+/// request it sends. The client sends over the transport `Container.RESTServiceURLSessionTransport`
+/// gives for that session, resolved on the first request in the container the vendor was made in.
+/// It keeps time on `Container.ofrepVendorClock`, also resolved then: the
+/// polling interval, each context's `maxAge` and a `Retry-After`'s wait. It never logs the
+/// context.
 public final class OFREPVendor: Vendor {
     private static let logger = Logger(label: "OFREPVendorModule.OFREPVendor")
 
     @ConstructorInjected(Container.ofrepVendorClock) private var clock: AnyClock<Duration>
-    // Resolved in init rather than with a macro, as RESTService's guide has a client whose
-    // configuration differs per instance do: a macro's argument can't read init's parameters.
-    private let restService: any RESTService
+    // One configuration for every vendor, so the macro can resolve the client: the base URL and
+    // header fields differ per vendor, and a macro's argument can't read init's parameters, so the
+    // vendor keeps them as data and puts them on each request itself (`endpoint`, `headerFields`).
+    @ConstructorInjected(Container.RESTService, OFREPVendor.restServiceConfiguration)
+    private var restService: any RESTService
     private let endpoint: URL
+    private let headerFields: HTTPFields
     private let cache: Mutex<EvaluationCache>
     // The other contexts' evaluations sit behind a Mutex of their own, so a resolve for one
     // context never waits on a refresh of the vendor's own. The Retry-After hold sits there too,
@@ -139,13 +144,7 @@ public final class OFREPVendor: Vendor {
         // An absolute URL, as RESTService resolves a relative one by RFC 3986, which drops a base
         // path's last segment unless it ends in a slash.
         endpoint = baseURL.appending(path: "ofrep/v1/evaluate/flags")
-        restService = Container.RESTService(
-            RESTServiceConfiguration(
-                baseURL: baseURL,
-                headerFields: headerFields,
-                transport: Container.RESTServiceURLSessionTransport(Container.ofrepVendorSession())
-            )
-        )
+        self.headerFields = headerFields
         cache = Mutex(EvaluationCache(context: context))
         otherContexts = Mutex(EvaluationCaches(limits: contextCacheLimits))
         self.name = name
@@ -288,8 +287,9 @@ public final class OFREPVendor: Vendor {
     private func start(_ fetch: Fetch) {
         let restService = restService
         let endpoint = endpoint
+        let headerFields = headerFields
         Task { [self] in
-            let outcome = await Self.outcome(of: fetch.attempt, through: restService, to: endpoint)
+            let outcome = await Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: headerFields)
             let changed = otherContexts.withLock { $0.finish(fetch, with: outcome) }
             switch changed {
             case .success(let keys):
@@ -311,8 +311,9 @@ public final class OFREPVendor: Vendor {
     private func startOwn(_ fetch: Fetch) {
         let restService = restService
         let endpoint = endpoint
+        let headerFields = headerFields
         Task { [self] in
-            let outcome = await Self.outcome(of: fetch.attempt, through: restService, to: endpoint)
+            let outcome = await Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: headerFields)
             try? record(Exchange(attempt: fetch.attempt, outcome: outcome))
             cache.withLock { $0.endFetch() }
             try? fetch.done.send()
@@ -323,10 +324,11 @@ public final class OFREPVendor: Vendor {
     private static func outcome(
         of attempt: Attempt,
         through restService: any RESTService,
-        to endpoint: URL
+        to endpoint: URL,
+        carrying headerFields: HTTPFields
     ) async -> Outcome {
         do {
-            return try await exchange(attempt, through: restService, to: endpoint).execute().outcome
+            return try await exchange(attempt, through: restService, to: endpoint, carrying: headerFields).execute().outcome
         } catch {
             // Only a cancellation reaches here, as `exchange` catches every other error into its
             // outcome, and nothing cancels the tasks that call this.
@@ -338,6 +340,7 @@ public final class OFREPVendor: Vendor {
         let restService = restService
         let clock = clock
         let endpoint = endpoint
+        let headerFields = headerFields
         return DeferredTask { [self] in
             let now = clock.now
             if let failure = otherContexts.withLock({ $0.failureHolding(at: now) }) {
@@ -347,7 +350,7 @@ public final class OFREPVendor: Vendor {
             return cache.withLock { $0.begin(changingContextTo: newContext, at: now) }
         }
         .flatMap { attempt in
-            Self.exchange(attempt, through: restService, to: endpoint)
+            Self.exchange(attempt, through: restService, to: endpoint, carrying: headerFields)
         }
         .tryMap { [self] exchange in
             try record(exchange)
@@ -358,11 +361,12 @@ public final class OFREPVendor: Vendor {
     private static func exchange(
         _ attempt: Attempt,
         through restService: any RESTService,
-        to endpoint: URL
+        to endpoint: URL,
+        carrying headerFields: HTTPFields
     ) -> some AsynchronousUnitOfWork<Exchange> {
         DeferredTask { try BulkEvaluationRequest(context: attempt.context).encoded() }
             .flatMap { body in
-                restService.post(endpoint, body: body) { attempt.prepared($0) }.eraseToAnyUnitOfWork()
+                restService.post(endpoint, body: body) { attempt.prepared($0, carrying: headerFields) }.eraseToAnyUnitOfWork()
             }
             .map { Outcome(data: $0.data, response: $0.response) }
             .catch { error in DeferredTask { Outcome(error) } }
@@ -391,10 +395,4 @@ public final class OFREPVendor: Vendor {
             logger.error("Refresh failed with no evaluations to serve", metadata: ["failure": "\(failure)"])
         }
     }
-}
-
-/// A request and what it came to.
-private struct Exchange: Sendable {
-    var attempt: Attempt
-    var outcome: Outcome
 }

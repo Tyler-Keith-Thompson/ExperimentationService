@@ -56,7 +56,6 @@ struct OFREPVendorServerTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = FlagClient(vendor: OFREPVendor(baseURL: baseURL), locks: locks)
 
@@ -111,7 +110,6 @@ struct OFREPVendorServerTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = FlagClient(vendor: OFREPVendor(baseURL: baseURL))
 

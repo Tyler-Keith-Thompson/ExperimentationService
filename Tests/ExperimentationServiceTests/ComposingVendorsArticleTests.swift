@@ -69,7 +69,6 @@ struct ComposingVendorsArticleTests {
         withTestContainer {
             Container.RESTService.register { _ in MockRESTService() }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
 
             func makeClient(flagsServer: URL, userID: String) -> FlagClient {

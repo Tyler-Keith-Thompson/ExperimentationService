@@ -227,8 +227,8 @@ struct UnleashVendorTests {
         #expect(actual == expected)
     }
 
-    @Test("The vendor asks Container.unleashService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
+    @Test("A start hands the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
         let frontendURL = try #require(URL(string: "https://unleash.example.com/api/frontend"))
         let expected = try UnleashConfiguration(
             frontendURL: frontendURL,
@@ -237,19 +237,19 @@ struct UnleashVendorTests {
             environment: "staging",
             refreshInterval: .seconds(30)
         )
-        let received = Mutex<UnleashConfiguration?>(nil)
         let service = MockUnleashService()
-
-        withTestContainer {
-            Container.unleashService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
-            }
-            _ = UnleashVendor(configuration: expected)
+        given(service).updateContext(userId: .any, properties: .any, configuration: .any).willProduce { _, _, _ in
+            DeferredTask {}.eraseToAnyUnitOfWork()
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        try await withTestContainer {
+            Container.unleashService.register { service }
+            let sut = UnleashVendor(configuration: expected)
+
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+        }
+
+        verify(service).updateContext(userId: .any, properties: .any, configuration: .value(expected)).called(.once)
     }
 
     @Test("A toggle resolves to its enabled variant's name, else to whether it is enabled")
@@ -276,7 +276,7 @@ struct UnleashVendorTests {
         let expected: [FlagValue?] = [.bool(true), .bool(true), .bool(false), .string("blue")]
 
         let actual = withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let sut = UnleashVendor(configuration: configuration)
             return ["no-variant", "disabled-variant", "off", "split"].map { sut.resolve($0, in: context) }
         }
@@ -295,7 +295,7 @@ struct UnleashVendorTests {
         let expectedDefault = FlagEvaluation(value: false, reason: .default)
 
         let actual = withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let vendor = UnleashVendor(configuration: configuration)
             let sut = FlagClient(vendors: [vendor, StaticVendor(["retired": .bool(true)], name: "bundled")])
             return (
@@ -327,7 +327,7 @@ struct UnleashVendorTests {
             ]
         )
         let service = MockUnleashService()
-        given(service).updateContext(userId: .any, properties: .any).willProduce { _, _ in
+        given(service).updateContext(userId: .any, properties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expectedUserId: String? = "user-1"
@@ -341,13 +341,13 @@ struct UnleashVendorTests {
         ]
 
         try await withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let sut = UnleashVendor(configuration: configuration)
 
             try await sut.start(for: context).execute()
         }
 
-        verify(service).updateContext(userId: .value(expectedUserId), properties: .value(expectedProperties)).called(.once)
+        verify(service).updateContext(userId: .value(expectedUserId), properties: .value(expectedProperties), configuration: .any).called(.once)
     }
 
     @Test("Starting for an anonymous context sends no user ID and no properties")
@@ -355,20 +355,20 @@ struct UnleashVendorTests {
         let frontendURL = try #require(URL(string: "https://unleash.example.com/api/frontend"))
         let configuration = try UnleashConfiguration(frontendURL: frontendURL, clientKey: "frontend-token")
         let service = MockUnleashService()
-        given(service).updateContext(userId: .any, properties: .any).willProduce { _, _ in
+        given(service).updateContext(userId: .any, properties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expectedUserId: String? = nil
         let expectedProperties: [String: String] = [:]
 
         try await withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let sut = UnleashVendor(configuration: configuration)
 
             try await sut.start(for: EvaluationContext()).execute()
         }
 
-        verify(service).updateContext(userId: .value(expectedUserId), properties: .value(expectedProperties)).called(.once)
+        verify(service).updateContext(userId: .value(expectedUserId), properties: .value(expectedProperties), configuration: .any).called(.once)
     }
 
     @Test("Starting sends nothing to the SDK until the work runs")
@@ -378,13 +378,13 @@ struct UnleashVendorTests {
         let service = MockUnleashService()
 
         withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let sut = UnleashVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).updateContext(userId: .any, properties: .any).called(.never)
+        verify(service).updateContext(userId: .any, properties: .any, configuration: .any).called(.never)
     }
 
     @Test("A failed first fetch fails the start work with the SDK's error")
@@ -392,12 +392,12 @@ struct UnleashVendorTests {
         let frontendURL = try #require(URL(string: "https://unleash.example.com/api/frontend"))
         let configuration = try UnleashConfiguration(frontendURL: frontendURL, clientKey: "frontend-token")
         let service = MockUnleashService()
-        given(service).updateContext(userId: .any, properties: .any).willProduce { _, _ in
+        given(service).updateContext(userId: .any, properties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask { throw PollerError.network }.eraseToAnyUnitOfWork()
         }
 
         await withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             let sut = UnleashVendor(configuration: configuration)
 
             await #expect(throws: PollerError.self) {
@@ -414,7 +414,7 @@ struct UnleashVendorTests {
         let expected = "UnleashVendor"
 
         let actual = withTestContainer {
-            Container.unleashService.register { _ in service }
+            Container.unleashService.register { service }
             return UnleashVendor(configuration: configuration).name
         }
 

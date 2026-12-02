@@ -9,7 +9,7 @@ extension Container {
     /// `URLSession.shared`, as the SDK's own.
     ///
     /// The SDK asks each fetch to skip the URL cache, so the shared session sends every request
-    /// to the Frontend API. Each vendor's client resolves the session once, when it is made.
+    /// to the Frontend API. Each vendor's service resolves the session once, when it is made.
     /// Register another to configure timeouts or a proxy:
     ///
     /// ```swift

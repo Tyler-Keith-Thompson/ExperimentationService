@@ -21,14 +21,14 @@ struct StatsigVendorTests {
         let configuration = try StatsigConfiguration(sdkKey: "client-key")
         let users = Mutex<[String?]>([])
         let service = MockStatsigService()
-        given(service).updateUser(.any, events: .any).willProduce { user, _ in
+        given(service).updateUser(.any, configuration: .any, events: .any).willProduce { user, _, _ in
             users.withLock { $0.append(user.userID) }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expected: [String?] = ["user-1"]
 
         try await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             let sut = StatsigVendor(configuration: configuration)
 
@@ -46,7 +46,7 @@ struct StatsigVendorTests {
         let expected = StatsigVendor.Failure.invalidContext
 
         await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             let sut = StatsigVendor(configuration: configuration)
 
@@ -55,20 +55,20 @@ struct StatsigVendorTests {
             }
         }
 
-        verify(service).updateUser(.any, events: .any).called(.never)
+        verify(service).updateUser(.any, configuration: .any, events: .any).called(.never)
     }
 
     @Test("A failed load fails the start work with the service's failure")
     func failedLoadThrows() async throws {
         let configuration = try StatsigConfiguration(sdkKey: "client-key")
         let service = MockStatsigService()
-        given(service).updateUser(.any, events: .any).willProduce { _, _ in
+        given(service).updateUser(.any, configuration: .any, events: .any).willProduce { _, _, _ in
             DeferredTask { throw StatsigVendor.Failure.serverError }.eraseToAnyUnitOfWork()
         }
         let expected = StatsigVendor.Failure.serverError
 
         await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             let sut = StatsigVendor(configuration: configuration)
 
@@ -84,14 +84,14 @@ struct StatsigVendorTests {
         let service = MockStatsigService()
 
         withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             let sut = StatsigVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).updateUser(.any, events: .any).called(.never)
+        verify(service).updateUser(.any, configuration: .any, events: .any).called(.never)
     }
 
     @Test("Resolving answers with the service's value, and throws the service's VendorError", arguments: [true, false])
@@ -106,7 +106,7 @@ struct StatsigVendorTests {
         let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(.notReady)
 
         let actual = withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             let sut = StatsigVendor(configuration: configuration)
             return Result { () throws(VendorError) in try sut.resolve("new_checkout", in: EvaluationContext()) }
@@ -123,14 +123,14 @@ struct StatsigVendorTests {
         let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any, events: .any).willProduce { _, events in
+            .updateUser(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     events.ended()
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -143,7 +143,7 @@ struct StatsigVendorTests {
         let expectedCount = 1
 
         try await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(clock) }
             let sut = StatsigVendor(configuration: configuration)
             try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
@@ -171,7 +171,7 @@ struct StatsigVendorTests {
         let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any, events: .any).willProduce { _, events in
+            .updateUser(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 let start = starts.withLock { starts in
                     starts += 1
                     return starts
@@ -186,7 +186,7 @@ struct StatsigVendorTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -197,7 +197,7 @@ struct StatsigVendorTests {
         let expected = [clock.now.advanced(by: .seconds(61))]
 
         try await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(clock) }
             let sut = StatsigVendor(configuration: configuration)
             try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
@@ -230,7 +230,7 @@ struct StatsigVendorTests {
         let refreshTimes = Mutex<[ImmediateClock<Duration>.Instant]>([])
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any, events: .any).willProduce { _, events in
+            .updateUser(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     defer { events.ended() }
@@ -238,7 +238,7 @@ struct StatsigVendorTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -251,7 +251,7 @@ struct StatsigVendorTests {
         let expected = clock.now.advanced(by: .seconds(30))
 
         try await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(clock) }
             let sut = StatsigVendor(configuration: configuration)
             let refreshing = Task {
@@ -276,7 +276,7 @@ struct StatsigVendorTests {
         let running = SingleValueSubject<Void>()
         let service = MockStatsigService()
         given(service)
-            .updateUser(.any, events: .any).willProduce { _, events in
+            .updateUser(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 // Work cancelled before it runs throws CancellationError without loading, as the
                 // service's does when its caller is cancelled before the load is queued.
                 let load = DeferredTask {
@@ -286,10 +286,10 @@ struct StatsigVendorTests {
                 load.cancel()
                 return load.eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+            .refresh(configuration: .any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
 
         try await withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(clock) }
             let sut = StatsigVendor(configuration: configuration)
             let refreshing = Task {
@@ -308,7 +308,7 @@ struct StatsigVendorTests {
             await refreshing.value
         }
 
-        verify(service).refresh().called(.never)
+        verify(service).refresh(configuration: .any).called(.never)
     }
 
     @Test("The vendor's status is the service's")
@@ -319,7 +319,7 @@ struct StatsigVendorTests {
         let expected = StatsigVendor.Status.stale(.rateLimited)
 
         let actual = withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             return StatsigVendor(configuration: configuration).status
         }
@@ -327,23 +327,39 @@ struct StatsigVendorTests {
         #expect(actual == expected)
     }
 
-    @Test("The vendor asks Container.statsigService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
+    @Test("A start and a refresh hand the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
         let expected = try StatsigConfiguration(sdkKey: "client-key", refreshInterval: .seconds(90))
-        let received = Mutex<StatsigConfiguration?>(nil)
+        let clock = TestClock()
+        let refreshed = SingleValueSubject<Void>()
         let service = MockStatsigService()
-
-        withTestContainer {
-            Container.statsigService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
+        given(service)
+            .updateUser(.any, configuration: .any, events: .any).willProduce { _, _, events in
+                DeferredTask {
+                    events.began()
+                    events.ended()
+                }
+                .eraseToAnyUnitOfWork()
             }
-            Container.statsigClock.register { AnyClock(TestClock()) }
-            _ = StatsigVendor(configuration: expected)
+            .refresh(configuration: .any).willProduce { _ in
+                DeferredTask { try? refreshed.send() }.eraseToAnyUnitOfWork()
+            }
+
+        try await withTestContainer {
+            Container.statsigService.register { service }
+            Container.statsigClock.register { AnyClock(clock) }
+            let sut = StatsigVendor(configuration: expected)
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            let refreshing = Task { await sut.run() }
+
+            await clock.advance(by: .seconds(91))
+            try await refreshed.execute()
+            refreshing.cancel()
+            await refreshing.value
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        verify(service).updateUser(.any, configuration: .value(expected), events: .any).called(.once)
+        verify(service).refresh(configuration: .value(expected)).called(.once)
     }
 
     @Test("A vendor made without a name is named StatsigVendor")
@@ -353,7 +369,7 @@ struct StatsigVendorTests {
         let expected = "StatsigVendor"
 
         let actual = withTestContainer {
-            Container.statsigService.register { _ in service }
+            Container.statsigService.register { service }
             Container.statsigClock.register { AnyClock(TestClock()) }
             return StatsigVendor(configuration: configuration).name
         }

@@ -32,7 +32,8 @@ import LaunchDarkly
 /// Releasing the vendor whose start started the client closes it, and the others keep the flags
 /// they had until their next start starts it again; releasing any other vendor leaves it running.
 public final class LaunchDarklyVendor: Vendor {
-    private let service: any LaunchDarklyService
+    @ConstructorInjected(Container.launchDarklyService) private var service: any LaunchDarklyService
+    private let configuration: LaunchDarklyConfiguration
 
     /// The name evaluations give as the source of the vendor's answers.
     public let name: String
@@ -43,7 +44,8 @@ public final class LaunchDarklyVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK client `Container.launchDarklyService` gives for `configuration`.
+    /// A vendor for the LaunchDarkly environment `configuration` names, reading the SDK's client
+    /// through the service `Container.launchDarklyService` gives.
     ///
     /// It answers `nil` for every key until the SDK has flags: run ``start(for:)``.
     ///
@@ -51,7 +53,7 @@ public final class LaunchDarklyVendor: Vendor {
     ///   - configuration: The LaunchDarkly environment, and how long starting waits.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: LaunchDarklyConfiguration, name: String = "LaunchDarklyVendor") {
-        service = Container.launchDarklyService(configuration)
+        self.configuration = configuration
         self.name = name
     }
 
@@ -82,9 +84,10 @@ public final class LaunchDarklyVendor: Vendor {
     ///   flags don't arrive, though the SDK keeps trying.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         return DeferredTask { try context.ldContext() }
             .flatMap { ldContext in
-                service.identify(ldContext).eraseToAnyUnitOfWork()
+                service.identify(ldContext, configuration: configuration).eraseToAnyUnitOfWork()
             }
     }
 }

@@ -5,9 +5,31 @@
       "OFREPVendorTests/trailingSlash()"
     ]
   },
-  "configdropsheaders": {
+  "headersnotkept": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
-      "OFREPVendorTests/clientConfiguration()"
+      "OFREPVendorContextTests/fetchesCarryHeaderFields()",
+      "OFREPVendorTests/vendorHeaderFields()"
+    ]
+  },
+  "headersnotadded": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorContextTests/fetchesCarryHeaderFields()",
+      "OFREPVendorTests/vendorHeaderFields()"
+    ]
+  },
+  "otherfetchdropsheaders": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorContextTests/fetchesCarryHeaderFields()"
+    ]
+  },
+  "ownfetchdropsheaders": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorContextTests/fetchesCarryHeaderFields()"
+    ]
+  },
+  "refreshdropsheaders": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/vendorHeaderFields()"
     ]
   },
   "transportignoressession": {
@@ -76,7 +98,6 @@
   "ignoresinterval": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorContextCacheTests/pollingSkipsOtherContexts()",
-      "OFREPVendorPollingTests/failureKeepsPolling()",
       "OFREPVendorPollingTests/pollRefreshes()",
       "OFREPVendorPollingTests/retryAfterClears()",
       "OFREPVendorPollingTests/retryAfterHonoured()",
@@ -579,7 +600,6 @@
   },
   "alwaysaged": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
-      "OFREPVendorContextCacheTests/leastRecentlyUsedDropped()",
       "OFREPVendorContextCacheTests/refetchedAfterMaxAge()"
     ]
   },

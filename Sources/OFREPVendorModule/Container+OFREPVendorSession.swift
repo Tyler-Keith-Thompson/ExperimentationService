@@ -23,10 +23,11 @@ extension Container {
     /// ```
     ///
     /// The vendor sends over the transport RESTServiceURLSession's
-    /// `Container.RESTServiceURLSessionTransport` gives for this session. A test that makes a
-    /// vendor inside `withTestContainer` must register this factory, or opt into the default
-    /// session with `Container.ofrepVendorSession.useProduction()`, and do the same for
-    /// `Container.RESTServiceURLSessionTransport`.
+    /// `Container.RESTServiceURLSessionTransport` gives for this session, resolved on its first
+    /// request. A test that makes a vendor inside `withTestContainer` must register this factory,
+    /// or opt into the default session with `Container.ofrepVendorSession.useProduction()`; a test
+    /// whose vendor sends through the real client registers
+    /// `Container.RESTServiceURLSessionTransport` too.
     public static let ofrepVendorSession = Factory(scope: .cached) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData

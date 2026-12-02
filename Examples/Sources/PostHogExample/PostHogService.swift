@@ -7,10 +7,11 @@ import Mockable
 /// current person, where the latest load left them, the keys of flags that change, and the person
 /// the SDK evaluates for.
 ///
-/// `Container.postHogService` gives the SDK for a configuration. Tests register a mock.
+/// `Container.postHogService` gives one for each vendor. Tests register a mock.
 @Mockable
 public protocol PostHogService: Sendable {
-    /// Where the flags stand after the latest ``identify(distinctId:personProperties:)``.
+    /// Where the flags stand after the latest
+    /// ``identify(distinctId:personProperties:configuration:)``.
     var status: PostHogVendor.Status { get }
 
     /// The key of each flag whose value or payload a load adds, changes or removes, sorted within
@@ -40,8 +41,14 @@ public protocol PostHogService: Sendable {
     /// - Parameters:
     ///   - distinctId: The person PostHog targets and buckets by, or `nil` for an anonymous one.
     ///   - personProperties: The person properties flags are evaluated with, by name.
+    ///   - configuration: The PostHog project and where PostHog is, which the first identify makes
+    ///     the SDK's instance for.
     /// - Returns: The work. Nothing changes until it runs; it ends when the flags have loaded, and
     ///   throws ``PostHogVendor/Failure`` when the load fails, which ``status`` reports too.
-    func identify(distinctId: String?, personProperties: [String: FlagValue]) -> any AsynchronousUnitOfWork<Void>
+    func identify(
+        distinctId: String?,
+        personProperties: [String: FlagValue],
+        configuration: PostHogConfiguration
+    ) -> any AsynchronousUnitOfWork<Void>
 }
 #endif

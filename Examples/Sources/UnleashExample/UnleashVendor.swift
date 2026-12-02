@@ -29,7 +29,8 @@ import UnleashProxyClientSwift
 /// toggle the last fetch didn't give answers `nil`, so the client asks its next vendor. The
 /// Frontend API leaves disabled toggles out, so those read as unknown too.
 public final class UnleashVendor: Vendor {
-    private let service: any UnleashService
+    @ConstructorInjected(Container.unleashService) private var service: any UnleashService
+    private let configuration: UnleashConfiguration
 
     /// The name evaluations give as the source of the vendor's answers.
     public let name: String
@@ -40,7 +41,8 @@ public final class UnleashVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK client `Container.unleashService` gives for `configuration`.
+    /// A vendor for the Frontend API `configuration` names, reading the SDK's client through the
+    /// service `Container.unleashService` gives.
     ///
     /// It answers `nil` for every key until a fetch succeeds: run ``start(for:)``.
     ///
@@ -48,7 +50,7 @@ public final class UnleashVendor: Vendor {
     ///   - configuration: Where the Frontend API is, and how often to poll it.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: UnleashConfiguration, name: String = "UnleashVendor") {
-        service = Container.unleashService(configuration)
+        self.configuration = configuration
         self.name = name
     }
 
@@ -74,9 +76,11 @@ public final class UnleashVendor: Vendor {
     ///   `PollerError` when that fetch fails, though the SDK keeps polling.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         return DeferredTask { context.unleashProperties }
             .flatMap { properties in
-                service.updateContext(userId: context.targetingKey, properties: properties).eraseToAnyUnitOfWork()
+                service.updateContext(userId: context.targetingKey, properties: properties, configuration: configuration)
+                    .eraseToAnyUnitOfWork()
             }
     }
 }

@@ -21,14 +21,14 @@ struct ConfigCatVendorTests {
         let configuration = try ConfigCatConfiguration(sdkKey: "configcat-sdk-1/AAAAAAAAAAAAAAAAAAAAAA/BBBBBBBBBBBBBBBBBBBBBB")
         let contexts = Mutex<[EvaluationContext]>([])
         let service = MockConfigCatService()
-        given(service).updateContext(.any, events: .any).willProduce { context, _ in
+        given(service).updateContext(.any, configuration: .any, events: .any).willProduce { context, _, _ in
             contexts.withLock { $0.append(context) }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expected = [EvaluationContext(targetingKey: "user-1", attributes: ["plan": .string("pro")])]
 
         try await withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             let sut = ConfigCatVendor(configuration: configuration)
 
@@ -43,13 +43,13 @@ struct ConfigCatVendorTests {
     func failedLoadThrows() async throws {
         let configuration = try ConfigCatConfiguration(sdkKey: "configcat-sdk-1/AAAAAAAAAAAAAAAAAAAAAA/BBBBBBBBBBBBBBBBBBBBBB")
         let service = MockConfigCatService()
-        given(service).updateContext(.any, events: .any).willProduce { _, _ in
+        given(service).updateContext(.any, configuration: .any, events: .any).willProduce { _, _, _ in
             DeferredTask { throw ConfigCatVendor.Failure.serverError }.eraseToAnyUnitOfWork()
         }
         let expected = ConfigCatVendor.Failure.serverError
 
         await withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             let sut = ConfigCatVendor(configuration: configuration)
 
@@ -65,14 +65,14 @@ struct ConfigCatVendorTests {
         let service = MockConfigCatService()
 
         withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             let sut = ConfigCatVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).updateContext(.any, events: .any).called(.never)
+        verify(service).updateContext(.any, configuration: .any, events: .any).called(.never)
     }
 
     @Test("Resolving answers with the service's value for the context given, and throws the service's VendorError", arguments: [true, false])
@@ -88,7 +88,7 @@ struct ConfigCatVendorTests {
         let expected: Result<FlagValue?, VendorError> = answers ? .success(.bool(true)) : .failure(.notReady)
 
         let actual = withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             let sut = ConfigCatVendor(configuration: configuration)
             return Result { () throws(VendorError) in try sut.resolve("new_checkout", in: context) }
@@ -108,14 +108,14 @@ struct ConfigCatVendorTests {
         let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockConfigCatService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     events.ended()
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -128,7 +128,7 @@ struct ConfigCatVendorTests {
         let expectedCount = 1
 
         try await withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(clock) }
             let sut = ConfigCatVendor(configuration: configuration)
             try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
@@ -158,7 +158,7 @@ struct ConfigCatVendorTests {
         let refreshTimes = Mutex<[ImmediateClock<Duration>.Instant]>([])
         let service = MockConfigCatService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     defer { events.ended() }
@@ -166,7 +166,7 @@ struct ConfigCatVendorTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -179,7 +179,7 @@ struct ConfigCatVendorTests {
         let expected = clock.now.advanced(by: .seconds(30))
 
         try await withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(clock) }
             let sut = ConfigCatVendor(configuration: configuration)
             let refreshing = Task {
@@ -207,7 +207,7 @@ struct ConfigCatVendorTests {
         let running = SingleValueSubject<Void>()
         let service = MockConfigCatService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 // Work cancelled before it runs throws CancellationError without loading, as the
                 // service's does when its caller is cancelled first.
                 let load = DeferredTask {
@@ -217,10 +217,10 @@ struct ConfigCatVendorTests {
                 load.cancel()
                 return load.eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+            .refresh(configuration: .any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
 
         try await withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(clock) }
             let sut = ConfigCatVendor(configuration: configuration)
             let refreshing = Task {
@@ -239,7 +239,7 @@ struct ConfigCatVendorTests {
             await refreshing.value
         }
 
-        verify(service).refresh().called(.never)
+        verify(service).refresh(configuration: .any).called(.never)
     }
 
     @Test("The vendor's status is the service's")
@@ -250,7 +250,7 @@ struct ConfigCatVendorTests {
         let expected = ConfigCatVendor.Status.stale(.rateLimited)
 
         let actual = withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             return ConfigCatVendor(configuration: configuration).status
         }
@@ -258,26 +258,42 @@ struct ConfigCatVendorTests {
         #expect(actual == expected)
     }
 
-    @Test("The vendor asks Container.configCatService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
+    @Test("A start and a refresh hand the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
         let expected = try ConfigCatConfiguration(
             sdkKey: "configcat-sdk-1/AAAAAAAAAAAAAAAAAAAAAA/BBBBBBBBBBBBBBBBBBBBBB",
             refreshInterval: .seconds(90)
         )
-        let received = Mutex<ConfigCatConfiguration?>(nil)
+        let clock = TestClock()
+        let refreshed = SingleValueSubject<Void>()
         let service = MockConfigCatService()
-
-        withTestContainer {
-            Container.configCatService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
+        given(service)
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
+                DeferredTask {
+                    events.began()
+                    events.ended()
+                }
+                .eraseToAnyUnitOfWork()
             }
-            Container.configCatClock.register { AnyClock(TestClock()) }
-            _ = ConfigCatVendor(configuration: expected)
+            .refresh(configuration: .any).willProduce { _ in
+                DeferredTask { try? refreshed.send() }.eraseToAnyUnitOfWork()
+            }
+
+        try await withTestContainer {
+            Container.configCatService.register { service }
+            Container.configCatClock.register { AnyClock(clock) }
+            let sut = ConfigCatVendor(configuration: expected)
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            let refreshing = Task { await sut.run() }
+
+            await clock.advance(by: .seconds(91))
+            try await refreshed.execute()
+            refreshing.cancel()
+            await refreshing.value
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        verify(service).updateContext(.any, configuration: .value(expected), events: .any).called(.once)
+        verify(service).refresh(configuration: .value(expected)).called(.once)
     }
 
     @Test("A vendor made without a name is named ConfigCatVendor")
@@ -287,7 +303,7 @@ struct ConfigCatVendorTests {
         let expected = "ConfigCatVendor"
 
         let actual = withTestContainer {
-            Container.configCatService.register { _ in service }
+            Container.configCatService.register { service }
             Container.configCatClock.register { AnyClock(TestClock()) }
             return ConfigCatVendor(configuration: configuration).name
         }

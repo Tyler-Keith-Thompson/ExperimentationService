@@ -46,9 +46,8 @@ import Synchronization
 /// never touches the SDK's static `Statsig`. Make one vendor per SDK key.
 public final class StatsigVendor: Vendor {
     @ConstructorInjected(Container.statsigClock) private var clock: AnyClock<Duration>
-    // Resolved in init rather than with a macro: a macro's argument can't read init's parameters.
-    private let service: any StatsigService
-    private let refreshInterval: Duration
+    @ConstructorInjected(Container.statsigService) private var service: any StatsigService
+    private let configuration: StatsigConfiguration
     private let schedule = Mutex(RefreshSchedule())
 
     /// The name evaluations give as the source of the vendor's answers.
@@ -66,7 +65,8 @@ public final class StatsigVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK client `Container.statsigService` gives for `configuration`.
+    /// A vendor for the Statsig project `configuration` names, reading the SDK through the
+    /// service `Container.statsigService` gives.
     ///
     /// Resolving throws `VendorError` until a load succeeds: run ``start(for:)``.
     ///
@@ -74,8 +74,7 @@ public final class StatsigVendor: Vendor {
     ///   - configuration: The Statsig project, and how often to refresh.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: StatsigConfiguration, name: String = "StatsigVendor") {
-        service = Container.statsigService(configuration)
-        refreshInterval = configuration.refreshInterval
+        self.configuration = configuration
         self.name = name
     }
 
@@ -111,6 +110,7 @@ public final class StatsigVendor: Vendor {
     ///   targeting key, which changes nothing.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         // The service calls these from inside the load, so a start whose load never runs, as when
         // its caller was cancelled first, leaves run()'s schedule as it was.
         let events = LoadEvents(
@@ -119,7 +119,7 @@ public final class StatsigVendor: Vendor {
         )
         return DeferredTask {
             let user = try StatsigUser(validating: context)
-            try await service.updateUser(user, events: events).execute()
+            try await service.updateUser(user, configuration: configuration, events: events).execute()
         }
     }
 
@@ -136,7 +136,8 @@ public final class StatsigVendor: Vendor {
     /// isn't shut down, until that task is cancelled. Cancel it when you are done with the vendor.
     public func run() async {
         let clock = clock
-        let interval = refreshInterval
+        let configuration = configuration
+        let interval = configuration.refreshInterval
         while true {
             do {
                 switch schedule.withLock({ $0.wait(interval: interval) }) {
@@ -158,7 +159,7 @@ public final class StatsigVendor: Vendor {
             }
             // The refresh began with the check above, under the same lock, so it ends here whether
             // or not its load ran; only a cancelled run() skips the load, and that ends the loop.
-            _ = try? await service.refresh().execute()
+            _ = try? await service.refresh(configuration: configuration).execute()
             recordLoadEnded()
         }
     }

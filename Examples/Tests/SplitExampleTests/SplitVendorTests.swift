@@ -21,14 +21,14 @@ struct SplitVendorTests {
         let configuration = try SplitConfiguration(sdkKey: "client-side-sdk-key")
         let contexts = Mutex<[EvaluationContext]>([])
         let service = MockSplitService()
-        given(service).updateContext(.any, events: .any).willProduce { context, _ in
+        given(service).updateContext(.any, configuration: .any, events: .any).willProduce { context, _, _ in
             contexts.withLock { $0.append(context) }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expected = [EvaluationContext(targetingKey: "user-1", attributes: ["plan": .string("pro")])]
 
         try await withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             let sut = SplitVendor(configuration: configuration)
 
@@ -43,13 +43,13 @@ struct SplitVendorTests {
     func failedLoadThrows() async throws {
         let configuration = try SplitConfiguration(sdkKey: "client-side-sdk-key")
         let service = MockSplitService()
-        given(service).updateContext(.any, events: .any).willProduce { _, _ in
+        given(service).updateContext(.any, configuration: .any, events: .any).willProduce { _, _, _ in
             DeferredTask { throw SplitVendor.Failure.serverError }.eraseToAnyUnitOfWork()
         }
         let expected = SplitVendor.Failure.serverError
 
         await withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             let sut = SplitVendor(configuration: configuration)
 
@@ -65,14 +65,14 @@ struct SplitVendorTests {
         let service = MockSplitService()
 
         withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             let sut = SplitVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).updateContext(.any, events: .any).called(.never)
+        verify(service).updateContext(.any, configuration: .any, events: .any).called(.never)
     }
 
     @Test(
@@ -92,7 +92,7 @@ struct SplitVendorTests {
         let expected: Result<FlagValue?, VendorError> = answers ? .success(.string("on")) : .failure(.notReady)
 
         let actual = withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             let sut = SplitVendor(configuration: configuration)
             return Result { () throws(VendorError) in try sut.resolve("new_checkout", in: context) }
@@ -112,14 +112,14 @@ struct SplitVendorTests {
         let refreshTimes = Mutex<[TestClock<Duration>.Instant]>([])
         let service = MockSplitService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     events.ended()
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -132,7 +132,7 @@ struct SplitVendorTests {
         let expectedCount = 1
 
         try await withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(clock) }
             let sut = SplitVendor(configuration: configuration)
             try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
@@ -162,7 +162,7 @@ struct SplitVendorTests {
         let refreshTimes = Mutex<[ImmediateClock<Duration>.Instant]>([])
         let service = MockSplitService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 DeferredTask {
                     events.began()
                     defer { events.ended() }
@@ -170,7 +170,7 @@ struct SplitVendorTests {
                 }
                 .eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce {
+            .refresh(configuration: .any).willProduce { _ in
                 DeferredTask {
                     refreshTimes.withLock { $0.append(clock.now) }
                     try? refreshed.send()
@@ -183,7 +183,7 @@ struct SplitVendorTests {
         let expected = clock.now.advanced(by: .seconds(30))
 
         try await withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(clock) }
             let sut = SplitVendor(configuration: configuration)
             let refreshing = Task {
@@ -211,7 +211,7 @@ struct SplitVendorTests {
         let running = SingleValueSubject<Void>()
         let service = MockSplitService()
         given(service)
-            .updateContext(.any, events: .any).willProduce { _, events in
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
                 // Work cancelled before it runs throws CancellationError without loading, as the
                 // service's does when its caller is cancelled first.
                 let load = DeferredTask {
@@ -221,10 +221,10 @@ struct SplitVendorTests {
                 load.cancel()
                 return load.eraseToAnyUnitOfWork()
             }
-            .refresh().willProduce { DeferredTask {}.eraseToAnyUnitOfWork() }
+            .refresh(configuration: .any).willProduce { _ in DeferredTask {}.eraseToAnyUnitOfWork() }
 
         try await withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(clock) }
             let sut = SplitVendor(configuration: configuration)
             let refreshing = Task {
@@ -243,7 +243,7 @@ struct SplitVendorTests {
             await refreshing.value
         }
 
-        verify(service).refresh().called(.never)
+        verify(service).refresh(configuration: .any).called(.never)
     }
 
     @Test("The vendor's status is the service's")
@@ -254,7 +254,7 @@ struct SplitVendorTests {
         let expected = SplitVendor.Status.stale(.rateLimited)
 
         let actual = withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             return SplitVendor(configuration: configuration).status
         }
@@ -262,26 +262,39 @@ struct SplitVendorTests {
         #expect(actual == expected)
     }
 
-    @Test("The vendor asks Container.splitService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
-        let expected = try SplitConfiguration(
-            sdkKey: "client-side-sdk-key",
-            refreshInterval: .seconds(90)
-        )
-        let received = Mutex<SplitConfiguration?>(nil)
+    @Test("A start and a refresh hand the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
+        let expected = try SplitConfiguration(sdkKey: "client-side-sdk-key", refreshInterval: .seconds(90))
+        let clock = TestClock()
+        let refreshed = SingleValueSubject<Void>()
         let service = MockSplitService()
-
-        withTestContainer {
-            Container.splitService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
+        given(service)
+            .updateContext(.any, configuration: .any, events: .any).willProduce { _, _, events in
+                DeferredTask {
+                    events.began()
+                    events.ended()
+                }
+                .eraseToAnyUnitOfWork()
             }
-            Container.splitClock.register { AnyClock(TestClock()) }
-            _ = SplitVendor(configuration: expected)
+            .refresh(configuration: .any).willProduce { _ in
+                DeferredTask { try? refreshed.send() }.eraseToAnyUnitOfWork()
+            }
+
+        try await withTestContainer {
+            Container.splitService.register { service }
+            Container.splitClock.register { AnyClock(clock) }
+            let sut = SplitVendor(configuration: expected)
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+            let refreshing = Task { await sut.run() }
+
+            await clock.advance(by: .seconds(91))
+            try await refreshed.execute()
+            refreshing.cancel()
+            await refreshing.value
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        verify(service).updateContext(.any, configuration: .value(expected), events: .any).called(.once)
+        verify(service).refresh(configuration: .value(expected)).called(.once)
     }
 
     @Test("A vendor made without a name is named SplitVendor")
@@ -291,7 +304,7 @@ struct SplitVendorTests {
         let expected = "SplitVendor"
 
         let actual = withTestContainer {
-            Container.splitService.register { _ in service }
+            Container.splitService.register { service }
             Container.splitClock.register { AnyClock(TestClock()) }
             return SplitVendor(configuration: configuration).name
         }

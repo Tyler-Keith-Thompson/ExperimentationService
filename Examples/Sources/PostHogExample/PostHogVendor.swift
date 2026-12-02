@@ -43,7 +43,8 @@ import Foundation
 /// keeps one store on disk per project token, so make one vendor per token, and don't identify
 /// people through another instance for the same token.
 public final class PostHogVendor: Vendor {
-    private let service: any PostHogService
+    @ConstructorInjected(Container.postHogService) private var service: any PostHogService
+    private let configuration: PostHogConfiguration
 
     /// The name evaluations give as the source of the vendor's answers.
     public let name: String
@@ -59,7 +60,8 @@ public final class PostHogVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK instance `Container.postHogService` gives for `configuration`.
+    /// A vendor for the PostHog project `configuration` names, reading the SDK through the
+    /// service `Container.postHogService` gives.
     ///
     /// Resolving throws `VendorError` until a load succeeds: run ``start(for:)``.
     ///
@@ -67,7 +69,7 @@ public final class PostHogVendor: Vendor {
     ///   - configuration: The PostHog project, and where PostHog is.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: PostHogConfiguration, name: String = "PostHogVendor") {
-        service = Container.postHogService(configuration)
+        self.configuration = configuration
         self.name = name
     }
 
@@ -137,6 +139,7 @@ public final class PostHogVendor: Vendor {
     ///   targeting key, which changes nothing.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         // Left untyped on purpose: Swift 6.4.2 corrupts the error of a `throws(Failure)` closure
         // converted to DeferredTask's untyped `async throws` closure, and crashes compiling it at
         // -O (ES2-32 has the repro). Inferred untyped, the getter's Failure arrives intact.
@@ -144,7 +147,8 @@ public final class PostHogVendor: Vendor {
             .flatMap { distinctId in
                 // flatMap needs a concrete unit of work, and `any AsynchronousUnitOfWork` isn't one:
                 // erasing wraps it in AnyAsynchronousUnitOfWork.
-                service.identify(distinctId: distinctId, personProperties: context.personProperties).eraseToAnyUnitOfWork()
+                service.identify(distinctId: distinctId, personProperties: context.personProperties, configuration: configuration)
+                    .eraseToAnyUnitOfWork()
             }
     }
 }

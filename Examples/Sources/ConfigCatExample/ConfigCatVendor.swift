@@ -53,9 +53,8 @@ import Synchronization
 /// SDK's client for that key elsewhere.
 public final class ConfigCatVendor: Vendor {
     @ConstructorInjected(Container.configCatClock) private var clock: AnyClock<Duration>
-    // Resolved in init rather than with a macro: a macro's argument can't read init's parameters.
-    private let service: any ConfigCatService
-    private let refreshInterval: Duration
+    @ConstructorInjected(Container.configCatService) private var service: any ConfigCatService
+    private let configuration: ConfigCatConfiguration
     private let schedule = Mutex(RefreshSchedule())
 
     /// The name evaluations give as the source of the vendor's answers.
@@ -75,7 +74,8 @@ public final class ConfigCatVendor: Vendor {
         service.changes
     }
 
-    /// A vendor reading the SDK client `Container.configCatService` gives for `configuration`.
+    /// A vendor for the ConfigCat config `configuration` names, reading the SDK through the
+    /// service `Container.configCatService` gives.
     ///
     /// Resolving throws `VendorError` until a download succeeds: run ``start(for:)``.
     ///
@@ -83,8 +83,7 @@ public final class ConfigCatVendor: Vendor {
     ///   - configuration: The ConfigCat config, and how often to refresh it.
     ///   - name: The name evaluations give as the source of the vendor's answers.
     public init(configuration: ConfigCatConfiguration, name: String = "ConfigCatVendor") {
-        service = Container.configCatService(configuration)
-        refreshInterval = configuration.refreshInterval
+        self.configuration = configuration
         self.name = name
     }
 
@@ -118,6 +117,7 @@ public final class ConfigCatVendor: Vendor {
     ///   which ``status`` reports too.
     public func start(for context: EvaluationContext) -> some AsynchronousUnitOfWork<Void> {
         let service = service
+        let configuration = configuration
         // The service calls these from inside the load, so a start whose load never runs, as when
         // its caller was cancelled first, leaves run()'s schedule as it was.
         let events = LoadEvents(
@@ -125,7 +125,7 @@ public final class ConfigCatVendor: Vendor {
             ended: { [self] in recordLoadEnded() }
         )
         return DeferredTask {
-            try await service.updateContext(context, events: events).execute()
+            try await service.updateContext(context, configuration: configuration, events: events).execute()
         }
     }
 
@@ -142,7 +142,8 @@ public final class ConfigCatVendor: Vendor {
     /// isn't closed, until that task is cancelled. Cancel it when you are done with the vendor.
     public func run() async {
         let clock = clock
-        let interval = refreshInterval
+        let configuration = configuration
+        let interval = configuration.refreshInterval
         while true {
             do {
                 switch schedule.withLock({ $0.wait(interval: interval) }) {
@@ -164,7 +165,7 @@ public final class ConfigCatVendor: Vendor {
             }
             // The refresh began with the check above, under the same lock, so it ends here whether
             // or not its load ran; only a cancelled run() skips the load, and that ends the loop.
-            _ = try? await service.refresh().execute()
+            _ = try? await service.refresh(configuration: configuration).execute()
             recordLoadEnded()
         }
     }

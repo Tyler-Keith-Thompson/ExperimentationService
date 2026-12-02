@@ -60,7 +60,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -123,7 +122,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -178,7 +176,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -234,7 +231,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -283,7 +279,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -333,7 +328,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)
@@ -390,7 +384,6 @@ struct OFREPVendorRetryAfterTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             _ = try? await sut.refresh().execute()
@@ -439,7 +432,6 @@ struct OFREPVendorRetryAfterTests {
         let held = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: limited)

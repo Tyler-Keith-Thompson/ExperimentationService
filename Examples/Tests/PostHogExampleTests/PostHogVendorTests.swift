@@ -28,20 +28,22 @@ struct PostHogVendorTests {
             attributes: ["plan": .string("pro"), "seats": .int(3), "tags": .list([.string("a")]), "nickname": .null]
         )
         let service = MockPostHogService()
-        given(service).identify(distinctId: .any, personProperties: .any).willProduce { _, _ in
+        given(service).identify(distinctId: .any, personProperties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expectedDistinctId: String? = "user-1"
         let expectedProperties: [String: FlagValue] = ["plan": .string("pro"), "seats": .int(3), "tags": .list([.string("a")])]
 
         try await withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             try await sut.start(for: context).execute()
         }
 
-        verify(service).identify(distinctId: .value(expectedDistinctId), personProperties: .value(expectedProperties)).called(.once)
+        verify(service)
+            .identify(distinctId: .value(expectedDistinctId), personProperties: .value(expectedProperties), configuration: .any)
+            .called(.once)
     }
 
     @Test("Starting for a context with no targeting key sends no distinct ID, for an anonymous person")
@@ -49,20 +51,22 @@ struct PostHogVendorTests {
         let host = try #require(URL(string: "https://us.i.posthog.com"))
         let configuration = try PostHogConfiguration(projectToken: "phc_token", host: host)
         let service = MockPostHogService()
-        given(service).identify(distinctId: .any, personProperties: .any).willProduce { _, _ in
+        given(service).identify(distinctId: .any, personProperties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expectedDistinctId: String? = nil
         let expectedProperties: [String: FlagValue] = [:]
 
         try await withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             try await sut.start(for: EvaluationContext()).execute()
         }
 
-        verify(service).identify(distinctId: .value(expectedDistinctId), personProperties: .value(expectedProperties)).called(.once)
+        verify(service)
+            .identify(distinctId: .value(expectedDistinctId), personProperties: .value(expectedProperties), configuration: .any)
+            .called(.once)
     }
 
     @Test("A blank targeting key fails the start work with invalidContext and sends nothing to the SDK", arguments: ["", "  \n"])
@@ -73,7 +77,7 @@ struct PostHogVendorTests {
         let expected = PostHogVendor.Failure.invalidContext
 
         await withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             await #expect(throws: expected) {
@@ -81,7 +85,7 @@ struct PostHogVendorTests {
             }
         }
 
-        verify(service).identify(distinctId: .any, personProperties: .any).called(.never)
+        verify(service).identify(distinctId: .any, personProperties: .any, configuration: .any).called(.never)
     }
 
     @Test("A failed load fails the start work with the service's failure")
@@ -89,13 +93,13 @@ struct PostHogVendorTests {
         let host = try #require(URL(string: "https://us.i.posthog.com"))
         let configuration = try PostHogConfiguration(projectToken: "phc_token", host: host)
         let service = MockPostHogService()
-        given(service).identify(distinctId: .any, personProperties: .any).willProduce { _, _ in
+        given(service).identify(distinctId: .any, personProperties: .any, configuration: .any).willProduce { _, _, _ in
             DeferredTask { throw PostHogVendor.Failure.serverError }.eraseToAnyUnitOfWork()
         }
         let expected = PostHogVendor.Failure.serverError
 
         await withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             await #expect(throws: expected) {
@@ -111,13 +115,13 @@ struct PostHogVendorTests {
         let service = MockPostHogService()
 
         withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).identify(distinctId: .any, personProperties: .any).called(.never)
+        verify(service).identify(distinctId: .any, personProperties: .any, configuration: .any).called(.never)
     }
 
     @Test(
@@ -137,7 +141,7 @@ struct PostHogVendorTests {
         given(service).value(forKey: .any).willReturn(.bool(true))
 
         let actual = withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
             return Result { () throws(VendorError) in try sut.resolve("new-checkout", in: EvaluationContext()) }
         }
@@ -157,7 +161,7 @@ struct PostHogVendorTests {
         let expectedDefault = FlagEvaluation(value: false, reason: .default)
 
         let actual = try withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let vendor = PostHogVendor(configuration: configuration)
             let sut = FlagClient(vendors: [vendor, StaticVendor(["retired": .bool(true)], name: "bundled")])
             return (
@@ -182,7 +186,7 @@ struct PostHogVendorTests {
         let expected: Banner? = Banner(title: "Spring sale")
 
         try withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
 
             let actual = try sut.payload(of: "spring-banner", as: Banner.self)
@@ -211,7 +215,7 @@ struct PostHogVendorTests {
         let expected: Int? = nil
 
         let actual = try withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             let sut = PostHogVendor(configuration: configuration)
             return try sut.payload(of: "limit", as: Int.self)
         }
@@ -228,30 +232,30 @@ struct PostHogVendorTests {
         let expected = PostHogVendor.Status.stale(.rateLimited)
 
         let actual = withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             return PostHogVendor(configuration: configuration).status
         }
 
         #expect(actual == expected)
     }
 
-    @Test("The vendor asks Container.postHogService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
+    @Test("A start hands the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
         let host = try #require(URL(string: "https://eu.i.posthog.com"))
         let expected = try PostHogConfiguration(projectToken: "phc_token", host: host)
-        let received = Mutex<PostHogConfiguration?>(nil)
         let service = MockPostHogService()
-
-        withTestContainer {
-            Container.postHogService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
-            }
-            _ = PostHogVendor(configuration: expected)
+        given(service).identify(distinctId: .any, personProperties: .any, configuration: .any).willProduce { _, _, _ in
+            DeferredTask {}.eraseToAnyUnitOfWork()
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        try await withTestContainer {
+            Container.postHogService.register { service }
+            let sut = PostHogVendor(configuration: expected)
+
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+        }
+
+        verify(service).identify(distinctId: .any, personProperties: .any, configuration: .value(expected)).called(.once)
     }
 
     @Test("A vendor made without a name is named PostHogVendor")
@@ -262,7 +266,7 @@ struct PostHogVendorTests {
         let expected = "PostHogVendor"
 
         let actual = withTestContainer {
-            Container.postHogService.register { _ in service }
+            Container.postHogService.register { service }
             return PostHogVendor(configuration: configuration).name
         }
 

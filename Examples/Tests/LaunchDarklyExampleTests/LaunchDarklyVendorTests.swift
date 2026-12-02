@@ -35,7 +35,7 @@ struct LaunchDarklyVendorTests {
         )
         let identified = Mutex<LDContext?>(nil)
         let service = MockLaunchDarklyService()
-        given(service).identify(.any).willProduce { ldContext in
+        given(service).identify(.any, configuration: .any).willProduce { ldContext, _ in
             identified.withLock { $0 = ldContext }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
@@ -45,7 +45,7 @@ struct LaunchDarklyVendorTests {
             """#
 
         try await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             try await sut.start(for: context).execute()
@@ -71,14 +71,14 @@ struct LaunchDarklyVendorTests {
         )
         let identified = Mutex<LDContext?>(nil)
         let service = MockLaunchDarklyService()
-        given(service).identify(.any).willProduce { ldContext in
+        given(service).identify(.any, configuration: .any).willProduce { ldContext, _ in
             identified.withLock { $0 = ldContext }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expected = #"{"_meta":{"redactedAttributes":["email"]},"key":"user-1","kind":"user","plan":"pro"}"#
 
         try await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             try await sut.start(for: context).execute()
@@ -99,14 +99,14 @@ struct LaunchDarklyVendorTests {
         )
         let identified = Mutex<LDContext?>(nil)
         let service = MockLaunchDarklyService()
-        given(service).identify(.any).willProduce { ldContext in
+        given(service).identify(.any, configuration: .any).willProduce { ldContext, _ in
             identified.withLock { $0 = ldContext }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
         let expected = #"{"anonymous":true,"key":"org-9","kind":"organization","name":"Acme"}"#
 
         try await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             try await sut.start(for: context).execute()
@@ -124,7 +124,7 @@ struct LaunchDarklyVendorTests {
         let configuration = try LaunchDarklyConfiguration(mobileKey: "mob-key")
         let identified = Mutex<LDContext?>(nil)
         let service = MockLaunchDarklyService()
-        given(service).identify(.any).willProduce { ldContext in
+        given(service).identify(.any, configuration: .any).willProduce { ldContext, _ in
             identified.withLock { $0 = ldContext }
             return DeferredTask {}.eraseToAnyUnitOfWork()
         }
@@ -132,7 +132,7 @@ struct LaunchDarklyVendorTests {
         let expectedAnonymous: LDValue? = true
 
         try await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             try await sut.start(for: EvaluationContext()).execute()
@@ -159,7 +159,7 @@ struct LaunchDarklyVendorTests {
         let service = MockLaunchDarklyService()
 
         await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             await #expect(throws: expected) {
@@ -167,7 +167,7 @@ struct LaunchDarklyVendorTests {
             }
         }
 
-        verify(service).identify(.any).called(.never)
+        verify(service).identify(.any, configuration: .any).called(.never)
     }
 
     @Test("Each LDValue resolves to the FlagValue its JSON reads as: whole numbers that fit an Int as int, null as nil")
@@ -198,7 +198,7 @@ struct LaunchDarklyVendorTests {
         ]
 
         let actual = withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
             return keys.map { sut.resolve($0, in: EvaluationContext(targetingKey: "ignored")) }
         }
@@ -210,13 +210,13 @@ struct LaunchDarklyVendorTests {
     func failedIdentifyThrows() async throws {
         let configuration = try LaunchDarklyConfiguration(mobileKey: "mob-key")
         let service = MockLaunchDarklyService()
-        given(service).identify(.any).willProduce { _ in
+        given(service).identify(.any, configuration: .any).willProduce { _, _ in
             DeferredTask { throw LaunchDarklyStartError.failed }.eraseToAnyUnitOfWork()
         }
         let expected = LaunchDarklyStartError.failed
 
         await withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             await #expect(throws: expected) {
@@ -231,31 +231,31 @@ struct LaunchDarklyVendorTests {
         let service = MockLaunchDarklyService()
 
         withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             let sut = LaunchDarklyVendor(configuration: configuration)
 
             _ = sut.start(for: EvaluationContext(targetingKey: "user-1"))
         }
 
-        verify(service).identify(.any).called(.never)
+        verify(service).identify(.any, configuration: .any).called(.never)
     }
 
-    @Test("The vendor asks Container.launchDarklyService for the configuration it was made with")
-    func configurationReachesRegistration() throws {
+    @Test("A start hands the service the configuration the vendor was made with")
+    func configurationReachesService() async throws {
         let expected = try LaunchDarklyConfiguration(mobileKey: "mob-key", startWaitTime: .seconds(2), autoEnvAttributes: .enabled)
-        let received = Mutex<LaunchDarklyConfiguration?>(nil)
         let service = MockLaunchDarklyService()
-
-        withTestContainer {
-            Container.launchDarklyService.register { configuration in
-                received.withLock { $0 = configuration }
-                return service
-            }
-            _ = LaunchDarklyVendor(configuration: expected)
+        given(service).identify(.any, configuration: .any).willProduce { _, _ in
+            DeferredTask {}.eraseToAnyUnitOfWork()
         }
 
-        let actual = received.withLock { $0 }
-        #expect(actual == expected)
+        try await withTestContainer {
+            Container.launchDarklyService.register { service }
+            let sut = LaunchDarklyVendor(configuration: expected)
+
+            try await sut.start(for: EvaluationContext(targetingKey: "user-1")).execute()
+        }
+
+        verify(service).identify(.any, configuration: .value(expected)).called(.once)
     }
 
     @Test("A vendor made without a name is named LaunchDarklyVendor")
@@ -265,7 +265,7 @@ struct LaunchDarklyVendorTests {
         let expected = "LaunchDarklyVendor"
 
         let actual = withTestContainer {
-            Container.launchDarklyService.register { _ in service }
+            Container.launchDarklyService.register { service }
             return LaunchDarklyVendor(configuration: configuration).name
         }
 

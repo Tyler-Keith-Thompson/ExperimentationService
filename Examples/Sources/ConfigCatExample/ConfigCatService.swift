@@ -7,7 +7,7 @@ import Mockable
 /// where the latest download left the config, the keys whose values change, and the context an
 /// empty one stands for.
 ///
-/// `Container.configCatService` gives the SDK for a configuration. Tests register a mock.
+/// `Container.configCatService` gives one for each vendor. Tests register a mock.
 @Mockable
 public protocol ConfigCatService: Sendable {
     /// Where the config stands after the latest load.
@@ -21,7 +21,7 @@ public protocol ConfigCatService: Sendable {
 
     /// The value of the setting `key` for `context`, evaluated by the SDK from the config it holds;
     /// `nil` when the config has no such setting. An empty context stands for the context of the
-    /// latest ``updateContext(_:events:)``.
+    /// latest ``updateContext(_:configuration:events:)``.
     ///
     /// - Parameters:
     ///   - key: The setting's key.
@@ -36,16 +36,23 @@ public protocol ConfigCatService: Sendable {
     ///
     /// - Parameters:
     ///   - context: Who and what settings resolved in an empty context are evaluated for.
+    ///   - configuration: The ConfigCat config, which the first load makes the SDK's client for.
     ///   - events: Called from inside the load as it begins and ends. Work that throws without
     ///     loading, as when its caller was cancelled before it began, calls neither.
     /// - Returns: The work. Nothing changes until it runs; it ends when the download does, and
     ///   throws ``ConfigCatVendor/Failure`` when the download fails, which ``status`` reports too.
-    func updateContext(_ context: EvaluationContext, events: ConfigCatVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void>
+    func updateContext(
+        _ context: EvaluationContext,
+        configuration: ConfigCatConfiguration,
+        events: ConfigCatVendor.LoadEvents
+    ) -> any AsynchronousUnitOfWork<Void>
 
     /// A unit of work that downloads the config again, asking for it only if it changed.
     ///
+    /// - Parameter configuration: The ConfigCat config, which the first load makes the SDK's
+    ///   client for.
     /// - Returns: The work. Nothing changes until it runs; it throws as
-    ///   ``updateContext(_:events:)``'s does.
-    func refresh() -> any AsynchronousUnitOfWork<Void>
+    ///   ``updateContext(_:configuration:events:)``'s does.
+    func refresh(configuration: ConfigCatConfiguration) -> any AsynchronousUnitOfWork<Void>
 }
 #endif

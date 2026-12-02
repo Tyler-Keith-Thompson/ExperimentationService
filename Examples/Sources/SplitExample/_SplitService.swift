@@ -16,8 +16,10 @@ import Synchronization
 // The SDK's SDK_UPDATE never fires: with sync off after the first, nothing updates a client once
 // it's ready. So a load diffs the answers of the keys resolved so far between the client it
 // replaces and the one it made.
+//
+// Each load takes the configuration from its caller, the vendor, which hands the same one every
+// time, so the service holds none of its own.
 final class _SplitService: SplitService, Sendable {
-    private let configuration: SplitConfiguration
     @ConstructorInjected(Container.splitClock) private var clock: AnyClock<Duration>
     @ConstructorInjected(Container.splitTransport) private var transport: any SplitTransport
     // The proxy serves from an unstructured task, which carries whatever context its first load
@@ -47,8 +49,7 @@ final class _SplitService: SplitService, Sendable {
     // waits.
     private let loads = SerialTaskQueue()
 
-    init(configuration: SplitConfiguration) {
-        self.configuration = configuration
+    init() {
         container = Container.current
         let valueChanges = valueChanges
         // The snapshot announces under its lock, so the keys go out in the order of the changes.
@@ -101,18 +102,22 @@ final class _SplitService: SplitService, Sendable {
         }
     }
 
-    func updateContext(_ context: EvaluationContext, events: SplitVendor.LoadEvents) -> any AsynchronousUnitOfWork<Void> {
+    func updateContext(
+        _ context: EvaluationContext,
+        configuration: SplitConfiguration,
+        events: SplitVendor.LoadEvents
+    ) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
             // Checked before queueing, so a context Split can't take changes nothing.
             let subject = try SplitSubject(validating: context)
-            try await load(startingFor: subject, events: events)
+            try await load(startingFor: subject, configuration: configuration, events: events)
         }
         .eraseToAnyUnitOfWork()
     }
 
-    func refresh() -> any AsynchronousUnitOfWork<Void> {
+    func refresh(configuration: SplitConfiguration) -> any AsynchronousUnitOfWork<Void> {
         DeferredTask { [self] in
-            try await load(startingFor: nil, events: nil)
+            try await load(startingFor: nil, configuration: configuration, events: nil)
         }
         .eraseToAnyUnitOfWork()
     }
@@ -121,7 +126,11 @@ final class _SplitService: SplitService, Sendable {
     // ready timeout bounds the wait. A cancelled caller doesn't cancel the queued job, which runs
     // once queued; the work throws without queueing it when its caller was cancelled first. So
     // `events` are called from the job, where they mark a load that ran.
-    private func load(startingFor subject: SplitSubject?, events: SplitVendor.LoadEvents?) async throws {
+    private func load(
+        startingFor subject: SplitSubject?,
+        configuration: SplitConfiguration,
+        events: SplitVendor.LoadEvents?
+    ) async throws {
         try await loads.enqueue { [self] in
             events?.began()
             defer { events?.ended() }
@@ -134,7 +143,7 @@ final class _SplitService: SplitService, Sendable {
             }
             let client: SplitSDKClient
             do throws(SplitVendor.Failure) {
-                client = try await makeReadyClient(for: loading)
+                client = try await makeReadyClient(for: loading, configuration: configuration)
             } catch {
                 record(error, loading: loading, switching: subject != nil)
                 throw error
@@ -143,10 +152,13 @@ final class _SplitService: SplitService, Sendable {
         }
     }
 
-    /// An SDK client for `subject` whose definitions have loaded.
+    /// An SDK client for `subject`, made with `configuration`, whose definitions have loaded.
     ///
     /// - Throws: Why the client didn't get ready, after destroying it.
-    private func makeReadyClient(for subject: SplitSubject) async throws(SplitVendor.Failure) -> SplitSDKClient {
+    private func makeReadyClient(
+        for subject: SplitSubject,
+        configuration: SplitConfiguration
+    ) async throws(SplitVendor.Failure) -> SplitSDKClient {
         let proxy = try await runningProxy()
         // Fixed before the client sends anything, so a test that has seen a request can advance
         // the clock past it whether or not the wait below has started; a relative timeout would
@@ -251,21 +263,22 @@ final class _SplitService: SplitService, Sendable {
 }
 
 extension Container {
-    /// The Split SDK as a ``SplitVendor`` reads it, through SDK clients of the vendor's own, for a
-    /// configuration.
+    // Unique, a service for each vendor: each holds its vendor's SDK clients and proxy, and destroys
+    // them when its vendor is released.
+    /// The Split SDK as a ``SplitVendor`` reads it, through SDK clients of the vendor's own.
     ///
-    /// A vendor resolves it once, when it is made. A test that makes a vendor inside
-    /// `withTestContainer` must register this factory, or it crashes as unregistered. Register a
-    /// mock:
+    /// A vendor resolves it once, when it is made, and hands it its configuration with each load.
+    /// A test that makes a vendor inside `withTestContainer` must register this factory, or it
+    /// crashes as unregistered. Register a mock:
     ///
     /// ```swift
-    /// Container.splitService.register { _ in service }
+    /// Container.splitService.register { service }
     /// ```
     ///
     /// or opt into the SDK with `Container.splitService.useProduction()`, and register
     /// `Container.splitTransport` to answer its requests and `Container.splitClock`.
-    public static let splitService = Factory { (configuration: SplitConfiguration) in
-        _SplitService(configuration: configuration) as any SplitService
+    public static let splitService = Factory {
+        _SplitService() as any SplitService
     }
 }
 #endif
