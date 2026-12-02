@@ -76,7 +76,13 @@ small, typed, testable core that no single vendor shapes.
 - D4. Split is one vendor among many, never the default or the shape of the core (owner: "shouldn't
   be using Split alone").
 - D5. OpenFeature's Remote Evaluation Protocol (OFREP) is the first remote vendor, since one adapter
-  reaches several backends (flagd, GO Feature Flag, others).
+  reaches several backends (flagd, GO Feature Flag, others). OFREPVendorModule stays our own
+  module rather than an example adapter over an existing Swift provider (ES2-38, December 2026).
+  open-feature/ofrep-swift-client-provider has a README but no package or sources.
+  swift-open-feature/swift-ofrep needs swift-open-feature on a branch, which a versioned package
+  can't depend on. It also evaluates one flag per request, with no cache, ETag, Retry-After,
+  polling or per-context cache. A request to swap in either one is turned down until a provider
+  covers those.
 - D6. After the first batch (Split, LaunchDarkly, Unleash, PostHog, ConfigCat, Statsig), these
   vendors are wanted, in this order: Firebase Remote Config, Optimizely, Eppo, GrowthBook,
   Amplitude Experiment, Flagsmith, DevCycle (owner: "All those look good"). Each follows D1: an
