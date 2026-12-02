@@ -94,6 +94,24 @@
       "FlagClientProviderTests/overrideVariant()"
     ]
   },
+  "registeredignored": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/entriesInDisplayOrder()",
+      "RegisteredFlagsTests/registeredContext()",
+      "RegisteredFlagsTests/registeredFlagsAppear()",
+      "ShowingFlagsArticleTests/registrations()"
+    ]
+  },
+  "registeredwithoutcontext": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/registeredContext()"
+    ]
+  },
+  "registeredunsorted": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/entriesInDisplayOrder()"
+    ]
+  },
   "keychanged": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "FeatureFlagsPluginAdapterTests/clearOverride()",
@@ -254,6 +272,32 @@
       "FlagClientProviderTests/overrideVariant()"
     ]
   },
+  "orderreversed": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "EntryDisplayOrderPropertyTests/matchesReference()",
+      "RegisteredFlagsTests/entriesInDisplayOrder()"
+    ]
+  },
+  "ordercasesensitive": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "EntryDisplayOrderPropertyTests/matchesReference()"
+    ]
+  },
+  "orderbykey": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "EntryDisplayOrderPropertyTests/matchesReference()"
+    ]
+  },
+  "ordertiesreversed": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "EntryDisplayOrderPropertyTests/matchesReference()"
+    ]
+  },
+  "displaynamekey": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "EntryDisplayOrderPropertyTests/matchesReference()"
+    ]
+  },
   "reasonbreaker": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)",
@@ -359,6 +403,38 @@
   "actionkeywordoverridedropped": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/action()"
+    ]
+  },
+  "registeredbreakersignored": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/breakersByName()",
+      "RegisteredFlagsTests/registeredBreakersAppear()",
+      "ShowingFlagsArticleTests/registrations()"
+    ]
+  },
+  "registeredbreakersunsorted": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/breakersByName()"
+    ]
+  },
+  "registeredbreakersreversed": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/breakersByName()"
+    ]
+  },
+  "entrykindchanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/entriesInDisplayOrder()",
+      "RegisteredFlagsTests/registeredContext()",
+      "RegisteredFlagsTests/registeredFlagsAppear()",
+      "ShowingFlagsArticleTests/registrations()"
+    ]
+  },
+  "breakerkindchanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "RegisteredFlagsTests/breakersByName()",
+      "RegisteredFlagsTests/registeredBreakersAppear()",
+      "ShowingFlagsArticleTests/registrations()"
     ]
   },
   "refreshreadsnothing": {

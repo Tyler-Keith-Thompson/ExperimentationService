@@ -8,7 +8,7 @@ import FeatureFlagsDebugDrawer
 import PropertyBased
 import Testing
 
-@Suite("FlagClientProvider: properties")
+@Suite("FlagClientProvider: properties", .timeLimit(.minutes(1)))
 struct FlagClientProviderPropertyTests {
     @Test("A whole number set through the drawer is the Int flag's value, and the value the drawer reads back", .tags(.randomized))
     func intRoundTrip() async {

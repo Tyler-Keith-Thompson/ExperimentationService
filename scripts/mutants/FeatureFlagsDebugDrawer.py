@@ -7,8 +7,10 @@
 #
 # The sources sit under `#if canImport(SwiftUI)`, which the Mac compiles, so the Mac tests catch
 # these. Not planted: the colors and button styles a row draws (only a person reading the snapshot
-# judges them) and the list's `.onAppear`, a modifier no expression or statement mutant can drop
-# (readsOnAppear pins it).
+# judges them), the list's `.onAppear`, a modifier no expression or statement mutant can drop
+# (readsOnAppear pins it), and the notices logged for a record of the plugins' kinds holding another
+# type: tests don't pin logs (AGENTS.md), so dropping one would survive. entrymismatchtraps and
+# breakermismatchtraps pin that such a record is skipped rather than trapped on.
 #
 # Known equivalent mutants (they survive by design): none.
 
@@ -18,6 +20,7 @@ P = "FlagClientProvider.swift"
 E = "FlagClientProvider+Entry.swift"
 B = "CircuitBreakersPlugin.swift"
 V = "CircuitBreakersView.swift"
+K = "LinkerSetKind+FeatureFlagsDebugDrawer.swift"
 
 MUTANTS = [
     # FlagClientProvider
@@ -36,6 +39,18 @@ MUTANTS = [
     Mutant("overridedropped", P, "try? entry(forKey: key)?.override(client, value)", "_ = value", mode="stmt"),
     Mutant("cleardropped", P, "entry(forKey: key)?.removeOverride(client)", "_ = key", mode="stmt"),
     Mutant("wrongentry", P, "$0.key == key", "$0.key != key"),
+    # FlagClientProvider without a list: every registered entry, in display order, for the context.
+    # Reading the wrong kind is entrykindchanged, below.
+    Mutant("registeredignored", P, "try self.init(client: client, entries: Entry.registered, context: context)",
+           "try self.init(client: client, entries: [], context: context)", mode="stmt"),
+    Mutant("registeredwithoutcontext", P, "try self.init(client: client, entries: Entry.registered, context: context)",
+           "try self.init(client: client, entries: Entry.registered, context: EvaluationContext())", mode="stmt"),
+    Mutant("registeredunsorted", P, "inDisplayOrder(LinkerSet<Self>(kind: .flagClientProviderEntries).records.compactMap(registeredEntry))",
+           "LinkerSet<Self>(kind: .flagClientProviderEntries).records.compactMap(registeredEntry)"),
+    # A record of the kind holding another type is left out, not trapped on.
+    Mutant("entrymismatchtraps", P,
+           'logger.notice("A record of kind \\"esfl\\" holds another type than FlagClientProvider.Entry, so the drawer leaves it out")',
+           'fatalError("mismatch")', mode="stmt"),
     # FlagClientProvider.Entry
     Mutant("keychanged", E, "key = flag.key", 'key = flag.key + "-"', mode="stmt"),
     Mutant("entrytitledropped", E, "self.title = title", "self.title = nil", mode="stmt"),
@@ -61,6 +76,15 @@ MUTANTS = [
     Mutant("wholeasdouble", E, "return .int(whole)", "return .double(Double(whole))", mode="stmt"),
     Mutant("numberaswhole", E, "return .double(number)", "return .int(Int(number))", mode="stmt"),
     Mutant("textchanged", E, "return .string(text)", "return .string(text.uppercased())", mode="stmt"),
+    # Registered entries' order: the name the drawer shows, ignoring case, then the key.
+    Mutant("orderreversed", E, "($0.displayName.lowercased(), $0.key) < ($1.displayName.lowercased(), $1.key)",
+           "($0.displayName.lowercased(), $0.key) > ($1.displayName.lowercased(), $1.key)"),
+    Mutant("ordercasesensitive", E, "($0.displayName.lowercased(), $0.key) < ($1.displayName.lowercased(), $1.key)",
+           "($0.displayName, $0.key) < ($1.displayName, $1.key)"),
+    Mutant("orderbykey", E, "($0.displayName.lowercased(), $0.key) < ($1.displayName.lowercased(), $1.key)", "$0.key < $1.key"),
+    Mutant("ordertiesreversed", E, "($0.displayName.lowercased(), $0.key) < ($1.displayName.lowercased(), $1.key)",
+           "($0.displayName.lowercased(), $1.key) < ($1.displayName.lowercased(), $0.key)"),
+    Mutant("displaynamekey", E, "title ?? key", "key"),
     Mutant("reasonbreaker", E, '"a circuit breaker is tripped"', '"tripped"'),
     Mutant("reasonoverride", E, '"overridden"', '"override"'),
     Mutant("reasonlocked", E, '"locked while its feature runs"', '"locked"'),
@@ -86,6 +110,19 @@ MUTANTS = [
     Mutant("actionresetsbycode", B, "client.reset(breaker, by: .override)", "client.reset(breaker)", mode="stmt"),
     # The action's "override" keyword: nth=0 is the doc comment's.
     Mutant("actionkeywordoverridedropped", B, '"override"', '"breakers"', nth=1),
+    # CircuitBreakersPlugin without a list: every registered breaker, by name.
+    # Reading the wrong kind is breakerkindchanged, below.
+    Mutant("registeredbreakersignored", B, "CircuitBreaker.registered", "[]"),
+    Mutant("registeredbreakersunsorted", B, "LinkerSet<Self>(kind: .circuitBreakers).records.compactMap(registeredBreaker).sorted { $0.name < $1.name }",
+           "LinkerSet<Self>(kind: .circuitBreakers).records.compactMap(registeredBreaker)"),
+    # A record of the kind holding another type is left out, not trapped on.
+    Mutant("breakermismatchtraps", B,
+           'logger.notice("A record of kind \\"escb\\" holds another type than CircuitBreaker, so the drawer leaves it out")',
+           'fatalError("mismatch")', mode="stmt"),
+    Mutant("registeredbreakersreversed", B, "$0.name < $1.name", "$0.name > $1.name"),
+    # The kinds apps write in `@LinkerSetEntry(kind:)`.
+    Mutant("entrykindchanged", K, "0x6573_666C", "0x6573_666D"),
+    Mutant("breakerkindchanged", K, "0x6573_6362", "0x6573_6363"),
     # CircuitBreakersView
     Mutant("refreshreadsnothing", V, "states = breakers.map(state)", "states = []", mode="stmt"),
     Mutant("initialstatesempty", V, "breakers.map(state)", "[]", nth=0),

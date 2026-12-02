@@ -7,7 +7,9 @@ extension FlagClientProvider {
     /// the drawer's Boolean, number and string values.
     ///
     /// Make one with `flag(_:title:detail:)`, for a flag of `Bool`, `Int`, `Double`, `String` or a
-    /// string-backed type, or with `experiment(_:title:detail:)`.
+    /// string-backed type, or with `experiment(_:title:detail:)`. Mark a static property or a global
+    /// holding one with LinkerSets' `@LinkerSetEntry(kind: 0x6573_666C)` (`"esfl"`) to register it,
+    /// so ``FlagClientProvider/init(client:context:)`` lists it.
     public struct Entry: Sendable {
         /// The flag's key.
         public let key: String
@@ -149,6 +151,16 @@ extension FlagClientProvider {
             )
         }
 
+        /// `entries` in the order the drawer lists registered ones: by title, or key where an entry
+        /// has none, ignoring case, then by key.
+        ///
+        /// - Complexity: O(*n* log *n*).
+        static func inDisplayOrder(_ entries: [Entry]) -> [Entry] {
+            // Registrations come back in link order, which nobody chooses, so they are sorted by
+            // what a person reads in the list. The key breaks ties, as keys are unique.
+            entries.sorted { ($0.displayName.lowercased(), $0.key) < ($1.displayName.lowercased(), $1.key) }
+        }
+
         /// The detail line the drawer shows: the entry's own detail, why the flag has its value,
         /// and the variants it can have.
         func detail(reason: String) -> String {
@@ -182,6 +194,13 @@ extension FlagClientProvider {
 struct DrawerEvaluation {
     let value: FeatureFlagValue
     let reason: String
+}
+
+extension FlagClientProvider.Entry {
+    /// What the drawer shows for the entry: its title, else its key.
+    fileprivate var displayName: String {
+        title ?? key
+    }
 }
 
 extension FlagEvaluation.Reason {

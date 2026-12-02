@@ -24,5 +24,6 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
         .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/Traffluent", .upToNextMinor(from: "0.0.126")),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/LinkerSets", .upToNextMinor(from: "0.0.52")),
     ]
 )

@@ -78,6 +78,10 @@ PACKAGES = [
     # Typed analytics events: FeatureFlagsTraffluent tracks each exposure through a Tracker, and
     # its tests alone read them back (TrackerTesting). No other module may depend on it.
     ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.126"),
+    # Discovery across modules: FeatureFlagsDebugDrawer reads the flags, experiments and circuit
+    # breakers an app registers with `@LinkerSetEntry`, so its plugins need no hand-written list.
+    # The module reads records alone (LinkerSetsRuntime, no swift-syntax); its tests write them.
+    ("linkersets", "https://github.com/Tyler-Keith-Thompson/LinkerSets", "minor:0.0.52"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
@@ -198,7 +202,7 @@ MODULES = [
     # Integrations
     ("FeatureFlagsTraffluent", "Integrations", "TrackerExposureReporter and FlagExposed: a FlagClient's exposures tracked through a Traffluent tracker as typed events, each run of equal exposures sent once. Not in the umbrella.", ["FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros"]),
     # Debug tools
-    ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin"]),
+    ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers, listing the ones an app registers through LinkerSets or a list it gives. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "linkersets/LinkerSetsRuntime"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -326,7 +330,7 @@ TEST_TARGETS = [
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsTraffluentTests", ["FeatureFlagsTraffluent", "FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros", "traffluent/Sessions", "traffluent/Persistence", "traffluent/TrackerTesting", "swift-property-based/PropertyBased"]),
-    ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
+    ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "linkersets/LinkerSets"]),
     (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting"]),
 ]
 

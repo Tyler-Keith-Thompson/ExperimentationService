@@ -3,13 +3,14 @@
 load("//tools:docc.bzl", "docc_archive", "docc_symbol_graph")
 load("//tools:swift_rules.bzl", "swift_library")
 
-# FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers. Apple platforms only; Linux builds it empty.
+# FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers, listing the ones an app registers through LinkerSets or a list it gives. Apple platforms only; Linux builds it empty.
 swift_library(
     name = "FeatureFlagsDebugDrawer",
     srcs = glob(["**/*.swift"]),
     module_name = "FeatureFlagsDebugDrawer",
     deps = [
         "//Sources/FeatureFlags",
+        "@swiftpkg_linkersets//:LinkerSetsRuntime",
     ] + select({
         # Apple-only packages (APPLE_ONLY_PACKAGES in scripts/modules.py).
         "@platforms//os:macos": [
