@@ -263,9 +263,10 @@ struct PostHogVendorSDKTests {
             let body = sent?.distinctId == "user-1" ? identified : anonymous
             return DeferredTask { PostHogHTTPResponse(response: response, body: body) }.eraseToAnyUnitOfWork()
         }
-        // The first load's keys go out twice: as the keys it changed, and as every key once the
-        // vendor answers. Each is sorted and sent whole, so either order reads the same.
-        let expectedFirstKeys: [String?] = ["checkout-layout", "new-checkout", "theme", "checkout-layout", "new-checkout", "theme"]
+        // The first load's keys go out twice: as the keys it changed, from the SDK's listener on
+        // the main thread, and as every key once the vendor answers, from the load's completion.
+        // The two can interleave, so the keys are compared sorted.
+        let expectedFirstKeys: [String] = ["checkout-layout", "checkout-layout", "new-checkout", "new-checkout", "theme", "theme"]
         let expectedChangedKeys: [String?] = ["checkout-layout", "new-checkout"]
         let expectedLater: [String] = []
         let expectedLayout = FlagEvaluation(value: CheckoutLayout.stepped, reason: .resolved(by: "PostHogVendor"))
@@ -300,7 +301,7 @@ struct PostHogVendorSDKTests {
             later.append(key)
         }
 
-        #expect(actual.first == expectedFirstKeys)
+        #expect(actual.first.compactMap { $0 }.sorted() == expectedFirstKeys)
         #expect(actual.changed == expectedChangedKeys)
         #expect(later == expectedLater)
         #expect(actual.layout == expectedLayout)
