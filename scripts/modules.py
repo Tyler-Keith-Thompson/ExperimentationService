@@ -45,7 +45,8 @@ PACKAGES = [
     # Mocks generated from protocols (`@Mockable`). Uncomment when a module first needs one; see
     # MOCKING below.
     ("mockable", "https://github.com/Kolos65/Mockable", "minor:0.6.4"),
-    # Async pipelines: FlagClient's streams of a flag's values.
+    # Async pipelines: FlagClient's streams of a flag's values. At least 1.1.63, which RESTService
+    # 0.0.105 requires.
     ("afluent", "https://github.com/Tyler-Keith-Thompson/Afluent", "1.1.63"),
     # The sequence operators Afluent leaves to Apple: `chain` and `removeDuplicates`.
     ("swift-async-algorithms", "https://github.com/apple/swift-async-algorithms", "1.1.7"),
@@ -63,9 +64,9 @@ PACKAGES = [
     # sends over a URLSession. Exact, not "minor:": its 0.0.x patch releases change its API (0.0.61
     # moved the URLSession transport into that product), and SwiftPM, with no committed
     # Package.resolved, would take them while Bazel stays put.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.61"),
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.105"),
     # Factories on `Container`: the REST client and the OFREP vendor's session and clock. At least
-    # 1.0.29, which RESTService 0.0.61 requires.
+    # 1.0.29, which RESTService 0.0.105 requires.
     ("dependencyinjection", "https://github.com/Tyler-Keith-Thompson/DependencyInjection", "1.0.30"),
     # Apple's HTTP vocabulary (HTTPRequest, HTTPResponse, HTTPFields), which RESTService speaks.
     ("swift-http-types", "https://github.com/apple/swift-http-types", "1.8.0"),
@@ -106,9 +107,10 @@ NON_WASI_PACKAGES = []
 # performance tests, the umbrella doesn't import them on WASI, and scripts/wasi_test.py runs none of
 # their tests. Anything that depends on one must be listed too. Bazel never builds for WASI, so this
 # changes no BUILD.bazel.
-# OFREPVendorModule: RESTService 0.0.61, its transport, doesn't build for WASI. It depends on
-# swift-http-structured-headers, whose RawStructuredFieldValues stops at `#error("Unsupported OS")`
-# there (PseudoDecimal.swift imports Darwin, Glibc, Musl, Android or WinSDK, and WASI is none).
+# OFREPVendorModule: RESTService 0.0.105, its transport, doesn't build for WASI. It depends on
+# swift-http-structured-headers 1.7.0 (the latest), whose RawStructuredFieldValues stops at
+# `#error("Unsupported OS")` there (PseudoDecimal.swift imports Darwin, Glibc, Musl, Android or
+# WinSDK, and WASI is none); RESTService tracks its platforms as REST-136.
 # FeatureFlagsTraffluent: Traffluent's Trackers runs its intake on `.globalQueue`, Afluent's
 # QueueExecutor, which exists only where Dispatch does ("type '(any TaskExecutor)?' has no member
 # 'globalQueue'" in Trackers/Intake.swift).

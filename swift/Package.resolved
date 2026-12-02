@@ -1,5 +1,5 @@
 {
-  "originHash" : "f67f5261078bb63ad979154cae6da5218bb82b4c6a4204448bfef8f0140f91cf",
+  "originHash" : "f062fe6fe93a0b5fab6e6e0b01ca0d5d44248d9c96ca70f6b46b60bc25e8e9da",
   "pins" : [
     {
       "identity" : "afluent",
@@ -47,6 +47,15 @@
       }
     },
     {
+      "identity" : "httperrors",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
+      "state" : {
+        "revision" : "64224983c74ce07d2be39945348d94e08eb207f4",
+        "version" : "0.0.13"
+      }
+    },
+    {
       "identity" : "linkersets",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/LinkerSets",
@@ -78,8 +87,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "a2020c99f532c449d7b2ff53994d8460f211b73c",
-        "version" : "0.0.61"
+        "revision" : "dd4a63a1920ce78c8887a99c2e7830ebd776b17e",
+        "version" : "0.0.105"
+      }
+    },
+    {
+      "identity" : "sseservice",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/SSEService",
+      "state" : {
+        "revision" : "0dfd3e37b22d1b4c1ddf87e61c98efd04e4b152a",
+        "version" : "0.0.25"
       }
     },
     {

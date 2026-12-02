@@ -84,6 +84,174 @@ struct OFREPVendorRetryAfterTests {
         #expect(requests.withLock { $0 } == expectedRequests)
     }
 
+    @Test("A Retry-After date counts from the response's Date field: with the server's clock skewed, the hold is Retry-After minus Date")
+    func retryAfterDateCountsFromDateField() async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let limited = EvaluationContext(targetingKey: "user-2")
+        let other = EvaluationContext(targetingKey: "user-3")
+        let clock = TestClock()
+        // Decades behind the local clock: measured against it, this Retry-After date has passed.
+        let serverDate = "Sun, 06 Nov 1994 08:49:37 GMT"
+        let retryAfter = "Sun, 06 Nov 1994 08:51:37 GMT"
+        let requests = Mutex<[String]>([])
+        let restService = MockRESTService()
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, body, _ in
+            let isLimited = (body.flatMap { String(bytes: $0, encoding: .utf8) } ?? "").contains("user-2")
+            requests.withLock { $0.append(isLimited ? "user-2" : "user-3") }
+            return DeferredTask {
+                guard !isLimited else {
+                    throw try HTTPClientError(
+                        request: HTTPRequest(method: .post, url: url),
+                        response: HTTPResponse(
+                            status: .tooManyRequests,
+                            headerFields: [.date: serverDate, .retryAfter: retryAfter]
+                        ),
+                        data: Data(),
+                        url: url
+                    )
+                }
+                return RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "value": 4}]}"#.utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: url
+                )
+            }
+        }
+        let expectedValue: FlagValue? = .int(4)
+        let expectedRequests = ["user-2", "user-3"]
+
+        let actual = try await withTestContainer {
+            Container.RESTService.register { _ in restService }
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
+            Container.ofrepVendorClock.register { AnyClock(clock) }
+            let sut = OFREPVendor(baseURL: baseURL)
+            await sut.prepare(for: limited)
+
+            await clock.advance(by: .seconds(119))
+            await sut.prepare(for: other)
+            let held = Result { () throws(VendorError) in try sut.resolve("limit", in: other) }
+            await clock.advance(by: .seconds(1))
+            await sut.prepare(for: other)
+            return (held: held, value: try sut.resolve("limit", in: other))
+        }
+
+        #expect(actual.held == .failure(.notReady))
+        #expect(actual.value == expectedValue)
+        #expect(requests.withLock { $0 } == expectedRequests)
+    }
+
+    // The two tests below read the local clock, which is what they pin: the Retry-After date is an
+    // hour from when the test starts, so the hold is an hour less the moments the test takes to
+    // get the response, which the minute's margin covers on any machine.
+    @Test("A Retry-After date on a response without a Date field counts from the local clock")
+    func retryAfterDateWithoutDateFieldCountsFromLocalClock() async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let limited = EvaluationContext(targetingKey: "user-2")
+        let other = EvaluationContext(targetingKey: "user-3")
+        let clock = TestClock()
+        let retryAfter = RetryAfter.httpDate(Date().addingTimeInterval(3600)).fieldValue
+        let requests = Mutex<[String]>([])
+        let restService = MockRESTService()
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, body, _ in
+            let isLimited = (body.flatMap { String(bytes: $0, encoding: .utf8) } ?? "").contains("user-2")
+            requests.withLock { $0.append(isLimited ? "user-2" : "user-3") }
+            return DeferredTask {
+                guard !isLimited else {
+                    throw try HTTPClientError(
+                        request: HTTPRequest(method: .post, url: url),
+                        response: HTTPResponse(status: .tooManyRequests, headerFields: [.retryAfter: retryAfter]),
+                        data: Data(),
+                        url: url
+                    )
+                }
+                return RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "value": 5}]}"#.utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: url
+                )
+            }
+        }
+        let expectedValue: FlagValue? = .int(5)
+        let expectedRequests = ["user-2", "user-3"]
+
+        let actual = try await withTestContainer {
+            Container.RESTService.register { _ in restService }
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
+            Container.ofrepVendorClock.register { AnyClock(clock) }
+            let sut = OFREPVendor(baseURL: baseURL)
+            await sut.prepare(for: limited)
+
+            await clock.advance(by: .seconds(3540))
+            await sut.prepare(for: other)
+            let held = Result { () throws(VendorError) in try sut.resolve("limit", in: other) }
+            await clock.advance(by: .seconds(60))
+            await sut.prepare(for: other)
+            return (held: held, value: try sut.resolve("limit", in: other))
+        }
+
+        #expect(actual.held == .failure(.notReady))
+        #expect(actual.value == expectedValue)
+        #expect(requests.withLock { $0 } == expectedRequests)
+    }
+
+    @Test("A Retry-After date on a response whose Date field doesn't parse counts from the local clock")
+    func retryAfterDateWithMalformedDateFieldCountsFromLocalClock() async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let limited = EvaluationContext(targetingKey: "user-2")
+        let other = EvaluationContext(targetingKey: "user-3")
+        let clock = TestClock()
+        let serverDate = "yesterday"
+        let retryAfter = RetryAfter.httpDate(Date().addingTimeInterval(3600)).fieldValue
+        let requests = Mutex<[String]>([])
+        let restService = MockRESTService()
+        given(restService).request(.any, method: .any, body: .any, requestModifier: .any).willProduce { url, _, body, _ in
+            let isLimited = (body.flatMap { String(bytes: $0, encoding: .utf8) } ?? "").contains("user-2")
+            requests.withLock { $0.append(isLimited ? "user-2" : "user-3") }
+            return DeferredTask {
+                guard !isLimited else {
+                    throw try HTTPServerError(
+                        request: HTTPRequest(method: .post, url: url),
+                        response: HTTPResponse(
+                            status: .serviceUnavailable,
+                            headerFields: [.date: serverDate, .retryAfter: retryAfter]
+                        ),
+                        data: Data(),
+                        url: url
+                    )
+                }
+                return RESTServiceResponse(
+                    data: Data(#"{"flags": [{"key": "limit", "value": 6}]}"#.utf8),
+                    response: HTTPResponse(status: .ok),
+                    url: url
+                )
+            }
+        }
+        let expectedValue: FlagValue? = .int(6)
+        let expectedRequests = ["user-2", "user-3"]
+
+        let actual = try await withTestContainer {
+            Container.RESTService.register { _ in restService }
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in MockRESTServiceTransport() }
+            Container.ofrepVendorClock.register { AnyClock(clock) }
+            let sut = OFREPVendor(baseURL: baseURL)
+            await sut.prepare(for: limited)
+
+            await clock.advance(by: .seconds(3540))
+            await sut.prepare(for: other)
+            let held = Result { () throws(VendorError) in try sut.resolve("limit", in: other) }
+            await clock.advance(by: .seconds(60))
+            await sut.prepare(for: other)
+            return (held: held, value: try sut.resolve("limit", in: other))
+        }
+
+        #expect(actual.held == .failure(.notReady))
+        #expect(actual.value == expectedValue)
+        #expect(requests.withLock { $0 } == expectedRequests)
+    }
+
     @Test("A Retry-After for another context holds back preparing the vendor's own, which loads once it passes")
     func retryAfterHoldsOwnPrepare() async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))

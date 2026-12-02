@@ -44,7 +44,9 @@ import Synchronization
 /// vendor's own context alone.
 ///
 /// A 429 or a 5xx with a `Retry-After` holds back every request the vendor sends, for any context,
-/// until that wait has passed, counted from when the refused request was sent.
+/// until that wait has passed, counted from when the refused request was sent. A `Retry-After`
+/// date is measured against the response's `Date` field, the server's own clock, or against the
+/// local clock when the response has no `Date` or one that doesn't parse.
 ///
 /// ```swift
 /// let vendor = OFREPVendor(

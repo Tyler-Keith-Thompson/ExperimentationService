@@ -361,6 +361,23 @@
       "OFREPVendorPollingTests/serverRetryAfter()"
     ]
   },
+  "retryafterignoresdate": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRetryAfterTests/retryAfterDateCountsFromDateField()"
+    ]
+  },
+  "retryafternolocalclock": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
+      "OFREPVendorRetryAfterTests/retryAfterDateWithMalformedDateFieldCountsFromLocalClock()",
+      "OFREPVendorRetryAfterTests/retryAfterDateWithoutDateFieldCountsFromLocalClock()"
+    ]
+  },
+  "malformeddatenotlocal": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorRetryAfterTests/retryAfterDateWithMalformedDateFieldCountsFromLocalClock()"
+    ]
+  },
   "nocontenttype": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorTests/requestFields()"

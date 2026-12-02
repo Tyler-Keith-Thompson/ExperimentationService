@@ -53,14 +53,20 @@ enum Outcome: Sendable {
         }
     }
 
-    // The wall clock's now rather than the injected clock's: a Retry-After date is a calendar
-    // date, read against the time the response arrived. A field that breaks the grammar asks for
-    // no wait, so the polling interval applies.
+    // A Retry-After date is the server's clock, so it is measured against the response's Date
+    // field, the same clock, which cancels any skew between the server's clock and this one
+    // (RFC 9111 §4.2.1 measures Expires the same way). RESTService's respondToRateLimiting does
+    // this too, but its helper is internal. Without a Date field (RFC 9110 §6.6.1 lets a 5xx leave
+    // it out), or with one that doesn't parse, which §6.6.1 lets a recipient replace with the time
+    // the response arrived, the wall clock's now stands in: the injected clock keeps no calendar
+    // date. A Retry-After that breaks the grammar asks for no wait, so the polling interval
+    // applies.
     private static func wait(requestedBy response: HTTPResponse?) -> Duration? {
         let receivedAt = Date()
-        guard let retryAfter = try? response?.retryAfter(receivedAt: receivedAt) else {
+        guard let response, let retryAfter = try? response.retryAfter(receivedAt: receivedAt) else {
             return nil
         }
-        return retryAfter.delay(after: receivedAt)
+        let serverDate = (try? response.headerFields.value(OriginationDate.self, context: receivedAt))?.date
+        return retryAfter.delay(after: serverDate ?? receivedAt)
     }
 }

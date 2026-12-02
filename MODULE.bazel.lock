@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 8b24958670bcd5c47e94f5720ac5a292828280a1307821482722e5c1b115d3fc"
+          "FILE:@@//swift/Package.resolved 6a2e7e9b7a1804fed5c8e26f84d19e324c9d5f6044b7fcaec3b269c8576e97df"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -671,7 +671,8 @@
                 "@swiftpkg_swift_http_types//:pkg_info.json": "swift-http-types",
                 "@swiftpkg_swift_clocks//:pkg_info.json": "swift-clocks",
                 "@swiftpkg_swift_log//:pkg_info.json": "swift-log",
-                "@swiftpkg_traffluent//:pkg_info.json": "traffluent"
+                "@swiftpkg_traffluent//:pkg_info.json": "traffluent",
+                "@swiftpkg_linkersets//:pkg_info.json": "linkersets"
               }
             }
           },
@@ -691,10 +692,12 @@
                 "swiftpkg_debugdrawer",
                 "swiftpkg_dependencyinjection",
                 "swiftpkg_grdb.swift",
+                "swiftpkg_httperrors",
                 "swiftpkg_linkersets",
                 "swiftpkg_mockable",
                 "swiftpkg_oslogclient",
                 "swiftpkg_restservice",
+                "swiftpkg_sseservice",
                 "swiftpkg_swift_algorithms",
                 "swiftpkg_swift_asn1",
                 "swiftpkg_swift_async_algorithms",
@@ -948,9 +951,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "a2020c99f532c449d7b2ff53994d8460f211b73c",
+              "commit": "dd4a63a1920ce78c8887a99c2e7830ebd776b17e",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.61",
+              "version": "0.0.105",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1070,6 +1073,27 @@
               "binary_target_deps": false
             }
           },
+          "swiftpkg_linkersets": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_linkersets",
+              "commit": "2467e55f6091872590e982258cd5736d74c9cd5d",
+              "remote": "https://github.com/Tyler-Keith-Thompson/LinkerSets",
+              "version": "0.0.52",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
           "swiftpkg_async_http_client": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
@@ -1112,13 +1136,13 @@
               "binary_target_deps": false
             }
           },
-          "swiftpkg_linkersets": {
+          "swiftpkg_httperrors": {
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
-              "bazel_package_name": "swiftpkg_linkersets",
-              "commit": "2467e55f6091872590e982258cd5736d74c9cd5d",
-              "remote": "https://github.com/Tyler-Keith-Thompson/LinkerSets",
-              "version": "0.0.52",
+              "bazel_package_name": "swiftpkg_httperrors",
+              "commit": "64224983c74ce07d2be39945348d94e08eb207f4",
+              "remote": "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
+              "version": "0.0.13",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1140,6 +1164,27 @@
               "commit": "062e71717391a8a2c3c10d773654b4e537e5777c",
               "remote": "https://github.com/CheekyGhost-Labs/OSLogClient",
               "version": "2.0.1",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_sseservice": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_sseservice",
+              "commit": "0dfd3e37b22d1b4c1ddf87e61c98efd04e4b152a",
+              "remote": "https://github.com/Tyler-Keith-Thompson/SSEService",
+              "version": "0.0.25",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1698,6 +1743,7 @@
             "swiftpkg_swift_clocks",
             "swiftpkg_swift_log",
             "swiftpkg_traffluent",
+            "swiftpkg_linkersets",
             "swift_deps_info",
             "swift_package"
           ],

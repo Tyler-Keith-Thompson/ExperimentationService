@@ -47,6 +47,15 @@
       }
     },
     {
+      "identity" : "httperrors",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
+      "state" : {
+        "revision" : "64224983c74ce07d2be39945348d94e08eb207f4",
+        "version" : "0.0.13"
+      }
+    },
+    {
       "identity" : "ios-client",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/splitio/ios-client",
@@ -105,8 +114,17 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "a2020c99f532c449d7b2ff53994d8460f211b73c",
-        "version" : "0.0.61"
+        "revision" : "dd4a63a1920ce78c8887a99c2e7830ebd776b17e",
+        "version" : "0.0.105"
+      }
+    },
+    {
+      "identity" : "sseservice",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Tyler-Keith-Thompson/SSEService",
+      "state" : {
+        "revision" : "0dfd3e37b22d1b4c1ddf87e61c98efd04e4b152a",
+        "version" : "0.0.25"
       }
     },
     {
