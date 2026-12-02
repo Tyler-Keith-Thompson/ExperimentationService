@@ -265,7 +265,9 @@ struct PostHogVendorSDKTests {
         }
         // The first load's keys go out twice: as the keys it changed, from the SDK's listener on
         // the main thread, and as every key once the vendor answers, from the load's completion.
-        // The two can interleave, so the keys are compared sorted.
+        // The two can interleave, so the keys are compared sorted. The SDK drops a queued listener
+        // call once a newer load starts, so the test reads all six keys before it starts the
+        // second load: that wait is the ordering point, and no listener call can go stale.
         let expectedFirstKeys: [String] = ["checkout-layout", "checkout-layout", "new-checkout", "new-checkout", "theme", "theme"]
         let expectedChangedKeys: [String?] = ["checkout-layout", "new-checkout"]
         let expectedLater: [String] = []
