@@ -23,6 +23,8 @@ I = "InMemoryOverrideStore.swift"
 L = "InMemoryLockStore.swift"
 B = "InMemoryCircuitBreakerStore.swift"
 K = "CircuitBreaker.swift"
+XR = "FlagClient+Exposures.swift"
+XE = "Exposure.swift"
 
 # The whole throw statement of FlagValue's init(from:), as it spans lines.
 NO_SHAPE_THROW = """throw DecodingError.dataCorruptedError(
@@ -49,13 +51,17 @@ MUTANTS = [
     # FlagClient's vendors in priority order
     Mutant("initdropsvendors", C, "self.vendors = vendors", "self.vendors = []", mode="stmt"),
     Mutant("singlevendordropped", C,
-           "self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers)",
-           "self.init(vendors: [], overrides: overrides, locks: locks, breakers: breakers)", mode="stmt"),
+           "self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers, reporter: reporter)",
+           "self.init(vendors: [], overrides: overrides, locks: locks, breakers: breakers, reporter: reporter)", mode="stmt"),
+    Mutant("singlevendordropsreporter", C,
+           "self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers, reporter: reporter)",
+           "self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers, reporter: nil)", mode="stmt"),
+    Mutant("initdropsreporter", C, "self.reporter = reporter", "self.reporter = nil", mode="stmt"),
     Mutant("resolvedisdefault", C, ".resolved(by: vendor.name)", ".default"),
     Mutant("resolvedwrongname", C, "vendor.name", '""'),
-    # nth=20 of `vendors` (doc comments included, and the two mutants above) is the evaluation's
+    # nth=21 of `vendors` (doc comments included, and the three mutants above) is the evaluation's
     # `for vendor in vendors`.
-    Mutant("lastvendorfirst", C, "vendors", "Array(vendors.reversed())", nth=20),
+    Mutant("lastvendorfirst", C, "vendors", "Array(vendors.reversed())", nth=21),
     Mutant("missingstops", C, "continue", "return FlagEvaluation(value: flag.defaultValue, reason: .default)",
            mode="stmt"),
     Mutant("failurestops", C, "firstFailure = firstFailure ?? failure",
@@ -65,16 +71,29 @@ MUTANTS = [
     Mutant("failureisdefault", C, "firstFailure.map { .error($0) } ?? .default", ".default"),
     Mutant("defaultisfailure", C, "firstFailure.map { .error($0) } ?? .default",
            "firstFailure.map { .error($0) } ?? .error(.vendorFailure)"),
-    Mutant("valueofignorescontext", C, "evaluation(of: flag, in: context).value", "evaluation(of: flag).value"),
+    Mutant("valueofignorescontext", C, "reported(evaluation(of: flag, in: context), of: flag.key, as: .flag, in: context).value",
+           "reported(evaluation(of: flag), of: flag.key, as: .flag, in: context).value"),
+    Mutant("valueofexperimentkind", C, "reported(evaluation(of: flag, in: context), of: flag.key, as: .flag, in: context).value",
+           "reported(evaluation(of: flag, in: context), of: flag.key, as: .experiment, in: context).value"),
+    Mutant("valueofnotreported", C, "reported(evaluation(of: flag, in: context), of: flag.key, as: .flag, in: context).value",
+           "evaluation(of: flag, in: context).value"),
     # The default contexts go unmutated: a public function's default argument can't call the
     # internal mutant switch. FlagClientTests' "Without a context" test pins them.
     # Scalar conversions. Each stmt mutant keeps its original in the else branch, so the counts of
     # `throw TypeMismatch()` and `self = value` stay put and nth is the original occurrence.
     Mutant("decodableswallows", V, "throw TypeMismatch()", "fatalError()", mode="stmt", nth=0),
-    Mutant("boolacceptsanything", V, "throw TypeMismatch()", "self = false\n        return", mode="stmt", nth=1),
-    Mutant("stringacceptsanything", V, "throw TypeMismatch()", 'self = ""\n        return', mode="stmt", nth=2),
-    Mutant("intacceptsanything", V, "throw TypeMismatch()", "self = 0\n        return", mode="stmt", nth=3),
-    Mutant("doubleacceptsanything", V, "throw TypeMismatch()", "self = 0", mode="stmt", nth=4),
+    # nth=1 is the Encodable default's flagValue, which comes before Bool's init.
+    Mutant("encodableswallows", V, "throw TypeMismatch()", "return .null", mode="stmt", nth=1),
+    Mutant("boolacceptsanything", V, "throw TypeMismatch()", "self = false\n        return", mode="stmt", nth=2),
+    Mutant("stringacceptsanything", V, "throw TypeMismatch()", 'self = ""\n        return', mode="stmt", nth=3),
+    Mutant("intacceptsanything", V, "throw TypeMismatch()", "self = 0\n        return", mode="stmt", nth=4),
+    Mutant("doubleacceptsanything", V, "throw TypeMismatch()", "self = 0", mode="stmt", nth=5),
+    Mutant("encodablewritesnull", V, "return try JSONDecoder().decode(FlagValue.self, from: json)", "return .null", mode="stmt"),
+    Mutant("flagvalueidentitynull", V, "self = flagValue", "self = .null", mode="stmt"),
+    Mutant("boolwrittennull", V, ".bool(self)", ".null"),
+    Mutant("stringwrittenempty", V, ".string(self)", '.string("")'),
+    Mutant("intwrittenzero", V, ".int(self)", ".int(0)"),
+    Mutant("doublewrittenzero", V, ".double(self)", ".double(0)"),
     Mutant("boolnegated", V, "self = value", "self = !value", mode="stmt", nth=0),
     Mutant("stringemptied", V, "self = value", 'self = ""', mode="stmt", nth=1),
     Mutant("intoffbyone", V, "self = value", "self = 1 &+ value", mode="stmt", nth=2),
@@ -140,21 +159,26 @@ MUTANTS = [
     Mutant("replacemissesadded", G, "Set(keys).union(other.keys)", "Set(keys)"),
     Mutant("replacereportsdescending", G, "differing.sorted()", "differing.sorted(by: >)"),
     # FlagClient.values(of:in:)
-    Mutant("valuesinitialisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=0),
-    Mutant("valueschangeignorescontext", C, "value(of: flag, in: context)", "value(of: flag)", nth=1),
-    Mutant("valueschangeisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=1),
+    Mutant("valuesinitialisdefault", C, "Just(evaluation(of: flag, in: context))",
+           "Just(FlagEvaluation<Value>(value: flag.defaultValue, reason: .default))"),
+    # nth=4 of `evaluation(of: flag, in: context)`, counting the copies the mutants above keep, is
+    # the stream's `.map` after a change.
+    Mutant("valueschangeignorescontext", C, "evaluation(of: flag, in: context)", "evaluation(of: flag)", nth=4),
+    Mutant("valueschangeisdefault", C, "evaluation(of: flag, in: context)",
+           "FlagEvaluation(value: flag.defaultValue, reason: .default)", nth=4),
     Mutant("valuesanykey", C, "keys.contains($0)", "true"),
     Mutant("valuesnokey", C, "keys.contains($0)", "false"),
     # The keys a flag's stream listens for: its own, and each guarding breaker's vendor key.
     Mutant("valuesflagkeyonly", C, "Set([flag.key] + flag.guards.compactMap(\\.breaker.vendorKey))", "Set([flag.key])"),
     Mutant("valuesvendorkeysonly", C, "Set([flag.key] + flag.guards.compactMap(\\.breaker.vendorKey))",
            "Set(flag.guards.compactMap(\\.breaker.vendorKey))"),
-    Mutant("valuesrepeat", C, "previous == next", "false"),
+    Mutant("valuesrepeat", XR, "previous.value == next.value", "false"),
+    Mutant("valuesexperimentkind", C, "values(of: flag, as: .flag, in: context)", "values(of: flag, as: .experiment, in: context)"),
     Mutant("valuesneverlisten", C, "$0.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
-    # nth=23 of `vendors` is the stream's `let vendorChanges = vendors.map`; the mutant before it
-    # writes one more `vendors` in front of the original, which nth=24 then is.
-    Mutant("valuesfirstvendoronly", C, "vendors", "Array(vendors.prefix(1))", nth=23),
-    Mutant("valueslastvendoronly", C, "vendors", "Array(vendors.suffix(1))", nth=24),
+    # nth=24 of `vendors` is the stream's `let vendorChanges = vendors.map`; the mutant before it
+    # writes one more `vendors` in front of the original, which nth=25 then is.
+    Mutant("valuesfirstvendoronly", C, "vendors", "Array(vendors.prefix(1))", nth=24),
+    Mutant("valueslastvendoronly", C, "vendors", "Array(vendors.suffix(1))", nth=25),
     Mutant("valuesfolddropsvendor", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$0"),
     Mutant("valuesfolddropsstores", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$1.eraseToAnyAsyncSequence()"),
     # FlagClient's overrides
@@ -208,7 +232,7 @@ MUTANTS = [
            'locks.updateValue(lockedValue(of: flag, in: context), forKey: "")', mode="stmt"),
     # lockwrongstorekey writes a copy of the capture above the original, which is nth=1.
     Mutant("lockalwaysdefault", C, "lockedValue(of: flag, in: context)", ".default", nth=1),
-    Mutant("lockreturnsdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=2),
+    Mutant("lockreturnsdefault", C, "return value(of: flag, in: context)", "return flag.defaultValue", mode="stmt"),
     Mutant("lockcaptureignorescontext", C, "$0.resolve(flag.key, in: context)",
            "$0.resolve(flag.key, in: EvaluationContext())"),
     Mutant("lockcapturewrongkey", C, "$0.resolve(flag.key, in: context)", '$0.resolve("", in: context)'),
@@ -377,10 +401,46 @@ MUTANTS = [
     Mutant("experimentkeydropped", "Experiment.swift", "FeatureFlag(key, default: control)", 'FeatureFlag("", default: control)'),
     Mutant("experimentkeyempty", "Experiment.swift", "flag.key", '""'),
     Mutant("experimentunguarded", "Experiment.swift", "Experiment(flag: flag.guarded(by: breaker, whenTripped: control))", "self"),
+    Mutant("assignmentwrongkey", "FlagClient+Experiment.swift", "experiment.key", '""'),
     Mutant("assignmentignorescontext", "FlagClient+Experiment.swift", "evaluation(of: experiment.flag, in: context)",
            "evaluation(of: experiment.flag)"),
     Mutant("variantignorescontext", "FlagClient+Experiment.swift", "assignment(of: experiment, in: context).value",
            "assignment(of: experiment).value"),
-    Mutant("variantsignorecontext", "FlagClient+Experiment.swift", "values(of: experiment.flag, in: context)",
-           "values(of: experiment.flag)"),
+    Mutant("variantsignorecontext", "FlagClient+Experiment.swift", "values(of: experiment.flag, as: .experiment, in: context)",
+           "values(of: experiment.flag, as: .experiment, in: EvaluationContext())"),
+    # Experiment exposures. variantsignorecontext above copies variants' `.experiment` into its
+    # mutant, so nth=0 is assignment's and nth=2 is variants' own.
+    Mutant("assignmentflagkind", "FlagClient+Experiment.swift", ".experiment", ".flag", nth=0),
+    Mutant("variantsflagkind", "FlagClient+Experiment.swift", ".experiment", ".flag", nth=2),
+    # Exposures: what FlagClient reports (FlagClient+Exposures.swift) and how (Exposure.swift).
+    Mutant("reportnothing", XR, "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: context))",
+           "_ = key", mode="stmt"),
+    Mutant("reportwrongkey", XR, "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: context))",
+           'reporter?.report(Exposure(key: "", evaluation: evaluation, kind: kind, context: context))', mode="stmt"),
+    Mutant("reportflagkind", XR, "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: context))",
+           "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: .flag, context: context))", mode="stmt"),
+    Mutant("reportexperimentkind", XR, "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: context))",
+           "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: .experiment, context: context))", mode="stmt"),
+    Mutant("reportignorescontext", XR, "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: context))",
+           "reporter?.report(Exposure(key: key, evaluation: evaluation, kind: kind, context: EvaluationContext()))", mode="stmt"),
+    Mutant("valuesnotreported", XR, "_ = reported(evaluation, of: flag.key, as: kind, in: context)", "_ = evaluation"),
+    # A report made before removeDuplicates, of each evaluation it compares, so a change that
+    # leaves the value as it was reports an exposure though it emits nothing. Made inside the
+    # predicate: a mutant changes one site, and the operators in the other order are another type,
+    # which a mutant switch can't choose between.
+    Mutant("valuesreportbeforededupe", XR, "previous.value == next.value",
+           "previous.value == reported(next, of: flag.key, as: kind, in: context).value"),
+    Mutant("exposurevaluenull", XE, "(try? evaluation.value.flagValue) ?? .null", ".null"),
+    Mutant("exposurenotargetingkey", XE, "context.targetingKey", "nil"),
+    # The reason and code maps, from the last case up, so each replacement lands after the cases
+    # still to come and leaves their nth unchanged.
+    Mutant("exposureerrorisdefault", XE, ".error(code.ofFlagValue)", ".default"),
+    Mutant("exposuredefaultisoverride", XE, ".default", ".override", nth=1),
+    Mutant("exposurevendordropped", XE, ".resolved(by: vendor)", '.resolved(by: "")'),
+    Mutant("exposurelockedisdefault", XE, ".locked", ".default", nth=1),
+    Mutant("exposureoverrideisdefault", XE, ".override", ".default", nth=1),
+    Mutant("exposurebreakerisdefault", XE, ".circuitBreaker", ".default", nth=1),
+    Mutant("exposuremismatchisfailure", XE, ".typeMismatch", ".vendorNotReady", nth=1),
+    Mutant("exposurefailureisnotready", XE, ".vendorFailure", ".vendorNotReady", nth=1),
+    Mutant("exposurenotreadyisfailure", XE, ".vendorNotReady", ".vendorFailure", nth=1),
 ]

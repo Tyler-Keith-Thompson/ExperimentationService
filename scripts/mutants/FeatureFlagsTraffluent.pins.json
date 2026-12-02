@@ -1,0 +1,350 @@
+{
+  "keyemptied": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "valuenull": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()",
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "reasondefault": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/errorReason()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)",
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "vendordropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "errorcodedropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "kindflag": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()"
+    ]
+  },
+  "targetingkeydropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/redactedTargetingKey()",
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "errorisdefault": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "defaultiserror": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "resolvediserror": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "lockediserror": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "overrideiserror": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "breakeriserror": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "mismatchisnotready": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()"
+    ]
+  },
+  "failureisnotready": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "notreadyisfailure": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "experimentisflag": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()"
+    ]
+  },
+  "flagisexperiment": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "vendornevernamed": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "codeneverread": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/errorReason()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)"
+    ]
+  },
+  "nodedupe": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "lastnotkept": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "subjectignorestargetingkey": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()"
+    ]
+  },
+  "subjectignoreskey": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()"
+    ]
+  },
+  "tracksnothing": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()",
+      "TrackerExposureReporterTests/errorReason()",
+      "TrackerExposureReporterTests/reasons(reason:expectedReason:expectedCode:)",
+      "TrackerExposureReporterTests/redactedTargetingKey()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()",
+      "TrackerExposureReporterTests/tracksOneEvent()"
+    ]
+  },
+  "anyreadissame": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "noreadissame": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/grantedFromTheStart()",
+      "TrackerExposureReporterForgettingTests/nanTracksOnce()",
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()",
+      "TrackerExposureReporterForgettingTests/noSessionsNeverForgets()",
+      "TrackerExposureReporterForgettingTests/oneSessionTracksOnce()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "grantforgetsnothing": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/consentAndSessions()",
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()"
+    ]
+  },
+  "ungrantedtracksagain": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()"
+    ]
+  },
+  "keptasgranted": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/consentAndSessions()",
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()"
+    ]
+  },
+  "keptasungranted": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/grantedFromTheStart()",
+      "TrackerExposureReporterForgettingTests/nanTracksOnce()",
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()",
+      "TrackerExposureReporterForgettingTests/noSessionsNeverForgets()",
+      "TrackerExposureReporterForgettingTests/oneSessionTracksOnce()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "undecidedisgranted": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()"
+    ]
+  },
+  "consentdropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()"
+    ]
+  },
+  "sessionconsentdropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/consentAndSessions()"
+    ]
+  },
+  "sessionenricherdropped": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()"
+    ]
+  },
+  "everyrecordnewsession": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/oneSessionTracksOnce()"
+    ]
+  },
+  "sessionchangekeeps": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()"
+    ]
+  },
+  "samesessionforgets": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/oneSessionTracksOnce()"
+    ]
+  },
+  "sessionneverchanges": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()"
+    ]
+  },
+  "sessionnotkept": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()"
+    ]
+  },
+  "reasonignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()"
+    ]
+  },
+  "kindignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()"
+    ]
+  },
+  "valueignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "equaldoublesdiffer": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/nanTracksOnce()"
+    ]
+  },
+  "nandiffers": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/nanTracksOnce()"
+    ]
+  },
+  "listcountignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)"
+    ]
+  },
+  "listelementsignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)"
+    ]
+  },
+  "structurecountignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)"
+    ]
+  },
+  "structuremissingkeysame": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)"
+    ]
+  },
+  "structurevaluesignored": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)"
+    ]
+  },
+  "otherwiseneverequal": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "ReportingExposuresArticleTests/sendThemThroughTraffluent()",
+      "TrackerExposureReporterForgettingTests/deniedThenGranted()",
+      "TrackerExposureReporterForgettingTests/grantedFromTheStart()",
+      "TrackerExposureReporterForgettingTests/nanTracksOnce()",
+      "TrackerExposureReporterForgettingTests/newSessionTracksAgain()",
+      "TrackerExposureReporterForgettingTests/noSessionsNeverForgets()",
+      "TrackerExposureReporterForgettingTests/oneSessionTracksOnce()",
+      "TrackerExposureReporterForgettingTests/undecidedThenGranted()",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/copiesShareState()",
+      "TrackerExposureReporterTests/dedupesRepeats()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  },
+  "otherwisealwaysequal": {
+    "//Tests/FeatureFlagsTraffluentTests:FeatureFlagsTraffluentTests": [
+      "TrackerExposureReporterForgettingTests/differentValuesTrackAgain(first:second:)",
+      "TrackerExposureReporterPropertyTests/matchesLastPerSubject()",
+      "TrackerExposureReporterTests/differentExposuresTrackAgain()",
+      "TrackerExposureReporterTests/returningValueTracksAgain()",
+      "TrackerExposureReporterTests/throughFlagClient()"
+    ]
+  }
+}

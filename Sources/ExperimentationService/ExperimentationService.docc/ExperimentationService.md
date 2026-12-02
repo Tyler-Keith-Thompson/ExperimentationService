@@ -30,6 +30,7 @@ print(client.value(of: newCheckout))  // true
 - <doc:CircuitBreakers>
 - <doc:ComposingVendors>
 - <doc:WritingAVendor>
+- <doc:ReportingExposures>
 
 ### Modules
 
@@ -38,3 +39,7 @@ print(client.value(of: newCheckout))  // true
 - ``/OFREPVendorModule``
 - ``/FeatureFlagsTesting``
 - ``/FeatureFlagsDebugDrawer``
+
+### Integrations
+
+- ``/FeatureFlagsTraffluent``

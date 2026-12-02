@@ -4,7 +4,8 @@ extension FlagClient {
     /// The variant resolves as ``evaluation(of:in:)`` resolves `experiment`'s ``Experiment/flag``,
     /// so a variant a vendor names that the variant type doesn't have passes the
     /// experiment to the next vendor, and gives the control variant, for reason
-    /// ``FlagEvaluation/Reason/error(_:)``, when no vendor names one it has.
+    /// ``FlagEvaluation/Reason/error(_:)``, when no vendor names one it has. Each call reports one
+    /// ``Exposure`` of kind ``Exposure/Kind/experiment`` to ``reporter``.
     ///
     /// - Parameters:
     ///   - experiment: The experiment to assign.
@@ -15,10 +16,13 @@ extension FlagClient {
         of experiment: Experiment<Variant>,
         in context: EvaluationContext = EvaluationContext()
     ) -> FlagEvaluation<Variant> {
-        evaluation(of: experiment.flag, in: context)
+        reported(evaluation(of: experiment.flag, in: context), of: experiment.key, as: .experiment, in: context)
     }
 
     /// The variant `experiment` assigns for `context`.
+    ///
+    /// Each call reports one ``Exposure`` of kind ``Exposure/Kind/experiment`` to ``reporter``, as
+    /// ``assignment(of:in:)`` does.
     ///
     /// - Parameters:
     ///   - experiment: The experiment to assign.
@@ -34,6 +38,9 @@ extension FlagClient {
     /// The variant `experiment` assigns for `context`, then the variant again each time it
     /// changes, as ``values(of:in:)`` streams `experiment`'s ``Experiment/flag``.
     ///
+    /// Each element emitted reports one ``Exposure`` of kind ``Exposure/Kind/experiment`` to
+    /// ``reporter``.
+    ///
     /// - Parameters:
     ///   - experiment: The experiment to assign.
     ///   - context: The subject the variant is assigned to.
@@ -43,6 +50,6 @@ extension FlagClient {
         of experiment: Experiment<Variant>,
         in context: EvaluationContext = EvaluationContext()
     ) -> some AsyncSequence<Variant, any Error> & Sendable {
-        values(of: experiment.flag, in: context)
+        values(of: experiment.flag, as: .experiment, in: context)
     }
 }

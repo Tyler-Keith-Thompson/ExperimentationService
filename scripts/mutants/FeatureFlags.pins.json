@@ -274,6 +274,34 @@
       "FlagValueConvertibleTests/codableThroughClient()"
     ]
   },
+  "singlevendordropsreporter": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "initdropsreporter": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
   "resolvedisdefault": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/assignsVariant()",
@@ -409,9 +437,34 @@
   },
   "valueofignorescontext": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "ExperimentTests/variantsPassContext()",
-      "FlagClientTests/valueOfPassesContext()",
-      "FlagClientValuesTests/changesResolvedInContext()"
+      "FlagClientTests/valueOfPassesContext()"
+    ]
+  },
+  "valueofexperimentkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()"
+    ]
+  },
+  "valueofnotreported": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()"
+    ]
+  },
+  "encodableswallows": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueEncodingTests/unwritableStruct()"
     ]
   },
   "boolacceptsanything": {
@@ -446,6 +499,50 @@
   "doubleacceptsanything": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagValueConvertibleTests/double(input:expected:)"
+    ]
+  },
+  "encodablewritesnull": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagValueEncodingTests/codableEnum()",
+      "FlagValueEncodingTests/codableRoundTrip()"
+    ]
+  },
+  "flagvalueidentitynull": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueEncodingTests/flagValueIdentity()"
+    ]
+  },
+  "boolwrittennull": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagValueEncodingTests/scalars()"
+    ]
+  },
+  "stringwrittenempty": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/variantsReportEachElement()",
+      "FlagValueEncodingTests/scalars()"
+    ]
+  },
+  "intwrittenzero": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagValueEncodingTests/scalars()"
+    ]
+  },
+  "doublewrittenzero": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagValueEncodingTests/nonFiniteDouble()",
+      "FlagValueEncodingTests/scalars()"
     ]
   },
   "boolnegated": {
@@ -1089,6 +1186,11 @@
       "FlagClientLockTests/lockedStreamIgnoresVendor()",
       "FlagClientValuesTests/sameValueEmitsNothing()",
       "FlagClientVendorsTests/shadowedChangeEmitsNothing()"
+    ]
+  },
+  "valuesexperimentkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/valuesReportEachElement()"
     ]
   },
   "valuesneverlisten": {
@@ -2441,6 +2543,13 @@
       "ExperimentTests/valueSemantics()"
     ]
   },
+  "assignmentwrongkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/variantReportsOne()"
+    ]
+  },
   "assignmentignorescontext": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/assignmentPassesContext()",
@@ -2455,6 +2564,164 @@
   "variantsignorecontext": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/variantsPassContext()"
+    ]
+  },
+  "assignmentflagkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/variantReportsOne()"
+    ]
+  },
+  "variantsflagkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "reportnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "reportwrongkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "reportflagkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "reportexperimentkind": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()"
+    ]
+  },
+  "reportignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "valuesnotreported": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "valuesreportbeforededupe": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "exposurevaluenull": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/lockReportsOne()",
+      "FlagClientExposureTests/reasons()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "exposurenotargetingkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "exposureerrorisdefault": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/errorCodes()",
+      "FlagClientExposureTests/reasons()"
+    ]
+  },
+  "exposuredefaultisoverride": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/assignmentReportsOne()",
+      "FlagClientExposureTests/codableValue()",
+      "FlagClientExposureTests/unwritableValue()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "exposurevendordropped": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExposurePropertyTests/readsMatchReference()",
+      "FlagClientExposureTests/valueReportsOne()",
+      "FlagClientExposureTests/valuesReportEachElement()",
+      "FlagClientExposureTests/variantReportsOne()",
+      "FlagClientExposureTests/variantsReportEachElement()"
+    ]
+  },
+  "exposurelockedisdefault": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/lockReportsOne()"
+    ]
+  },
+  "exposureoverrideisdefault": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/reasons()"
+    ]
+  },
+  "exposurebreakerisdefault": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/reasons()"
+    ]
+  },
+  "exposuremismatchisfailure": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/errorCodes()"
+    ]
+  },
+  "exposurefailureisnotready": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/errorCodes()"
+    ]
+  },
+  "exposurenotreadyisfailure": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientExposureTests/reasons()"
     ]
   }
 }

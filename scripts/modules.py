@@ -75,6 +75,9 @@ PACKAGES = [
     ("swift-clocks", "https://github.com/pointfreeco/swift-clocks", "1.1.1"),
     # Remote vendors' loggers (`Logger(label:)`), which the application's LoggingSystem directs.
     ("swift-log", "https://github.com/apple/swift-log", "1.17.2"),
+    # Typed analytics events: FeatureFlagsTraffluent tracks each exposure through a Tracker, and
+    # its tests alone read them back (TrackerTesting). No other module may depend on it.
+    ("traffluent", "https://github.com/Tyler-Keith-Thompson/Traffluent", "minor:0.0.126"),
 ]
 
 # Packages that only Apple platforms build (Objective-C, or wrappers of Apple frameworks), by
@@ -162,6 +165,8 @@ MODULES = [
     ("OFREPVendorModule", "Vendors", "OFREPVendor: a vendor that evaluates flags for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), caches the results, refreshes them on a clock and reports the keys a refresh changes.", ["FeatureFlags", "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-log/Logging"]),
     # Testing
     ("FeatureFlagsTesting", "Testing", "TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test; VendorConformance: a check that a vendor keeps the rules of Vendor.", ["FeatureFlags", "afluent/Afluent"]),
+    # Integrations
+    ("FeatureFlagsTraffluent", "Integrations", "TrackerExposureReporter and FlagExposed: a FlagClient's exposures tracked through a Traffluent tracker as typed events, each run of equal exposures sent once. Not in the umbrella.", ["FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros"]),
     # Debug tools
     ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin"]),
 ]
@@ -206,7 +211,9 @@ EXAMPLE_MODULES = []
 # and its place in the docs; only the generated umbrella doesn't import it.
 # FeatureFlagsDebugDrawer: an app links the drawer's plugins on purpose, for its debug tools, so
 # `import ExperimentationService` doesn't bring DebugDrawer into every app that reads a flag.
-NON_UMBRELLA_MODULES = ["FeatureFlagsTesting", "FeatureFlagsDebugDrawer"]
+# FeatureFlagsTraffluent: only an app that sends its analytics through Traffluent links it, so
+# `import ExperimentationService` never brings Traffluent in.
+NON_UMBRELLA_MODULES = ["FeatureFlagsTesting", "FeatureFlagsDebugDrawer", "FeatureFlagsTraffluent"]
 
 # Library modules that import Swift Testing, by name from MODULES: test helpers adopters add to
 # their test targets (a custom Trait, an assertion that records an Issue). Bazel finds Testing only
@@ -288,6 +295,7 @@ TEST_TARGETS = [
     ("JSONVendorModuleTests", ["JSONVendorModule", "FeatureFlags", "FeatureFlagsTesting", TEST_SUPPORT, "afluent/Afluent", "swift-property-based/PropertyBased"]),
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
+    ("FeatureFlagsTraffluentTests", ["FeatureFlagsTraffluent", "FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros", "traffluent/Sessions", "traffluent/Persistence", "traffluent/TrackerTesting", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport"]),
     (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting"]),
 ]

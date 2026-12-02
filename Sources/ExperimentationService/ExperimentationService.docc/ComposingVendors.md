@@ -4,7 +4,7 @@ Put several vendors behind one client, in priority order.
 
 ## Priority order
 
-``/FeatureFlags/FlagClient/init(vendors:overrides:locks:breakers:)`` takes its vendors highest
+``/FeatureFlags/FlagClient/init(vendors:overrides:locks:breakers:reporter:)`` takes its vendors highest
 priority first. For each flag, the client asks them in turn and takes the first answer the flag's
 type holds. A vendor passes the flag to the next one when it:
 

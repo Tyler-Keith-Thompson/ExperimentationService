@@ -37,7 +37,7 @@ let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
 print(client.value(of: newCheckout))  // true
 ```
 
-The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/experimentationservice/gettingstarted) cover precedence, locking, circuit breakers and writing a vendor.
+The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/experimentationservice/gettingstarted) cover precedence, locking, circuit breakers, writing a vendor and reporting exposures.
 
 ## Modules
 
@@ -49,6 +49,7 @@ The [guides](https://tyler-keith-thompson.github.io/ExperimentationService/docum
 | `OFREPVendorModule` | `OFREPVendor`: a vendor that evaluates every flag for one context through the OpenFeature Remote Evaluation Protocol (flagd, GO Feature Flag and other OFREP servers), answers from what it fetched, refreshes on a clock and reports the keys a refresh changes |
 | `FeatureFlagsTesting` | `TestVendor` and the `flagValues` trait: flag values your tests set, change and pin for one test; `VendorConformance`, a check that a vendor you write keeps the rules of `Vendor` (add it to test targets; `import ExperimentationService` leaves it out) |
 | `FeatureFlagsDebugDrawer` | `FlagClientProvider` and `CircuitBreakersPlugin`: [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugins that show why each flag and experiment has its value, override them, and trip or reset circuit breakers (Apple platforms; `import ExperimentationService` leaves it out) |
+| `FeatureFlagsTraffluent` | `TrackerExposureReporter` and `FlagExposed`: each flag and experiment value your app reads, tracked as a typed [Traffluent](https://github.com/Tyler-Keith-Thompson/Traffluent) event, once for each run of equal reads (`import ExperimentationService` leaves it out) |
 
 ## Development
 

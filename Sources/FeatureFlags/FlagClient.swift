@@ -25,7 +25,8 @@ import AsyncAlgorithms
 /// guards, until ``reset(_:by:)``; a breaker's vendor flag (``CircuitBreaker/vendorKey``) and a
 /// failing health check (``monitor(_:every:clock:healthCheck:)``) trip it too.
 /// ``values(of:in:)`` streams a flag's value as the vendors' values, the overrides, the locks and
-/// its breakers change, and ``states(of:in:)`` streams a breaker's state.
+/// its breakers change, and ``states(of:in:)`` streams a breaker's state. Given an
+/// ``ExposureReporter``, the client reports each value app code reads as an ``Exposure``.
 public struct FlagClient: Sendable {
     /// The vendors that resolve flags, in priority order: the first whose answer a flag's type
     /// holds wins.
@@ -38,6 +39,8 @@ public struct FlagClient: Sendable {
     /// The state of each circuit breaker, which shuts off the flags it guards above everything
     /// else.
     public let breakers: any CircuitBreakerStore
+    /// Where each value app code reads is reported as an ``Exposure``, or `nil` to report none.
+    public let reporter: (any ExposureReporter)?
 
     /// A client of `vendors` in priority order, with `locks` above them, `overrides` above those
     /// and `breakers` above all of them.
@@ -51,16 +54,20 @@ public struct FlagClient: Sendable {
     ///     an empty ``InMemoryLockStore`` unless given.
     ///   - breakers: The state of each circuit breaker, which shuts off the flags it guards; an
     ///     ``InMemoryCircuitBreakerStore`` with every breaker reset unless given.
+    ///   - reporter: Where each value app code reads is reported as an ``Exposure``; none unless
+    ///     given.
     public init(
         vendors: [any Vendor],
         overrides: any OverrideStore = InMemoryOverrideStore(),
         locks: any LockStore = InMemoryLockStore(),
-        breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore()
+        breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore(),
+        reporter: (any ExposureReporter)? = nil
     ) {
         self.vendors = vendors
         self.overrides = overrides
         self.locks = locks
         self.breakers = breakers
+        self.reporter = reporter
     }
 
     /// A client of `vendor` alone, with `locks` above it, `overrides` above those and `breakers`
@@ -74,19 +81,25 @@ public struct FlagClient: Sendable {
     ///     an empty ``InMemoryLockStore`` unless given.
     ///   - breakers: The state of each circuit breaker, which shuts off the flags it guards; an
     ///     ``InMemoryCircuitBreakerStore`` with every breaker reset unless given.
+    ///   - reporter: Where each value app code reads is reported as an ``Exposure``; none unless
+    ///     given.
     public init(
         vendor: any Vendor,
         overrides: any OverrideStore = InMemoryOverrideStore(),
         locks: any LockStore = InMemoryLockStore(),
-        breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore()
+        breakers: any CircuitBreakerStore = InMemoryCircuitBreakerStore(),
+        reporter: (any ExposureReporter)? = nil
     ) {
-        self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers)
+        self.init(vendors: [vendor], overrides: overrides, locks: locks, breakers: breakers, reporter: reporter)
     }
 
     /// The value of `flag` for `context`, and why it has it.
     ///
     /// An override or a locked value that `flag`'s type can't hold, such as one an app's own store
     /// kept from before the flag's type changed, is ignored, and the next source is asked.
+    ///
+    /// It reports no ``Exposure``: it is how tools such as a debug drawer inspect a flag without
+    /// exposing anyone to it. App code that acts on the value reads it with ``value(of:in:)``.
     ///
     /// - Parameters:
     ///   - flag: The flag to evaluate.
@@ -133,6 +146,8 @@ public struct FlagClient: Sendable {
     /// override, the value it was locked at, the first usable vendor answer, or `flag`'s default
     /// value.
     ///
+    /// Each call reports one ``Exposure`` of kind ``Exposure/Kind/flag`` to ``reporter``.
+    ///
     /// - Parameters:
     ///   - flag: The flag to evaluate.
     ///   - context: Who and what the flag is evaluated for.
@@ -143,7 +158,7 @@ public struct FlagClient: Sendable {
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
     ) -> Value {
-        evaluation(of: flag, in: context).value
+        reported(evaluation(of: flag, in: context), of: flag.key, as: .flag, in: context).value
     }
 
     /// The value of `flag` for `context`, then its value again each time it changes.
@@ -156,7 +171,8 @@ public struct FlagClient: Sendable {
     /// gives its off value until every source that tripped it resets it. A value equal
     /// to the one before it isn't repeated, so a change in a vendor that a higher-priority vendor's
     /// answer shadows emits nothing. Nothing is resolved until the first element is requested, and
-    /// each iteration resolves on its own.
+    /// each iteration resolves on its own. Each element emitted reports one ``Exposure`` of kind
+    /// ``Exposure/Kind/flag`` to ``reporter``.
     ///
     /// ```swift
     /// for try await isOn in client.values(of: FeatureFlag("new-checkout", default: false)) {
@@ -181,10 +197,18 @@ public struct FlagClient: Sendable {
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
     ) -> some AsyncSequence<Value, any Error> & Sendable {
-        // Afluent has no operator to put one sequence after another, to interleave several or to
-        // drop repeats, so `chain`, `merge` and `removeDuplicates` come from swift-async-algorithms.
-        // The result is Sendable, so callers can pass it to those operators in turn: `Deferred`
-        // holds only a `@Sendable` closure, and `removeDuplicates` keeps a Sendable base Sendable.
+        values(of: flag, as: .flag, in: context)
+    }
+
+    // The evaluations behind values(of:in:), repeats included, which report nothing: that drops
+    // the repeated values, then reports each one it emits.
+    func evaluations<Value: Equatable>(
+        of flag: FeatureFlag<Value>,
+        in context: EvaluationContext
+    ) -> some AsyncSequence<FlagEvaluation<Value>, any Error> & Sendable {
+        // Afluent has no operator to put one sequence after another or to interleave several, so
+        // `chain` and `merge` come from swift-async-algorithms. The result is Sendable, so callers
+        // can pass it to those operators in turn: `Deferred` holds only a `@Sendable` closure.
         // `Deferred` needs a Sendable upstream, which the `AsyncIteratorSequence` over each
         // `changes` iterator is, because an `AnyAsyncSequence`'s iterator is Sendable.
         Deferred {
@@ -204,15 +228,14 @@ public struct FlagClient: Sendable {
             let keys = Set([flag.key] + flag.guards.compactMap(\.breaker.vendorKey))
             let breakerNames = Set(flag.guards.map(\.breaker.name))
             return chain(
-                Just(value(of: flag, in: context)),
+                Just(evaluation(of: flag, in: context)),
                 merge(
                     keyChanges.filter { keys.contains($0) },
                     breakerChanges.filter { breakerNames.contains($0) }
                 )
-                .map { _ in value(of: flag, in: context) }
+                .map { _ in evaluation(of: flag, in: context) }
             )
         }
-        .removeDuplicates { previous, next in previous == next }
     }
 
     /// Overrides `flag` with `value`, after checking that `flag`'s type can hold it, and reports
@@ -261,7 +284,8 @@ public struct FlagClient: Sendable {
     ///   - flag: The flag to lock.
     ///   - context: Who and what the flag is evaluated for when it is locked.
     /// - Returns: `flag`'s value from now on, as ``value(of:in:)`` gives it: a tripped breaker's
-    ///   off value, else its override, else the value it is locked at.
+    ///   off value, else its override, else the value it is locked at. Like ``value(of:in:)``, it
+    ///   reports one ``Exposure`` of kind ``Exposure/Kind/flag`` to ``reporter``.
     @discardableResult
     public func lock<Value>(
         _ flag: FeatureFlag<Value>,

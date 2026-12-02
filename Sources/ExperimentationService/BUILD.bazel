@@ -27,6 +27,7 @@ docc_archive(
         "//Sources/OFREPVendorModule:OFREPVendorModuleDocumentation",
         "//Sources/FeatureFlagsTesting:FeatureFlagsTestingDocumentation",
         "//Sources/FeatureFlagsDebugDrawer:FeatureFlagsDebugDrawerDocumentation",
+        "//Sources/FeatureFlagsTraffluent:FeatureFlagsTraffluentDocumentation",
     ],
     platform_symbol_graphs = select({
         "@platforms//os:macos": [

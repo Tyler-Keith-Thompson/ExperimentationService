@@ -1,9 +1,10 @@
 import Foundation
 
-/// A type a flag can hold: one made from the ``FlagValue`` a vendor answers with.
+/// A type a flag can hold: one made from the ``FlagValue`` a vendor answers with, and written
+/// back as one.
 ///
-/// `Bool`, `String`, `Int` and `Double` conform. A `Decodable` type conforms by declaring it,
-/// and is decoded from the value as from the JSON it reads as:
+/// `Bool`, `String`, `Int`, `Double` and ``FlagValue`` itself conform. A `Codable` type conforms
+/// by declaring it, and is decoded from the value, and encoded to it, as the JSON it reads as:
 ///
 /// ```swift
 /// enum Theme: String, Codable, FlagValueConvertible { case light, dark }
@@ -14,6 +15,13 @@ public protocol FlagValueConvertible: Sendable {
     /// - Parameter flagValue: A vendor's answer.
     /// - Throws: ``TypeMismatch`` when `flagValue` isn't of a shape this type holds.
     init(flagValue: FlagValue) throws(TypeMismatch)
+
+    /// The value as a vendor would answer with it, so ``init(flagValue:)`` reads it back: what an
+    /// ``Exposure`` reports.
+    ///
+    /// - Throws: ``TypeMismatch`` when no ``FlagValue`` holds this value, such as a `Codable` value
+    ///   whose JSON can't be written.
+    var flagValue: FlagValue { get throws(TypeMismatch) }
 }
 
 extension FlagValueConvertible where Self: Decodable {
@@ -35,6 +43,37 @@ extension FlagValueConvertible where Self: Decodable {
     }
 }
 
+extension FlagValueConvertible where Self: Encodable {
+    /// The value encoded as the JSON it reads as, then read as a ``FlagValue``.
+    ///
+    /// - Throws: ``TypeMismatch`` when encoding fails, as it does for a value holding a number JSON
+    ///   can't write (NaN or an infinity).
+    /// - Complexity: O(*n*), where *n* is the size of the value's JSON.
+    public var flagValue: FlagValue {
+        get throws(TypeMismatch) {
+            // The same JSON round trip as init(flagValue:), the other way.
+            do {
+                let json = try JSONEncoder().encode(self)
+                return try JSONDecoder().decode(FlagValue.self, from: json)
+            } catch {
+                throw TypeMismatch()
+            }
+        }
+    }
+}
+
+extension FlagValue: FlagValueConvertible {
+    /// `flagValue` itself, so a flag of type ``FlagValue`` takes any vendor answer as it is.
+    public init(flagValue: FlagValue) {
+        self = flagValue
+    }
+
+    /// The value itself.
+    public var flagValue: FlagValue {
+        self
+    }
+}
+
 extension Bool: FlagValueConvertible {
     /// The Boolean `flagValue` holds.
     ///
@@ -42,6 +81,11 @@ extension Bool: FlagValueConvertible {
     public init(flagValue: FlagValue) throws(TypeMismatch) {
         guard case .bool(let value) = flagValue else { throw TypeMismatch() }
         self = value
+    }
+
+    /// The Boolean as ``FlagValue/bool(_:)``.
+    public var flagValue: FlagValue {
+        .bool(self)
     }
 }
 
@@ -53,6 +97,11 @@ extension String: FlagValueConvertible {
         guard case .string(let value) = flagValue else { throw TypeMismatch() }
         self = value
     }
+
+    /// The text as ``FlagValue/string(_:)``.
+    public var flagValue: FlagValue {
+        .string(self)
+    }
 }
 
 extension Int: FlagValueConvertible {
@@ -62,6 +111,11 @@ extension Int: FlagValueConvertible {
     public init(flagValue: FlagValue) throws(TypeMismatch) {
         guard case .int(let value) = flagValue else { throw TypeMismatch() }
         self = value
+    }
+
+    /// The whole number as ``FlagValue/int(_:)``.
+    public var flagValue: FlagValue {
+        .int(self)
     }
 }
 
@@ -76,5 +130,10 @@ extension Double: FlagValueConvertible {
         case .int(let value): self = Double(value)
         default: throw TypeMismatch()
         }
+    }
+
+    /// The number as ``FlagValue/double(_:)``, whatever its value, NaN and the infinities included.
+    public var flagValue: FlagValue {
+        .double(self)
     }
 }

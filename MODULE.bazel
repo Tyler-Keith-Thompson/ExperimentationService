@@ -72,6 +72,7 @@ use_repo(
     "swiftpkg_swift_http_types",
     "swiftpkg_swift_clocks",
     "swiftpkg_swift_log",
+    "swiftpkg_traffluent",
 )
 
 # ── Lint ─────────────────────────────────────────────────────────────
