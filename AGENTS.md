@@ -28,9 +28,11 @@ Tests/ExperimentationServiceTestSupport/    Shared test fixtures (data only)
 scripts/modules.py               The module graph
 scripts/mutants/<Module>.py      Planted bugs for `just mutate <Module>` (scripts/mutate.py)
 Examples/                        The example apps, a SwiftPM package of their own; Apps/ExampleApp the Apple apps Bazel builds
+Android/                         The Android app: a Gradle and Kotlin shell; Swift/ the library's JNI side, a SwiftPM package
 tools/                           Bazel rule wrappers (warnings as errors, Swift 6 mode), DocC rules;
                                  tools/bazel (BuildBuddy, sweeping stale output bases)
 docs/agents/                     How-tos for one kind of change each, linked from below
+.github/workflows/WASI.yml       SwiftPM's tests on wasm32-wasi, a job CI calls; `just wasi-test` runs them locally
 ```
 
 `Benchmarks/` is a separate SwiftPM package (ordo-one/benchmark), generated from `BENCHMARKS` in
@@ -45,6 +47,14 @@ or on Linux. The root BUILD.bazel lists them in `APP_TARGETS`, so `just generate
 Xcode scheme. rules_apple has no Mac Catalyst rule: the Mac app stands in for it, and a
 Catalyst build would have to come from SwiftPM (`--triple arm64-apple-ios18.0-macabi`) outside
 Bazel. See `Examples/README.md`.
+`Android/` is the Android app, which Bazel ignores. `Android/Swift` is a hand-written SwiftPM
+package that depends on the library by path and exports it to Kotlin through JNI (`@_cdecl`
+functions named `Java_<package>_<class>_<method>`). The app's Gradle build has
+`scripts/android.py swift` build that package with the Swift SDK for Android and copy the library,
+the Swift runtime it loads and the NDK's libc++_shared.so into the APK. `just android` builds the
+APK; `just android-test` runs the instrumented tests (`Android/app/src/androidTest`) on an
+emulator. Neither runs under `just test`. `docs/agents/android.md` says how to install the SDKs and
+make the emulator.
 
 ### Module graph
 
@@ -78,7 +88,9 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `bazel test //Tests/XTests` | One test target (`just test-one //Tests/XTests`) |
 | `just filter <pattern>` | Tests whose name matches |
 | `just mutate <Module> [--all]` | Mutation testing through Bazel: every planted bug in `scripts/mutants/<Module>.py` must be caught; caught ones stay cached, pinned to their tests in `<Module>.pins.json` |
+| `just wasi-test [-c release] [--targets X,Y \| --executables [A,B]]` | SwiftPM tests on wasm32-wasi under wasmtime: a 32-bit `Int`; `--executables` runs `WASI_EXECUTABLES` alone |
 | `just examples-test`, `just example-ios` / `-mac` / `-visionos` / `-watchos`, `just examples` | The examples' tests (SwiftPM, in `Examples/`); build one Apple example app; every app, then the tests |
+| `just android`, `just android-test [--avd X]` | The Android app's debug APK; its instrumented tests on the one device `adb` lists, else on an emulator booted without a window |
 | `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets |
 | `just spm-test`, `just verify` | SwiftPM tests; both build systems |
 | `just modules` | Regenerate build files from `scripts/modules.py` |
@@ -112,7 +124,8 @@ Every shell command gets a timeout. macOS has no `timeout`; use
   That's why the DocC workflow runs on macOS.
 - CI's Bazel jobs run in the project template's `swift-bazel` image: a new `.bazelversion` or
   Swift needs a new tag of it (`docs/agents/swift-version.md`).
-- Exit tests (`#expect(processExitsWith:)`) go in files of their own, apart from the other tests.
+- Exit tests (`#expect(processExitsWith:)`) go in files of their own, apart from the other tests:
+  builds for platforms that cannot start a child process leave those files out.
 - A test target in `WATCH_SIMULATOR_TESTS`, `TVOS_SIMULATOR_TESTS` or `VISIONOS_SIMULATOR_TESTS`
   (`scripts/modules.py`) runs in that simulator (`<Target>WatchSimulator`, `TVSimulator`,
   `VisionSimulator`) and is built and linked for its devices (`<Target>WatchDevice`, ...), under
@@ -120,6 +133,16 @@ Every shell command gets a timeout. macOS has no `timeout`; use
   tests sit under `#if !os(iOS) && !os(watchOS) && !os(tvOS) && !os(visionOS)`. A tvOS or
   visionOS test of code that needs a running app or a scene goes in `HOSTED_SIMULATOR_TESTS` too,
   and runs inside `tools/<platform>:test_host`. `docs/agents/module-graph.md` has the rest.
+
+### 32-bit `Int` (WebAssembly)
+
+watchOS's arm64_32 and wasm32 have a 32-bit `Int`; `just wasi-test` runs the suites there. Before
+changing what runs on WASI, or when a test fails only there, read `docs/agents/wasm.md`: how the
+script builds and runs, and what WASI can't do (exit tests, threads, time limits, resource lookups
+in subdirectories, packages on NIOPosix). An executable runs there through `WASI_EXECUTABLES`
+(`scripts/modules.py`), which compares its output and exit status. A module that can't build for
+WASI goes in `NON_WASI_TARGETS`, with its tests and dependents, rather than behind `#if` in every file.
+CI runs the same script in `.github/workflows/WASI.yml`.
 
 ## Views
 
@@ -224,10 +247,12 @@ Watch for these:
 | Any library code | `bazel test` for every target in `bazel query 'rdeps(//Tests/..., //Sources/X)'`, then `just test-release` |
 | `scripts/modules.py` | `just modules`, `just test` (which runs `//:package_swift_test`), `just spm` |
 | A view module, or anything a view draws with | `just test` (lint, view and snapshot tests); `just record-snapshots` if it should look different, then review the images; `just spm-test` |
+| Integer arithmetic that could overflow, or anything platform-conditional | `just wasi-test -c release --targets XTests` (a 32-bit `Int`) |
 | Code under `#if os(watchOS)`, `os(tvOS)` or `os(visionOS)`, or `tools/apple_simulator` | `bazel test` the target's `<Target><Stem>Simulator` and `<Target><Stem>Device` (`WATCH_SIMULATOR_TESTS`, `TVOS_SIMULATOR_TESTS`, `VISIONOS_SIMULATOR_TESTS`) |
 | Public API under `#if` for a platform, `DOCS_PLATFORMS`, or `tools/docc.bzl` | `just docs` on a Mac, which builds every platform's symbol graph |
 | `Benchmarks/`, or an API the benchmarks call | `cd Benchmarks && env -u TOOLCHAINS xcrun --toolchain default swift build -c release` |
 | `Examples/`, or an API the examples call | `just examples-test`, then each `just example-*` the change touches (`just examples` for all) |
+| `Android/`, `scripts/android.py`, or an API the app calls | `just android-test` (needs the Android SDK and an emulator; say so when they aren't installed) |
 | A change meant to be faster | `just bench-simulated-compare --target <Module>Benchmarks`, not `just bench-compare` |
 
 ### Pushing

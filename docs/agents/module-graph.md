@@ -90,6 +90,8 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   target passes the variable on, and the child inherits the mutant's switch, so `just mutate`
   reaches the code it runs.
   `check()` refuses a name that isn't a test target or an executable, and a simulator-only target.
+  WASI's test runners can't start a process; `WASI_EXECUTABLES` runs an executable there instead
+  (`docs/agents/wasm.md`, Executables).
 - Add an example module (a demo app's views, a sample server's routes): a row in `MODULES` and its
   name in `EXAMPLE_MODULES`, then `just modules`. It builds and tests like any module, but has no
   library product, umbrella import or DocC archive, so neither it nor its dependencies ship. Only
@@ -121,3 +123,6 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   every declared package's plugins and an Apple-only package's may not build on Linux, and links
   its products on Apple platforms only. So the targets still build on Linux, and the code that uses
   them sits under `#if canImport(...)`.
+- A package that builds everywhere but WebAssembly (one on NIOPosix: Hummingbird, Vapor) goes in
+  `NON_WASI_PACKAGES` too: its products are linked on every other platform, so the package still
+  builds for wasm32-wasi, and the code that uses them sits under `#if canImport(...)`.

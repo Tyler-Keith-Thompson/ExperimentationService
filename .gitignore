@@ -21,6 +21,17 @@
 /xcode/
 xcuserdata/
 
+# Gradle: its caches, the app's build (the Swift half's libraries included) and the Android SDK's
+# path, which Android Studio writes.
+/Android/.gradle/
+/Android/.kotlin/
+/Android/build/
+/Android/app/build/
+/Android/local.properties
+# The Swift half resolves the library's ranges itself; committed, its pins would drift from
+# swift/Package.resolved.
+/Android/Swift/Package.resolved
+
 # macOS
 .DS_Store
 

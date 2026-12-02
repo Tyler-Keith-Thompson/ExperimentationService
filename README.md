@@ -1,13 +1,19 @@
 # ExperimentationService
 
-A vendor-agnostic experimentation service for Swift: feature flags, A/B tests and experiments behind one typed API, on Apple platforms and Linux. Values and their changes arrive through [Afluent](https://github.com/Tyler-Keith-Thompson/Afluent) streams; a feature flag can lock in its value so a feature that has started keeps it; circuit breakers shut off a misbehaving feature; overrides sit on top of whatever the vendor says; a [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugin shows and overrides all of it in the app; and adapters connect many vendors, so no app is tied to one.
+A vendor-agnostic experimentation service for Swift: feature flags, A/B tests and experiments behind one typed API, on Apple platforms, Linux, Android and WebAssembly. Values and their changes arrive through [Afluent](https://github.com/Tyler-Keith-Thompson/Afluent) streams; a feature flag can lock in its value so a feature that has started keeps it; circuit breakers shut off a misbehaving feature; overrides sit on top of whatever the vendor says; a [DebugDrawer](https://github.com/Tyler-Keith-Thompson/DebugDrawer) plugin shows and overrides all of it in the app; and adapters connect many vendors, so no app is tied to one.
 
 [Documentation](https://tyler-keith-thompson.github.io/ExperimentationService/documentation/)
 
 ## Installation
 
-ExperimentationService requires Swift 6.4 and supports macOS 15, iOS 18, tvOS 18, watchOS 11 and visionOS 2
-or later.
+ExperimentationService requires Swift 6.4. Where each module builds:
+
+| Platform | Modules |
+|---|---|
+| macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2 or later | All |
+| Linux | All; `FeatureFlagsDebugDrawer` builds empty |
+| Android | All but `OFREPVendorModule`; `FeatureFlagsDebugDrawer` builds empty |
+| WebAssembly (WASI) | `FeatureFlags`, `JSONVendorModule` and `FeatureFlagsTesting`, whose streams of changes trap there; `FeatureFlagsDebugDrawer` builds empty |
 
 ```swift
 dependencies: [

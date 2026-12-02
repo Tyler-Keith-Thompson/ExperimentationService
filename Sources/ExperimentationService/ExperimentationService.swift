@@ -4,4 +4,6 @@
 
 @_exported import FeatureFlags
 @_exported import JSONVendorModule
+#if !os(WASI)
 @_exported import OFREPVendorModule
+#endif

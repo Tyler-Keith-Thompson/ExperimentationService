@@ -90,6 +90,36 @@ PACKAGES = [
 # their sources sit under `#if os(macOS)`).
 APPLE_ONLY_PACKAGES = ["viewinspector", "swift-snapshot-testing", "xctest-dynamic-overlay", "debugdrawer"]
 
+# Packages that build everywhere but WebAssembly (those on NIOPosix, such as Hummingbird or Vapor), by
+# identity. SwiftPM links their products on every other platform (`.when(platforms:)`), so the
+# package still builds for wasm32-wasi, where the code using them is left out by `#if canImport`.
+# Bazel never builds for WASI, so it links them everywhere, and //:package_swift_test leaves their
+# products out of its comparison.
+NON_WASI_PACKAGES = []
+
+# Modules, executables and test targets the WebAssembly test run (`just wasi-test`) doesn't build, by
+# name: with <PROJECT>_WASI_TESTS set, Package.swift leaves them out with their products and
+# performance tests, the umbrella doesn't import them on WASI, and scripts/wasi_test.py runs none of
+# their tests. Anything that depends on one must be listed too. Bazel never builds for WASI, so this
+# changes no BUILD.bazel.
+# OFREPVendorModule: RESTService 0.0.61, its transport, doesn't build for WASI. It depends on
+# swift-http-structured-headers, whose RawStructuredFieldValues stops at `#error("Unsupported OS")`
+# there (PseudoDecimal.swift imports Darwin, Glibc, Musl, Android or WinSDK, and WASI is none).
+# FeatureFlagsTraffluent: Traffluent's Trackers runs its intake on `.globalQueue`, Afluent's
+# QueueExecutor, which exists only where Dispatch does ("type '(any TaskExecutor)?' has no member
+# 'globalQueue'" in Trackers/Intake.swift).
+# The test targets of the modules that do build: FlagClient's streams merge vendors' changes with
+# AsyncAlgorithms' `merge`, whose first Deque traps on WASI ("signature_mismatch:
+# _swift_stdlib_immortalize" under DequeModule's `_emptyDequeStorage`). swift-collections 1.7.6
+# made that storage immortal through the runtime's `_swift_stdlib_immortalize`, and Swift 6.4.3's
+# WebAssembly runtime defines it with another signature than RuntimeShims.h declares, so every
+# target whose tests read a FlagClient or vendor stream crashes. When they come back they need
+# TimeLimitOnWASI.swift (docs/agents/wasm.md), since their suites await subjects under .timeLimit.
+NON_WASI_TARGETS = [
+    "OFREPVendorModule", "OFREPVendorModuleTests", "FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests",
+    "FeatureFlagsTests", "JSONVendorModuleTests", "FeatureFlagsTestingTests", f"{PROJECT}Tests",
+]
+
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by
 # name. Bazel runs them on macOS alone: elsewhere they are incompatible, so `bazel test //...` skips
 # them, where a test binary that ran no tests would fail. SwiftPM still builds them, empty, on Linux.
@@ -309,6 +339,12 @@ TEST_TARGETS = [
 # process of the host.
 TEST_EXECUTABLES = {}
 
+# Executables just wasi-test runs under wasmtime after the test targets, by name from EXECUTABLES:
+# {"<Executable>": {"stdout": "<what it prints>", "exit": <its exit status>}}. WASI's test runners
+# can't start a process, so TEST_EXECUTABLES can't reach an executable there; this runs it from the
+# host, and fails when standard output or the exit status differs or it runs past 60 s.
+WASI_EXECUTABLES = {}
+
 # The modules the test-support target depends on (fixtures are usually written against the
 # vocabulary module). Empty is fine.
 TEST_SUPPORT_DEPENDENCIES = []
@@ -360,6 +396,7 @@ MACOS_MINIMUM = "15.0"
 # swift:<SWIFT> and swift-bazel:<SWIFT>-<bazel> images, the Docker image's base and the minimum the
 # docs state. SWIFT_TOOLCHAIN is the swift.org release swiftly installs where Xcode's toolchain falls
 # short.
+# just wasi-test builds with it and its WebAssembly SDK.
 # To raise the floor, change both and run `just modules`: it writes them into the generated
 # manifests and replaces the previous ones in SWIFT_SITES. CI needs a swift-bazel image of the new
 # version (the project template's ci-image/build.sh publishes them).
@@ -374,7 +411,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SWIFT_SITES = [
     "Fuzz/Package.swift", "Explore/Package.swift", "Examples/Package.swift",
     ".github/workflows/*.yml", "Dockerfile", "justfile",
-    "scripts/fuzz.py", "Explore/build.sh", "tools/embedded-swift", "tools/swift_rules.bzl",
+    "scripts/wasi_test.py", "scripts/fuzz.py", "Explore/build.sh", "tools/embedded-swift", "tools/swift_rules.bzl",
     "README.md", "AGENTS.md", "docs/agents/*.md", ".github/README.md", ".github/docs/*.md", "Fuzz/README.md", "Explore/README.md", "Examples/README.md",
 ]
 
@@ -706,6 +743,21 @@ def check():
         assert ":" in version or not version.startswith("0."), (
             f"PACKAGES gives {name} {version!r}, a 0.x release whose minor releases may break its API: "
             f"write \"minor:{version}\" for its patch releases, or exact:/range: to say otherwise")
+    for name in NON_WASI_PACKAGES:
+        assert name in packages, f"NON_WASI_PACKAGES names unknown package {name}"
+        assert name not in APPLE_ONLY_PACKAGES, f"{name} is Apple-only, which already leaves WASI out"
+    wasi_targets = [m[0] for m in package_modules()] + [e[0] for e in EXECUTABLES] + [t[0] for t in package_tests()]
+    for name in NON_WASI_TARGETS:
+        assert name in wasi_targets, \
+            f"NON_WASI_TARGETS names {name}, which is no module, executable or test target Package.swift declares"
+        assert name not in WASI_EXECUTABLES, f"WASI_EXECUTABLES runs {name}, which NON_WASI_TARGETS leaves out of WASI"
+    for name, deps in ([(m[0], m[3]) for m in package_modules() + MACROS] + [(e[0], e[2]) for e in EXECUTABLES]
+                       + package_tests() + [(TEST_SUPPORT, TEST_SUPPORT_DEPENDENCIES)]):
+        if name in NON_WASI_TARGETS:
+            continue
+        for d in deps:
+            assert d not in NON_WASI_TARGETS, \
+                f"{name} depends on {d}, which NON_WASI_TARGETS leaves out of WASI: list {name} there too"
     for name, deps in [(m[0], m[3]) for m in MODULES + MACROS] + [(e[0], e[2]) for e in EXECUTABLES]:
         for d in deps:
             if "/" in d:
@@ -788,6 +840,11 @@ def check():
         assert not simulator_only(name), f"{name} runs in the simulator alone, which can't start {', '.join(launched)}"
         for e in launched:
             assert e in executables, f"TEST_EXECUTABLES gives {name} the unknown executable {e}"
+    for name, expected in WASI_EXECUTABLES.items():
+        assert name in executables, f"WASI_EXECUTABLES names unknown executable {name}"
+        assert sorted(expected) == ["exit", "stdout"], f"WASI_EXECUTABLES gives {name} {sorted(expected)}, not exactly exit and stdout"
+        assert isinstance(expected["stdout"], str) and type(expected["exit"]) is int, \
+            f"WASI_EXECUTABLES gives {name} a stdout that isn't a string or an exit that isn't an integer"
     check_resources(names)
     check_generated_sources(names, tests)
     for name, deps in BENCHMARKS:
@@ -873,7 +930,8 @@ def spm_dep(d):
         package, product = d.split("/")
         # The manifest's `#if canImport(Darwin)` tests the host, so a Mac cross-compiling for Linux
         # still declares the package; this condition keeps its products out of that build.
-        condition = ", condition: .when(platforms: applePlatforms)" if package in APPLE_ONLY_PACKAGES else ""
+        condition = (", condition: .when(platforms: applePlatforms)" if package in APPLE_ONLY_PACKAGES
+                     else ", condition: .when(platforms: nonWASIPlatforms)" if package in NON_WASI_PACKAGES else "")
         return f'.product(name: "{product}", package: "{package}"{condition})'
     return f'"{d}"'
 
@@ -915,6 +973,16 @@ def semantic_version(text):
     allowed), else None."""
     match = re.fullmatch(r"(\d+)\.(\d+)\.(\d+)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?", text)
     return tuple(int(part) for part in match.groups()) if match else None
+
+
+def umbrella_import(name):
+    """The umbrella's import of module `name`, left out on the platforms whose build leaves the module
+    out (the NON_<PLATFORM>_TARGETS tables)."""
+    platforms = []
+    platforms += ["WASI"] if name in NON_WASI_TARGETS else []
+    if platforms:
+        return f"#if {' && '.join(f'!os({p})' for p in platforms)}\n@_exported import {name}\n#endif\n"
+    return f"@_exported import {name}\n"
 
 
 def umbrella():
@@ -1064,6 +1132,21 @@ def exclude_arg(path):
     return ""
 
 
+def exit_test_files(directory, excludes):
+    """Swift files under `directory` (outside `excludes`) holding an exit test, as a Swift array literal."""
+    root = os.path.join(ROOT, directory)
+    found = []
+    for folder, _, files in sorted(os.walk(root)):
+        for file in sorted(files):
+            rel = os.path.relpath(os.path.join(folder, file), root)
+            if not file.endswith(".swift") or any(rel.startswith(e) for e in excludes):
+                continue
+            with open(os.path.join(folder, file), encoding="utf-8") as f:
+                if "processExitsWith" in f.read():
+                    found.append(rel)
+    return "[" + ", ".join(f'"{f}"' for f in found) + "]"
+
+
 def package_swift():
     lines = [
         f"// swift-tools-version: {SWIFT}",
@@ -1077,6 +1160,16 @@ def package_swift():
         "",
         "// Every target directory holds a BUILD.bazel, which SwiftPM must be told to ignore.",
         'let bazelFiles = ["BUILD.bazel"]',
+        "",
+        f"// The WebAssembly test run (scripts/wasi_test.py) sets {PROJECT.upper()}_WASI_TESTS to a comma-separated",
+        "// list of test targets: the package then declares only those, as one binary of every target",
+        "// can pass wasmtime's limit of a million functions, and leaves out each test file with an exit",
+        "// test, since WASI cannot start a child process. Unset, nothing changes.",
+        f'let wasiTests = Context.environment["{PROJECT.upper()}_WASI_TESTS"].map {{ Set($0.split(separator: ",").map(String.init)) }}',
+        "",
+        "func testExcludes(_ excludes: [String], wasi exitTestFiles: [String]) -> [String] {",
+        "    wasiTests == nil ? excludes : excludes + exitTestFiles",
+        "}",
         "",
     ]
     apple_packages = [p for p in package_dependencies() if p[0] in APPLE_ONLY_PACKAGES]
@@ -1099,6 +1192,24 @@ def package_swift():
             "",
             "func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { [] }",
             "#endif",
+            "",
+        ]
+    if NON_WASI_PACKAGES:
+        lines += [
+            "// Where the packages that don't build for WebAssembly have their products linked: every",
+            "// platform but WASI (NON_WASI_PACKAGES in scripts/modules.py).",
+            "let nonWASIPlatforms: [Platform] = [",
+            "    .macOS, .macCatalyst, .iOS, .tvOS, .watchOS, .visionOS, .driverKit,",
+            "    .linux, .windows, .android, .openbsd,",
+            "]",
+            "",
+        ]
+    if NON_WASI_TARGETS:
+        left_out = NON_WASI_TARGETS + [performance_target(t) for t in NON_WASI_TARGETS if t in PERFORMANCE_TESTS]
+        lines += [
+            "// The targets the WebAssembly test run doesn't build (NON_WASI_TARGETS in scripts/modules.py):",
+            "// with wasiTests set the package leaves them out, with their products.",
+            "let nonWASITargets: Set<String> = wasiTests == nil ? [] : [" + ", ".join(f'"{t}"' for t in left_out) + "]",
             "",
         ]
     lines += [
@@ -1148,11 +1259,16 @@ def package_swift():
         lines.append(f'    .plugin(name: "{name}", capability: .command(intent: {intent}{permissions}){exclude_arg(f"Plugins/{name}")}),')
     all_deps = ", ".join(f'"{m[0]}"' for m in umbrella_modules())
     support_deps_arg = f"dependencies: {spm_deps(TEST_SUPPORT_DEPENDENCIES)}, " if TEST_SUPPORT_DEPENDENCIES else ""
+    umbrella_deps = f"[{all_deps}]"
+    umbrella_sets = left_out_sets({m[0] for m in umbrella_modules()})
+    if umbrella_sets:
+        umbrella_deps += (".filter { " + " && ".join(f"!{s}.contains($0)" for s in umbrella_sets)
+                          + " }.map { Target.Dependency.target(name: $0) }")
     if umbrella():
         lines += [
             "",
             f"    // Umbrella: `import {PROJECT}` imports every module.",
-            f'    .target(name: "{PROJECT}", dependencies: [{all_deps}], exclude: bazelFiles),',
+            f'    .target(name: "{PROJECT}", dependencies: {umbrella_deps}, exclude: bazelFiles),',
         ]
     lines += [
         "",
@@ -1163,7 +1279,7 @@ def package_swift():
     for name, deps in package_tests():
         files = excluded(f"Tests/{name}")
         ex = "[" + ", ".join(f'"{f}"' for f in files) + "]" if files != ["BUILD.bazel"] else "bazelFiles"
-        lines.append(f'    .testTarget(name: "{name}", dependencies: {spm_deps(deps)}, exclude: {ex}{resources_arg(name)}{swift_settings_arg(name)}),')
+        lines.append(f'    .testTarget(name: "{name}", dependencies: {spm_deps(deps)}, exclude: testExcludes({ex}, wasi: {exit_test_files(f"Tests/{name}", files)}){resources_arg(name)}{swift_settings_arg(name)}),')
     if PERFORMANCE_TESTS:
         lines += [
             "",
@@ -1171,7 +1287,7 @@ def package_swift():
         ]
         for name, deps in TEST_TARGETS:
             if name in PERFORMANCE_TESTS:
-                lines.append(f'    .testTarget(name: "{performance_target(name)}", dependencies: {spm_deps(deps)}, path: "Tests/{name}/Performance"{resources_arg(performance_target(name))}{swift_settings_arg(performance_target(name))}),')
+                lines.append(f'    .testTarget(name: "{performance_target(name)}", dependencies: {spm_deps(deps)}, path: "Tests/{name}/Performance", exclude: testExcludes([], wasi: {exit_test_files(f"Tests/{name}/Performance", [])}){resources_arg(performance_target(name))}{swift_settings_arg(performance_target(name))}),')
     lines += [
         "]",
         "",
@@ -1179,13 +1295,40 @@ def package_swift():
         f'    name: "{PROJECT}",',
         "    // Keep in step with .bazelrc's --macos_minimum_os.",
         f"    platforms: {PLATFORMS},",
-        "    products: products,",
+        f"    products: {product_list()},",
         "    dependencies: dependencies,",
-        "    targets: targets",
+        f"    targets: {target_list()}",
         ")",
         "",
     ]
     return "\n".join(lines)
+
+
+def left_out_sets(names=None):
+    """The manifest's sets of targets a build leaves out (non<Platform>Targets), one for each
+    NON_<PLATFORM>_TARGETS table that lists any of `names` (every target when None)."""
+    sets = []
+    if NON_WASI_TARGETS and (names is None or set(NON_WASI_TARGETS) & names):
+        sets.append("nonWASITargets")
+    return sets
+
+
+def product_list():
+    """The manifest's expression for the products it offers: `products`, less those of the targets a
+    build leaves out (left_out_sets)."""
+    sets = left_out_sets()
+    return "products.filter { " + " && ".join(f"!{s}.contains($0.name)" for s in sets) + " }" if sets else "products"
+
+
+def target_list():
+    """The manifest's expression for the targets it declares: `targets`, filtered for each build that
+    declares fewer (the WebAssembly tests' and Windows')."""
+    filters = []
+    filters.append("$0.type != .test || wasiTests?.contains($0.name) ?? true")
+    filters += [f"!{s}.contains($0.name)" for s in left_out_sets()]
+    if len(filters) > 1:
+        return "targets.filter { " + " && ".join(f"({f})" for f in filters) + " }"
+    return f"targets.filter {{ {filters[0]} }}" if filters else "targets"
 
 
 def dependency_manifest():
@@ -1883,7 +2026,14 @@ def main():
                  "can merge a second copy in); keep one, holding this project's rows, and delete the other")
     check()
     # Before the record is rewritten: it names the versions the sites hold now.
-    replace_swift(ROOT, recorded_swift(ROOT) or (SWIFT, SWIFT_TOOLCHAIN), (SWIFT, SWIFT_TOOLCHAIN))
+    for path in replace_swift(ROOT, recorded_swift(ROOT) or (SWIFT, SWIFT_TOOLCHAIN), (SWIFT, SWIFT_TOOLCHAIN)):
+        if not path.endswith(".yml"):
+            continue
+        with open(path) as file:
+            if "WASM_SDK_SHA256" in file.read():
+                # A checksum can't be derived from the version; swift.org publishes it with the SDK.
+                print(f"{os.path.relpath(path, ROOT)}: WASM_SDK_URL now names Swift {SWIFT_TOOLCHAIN}'s WebAssembly SDK; "
+                      "set WASM_SDK_SHA256 to its checksum (swift.org's install page lists it)", file=sys.stderr)
     write(os.path.join(ROOT, "tools", "swift_version.bzl"), swift_version_bzl())
     for name, _, description, deps in MODULES:
         d = os.path.join(ROOT, "Sources", name)
@@ -1919,7 +2069,7 @@ def main():
                                                              linked=NON_UMBRELLA_MODULES))
         write(os.path.join(directory, f"{PROJECT}.swift"),
               f"// GENERATED by scripts/modules.py.\n//\n// Umbrella: `import {PROJECT}` imports every module.\n\n"
-              + "".join(f"@_exported import {n}\n" for n in names))
+              + "".join(umbrella_import(n) for n in names))
     write(os.path.join(ROOT, "swift", "Package.swift"), dependency_manifest())
     write(os.path.join(ROOT, "tools", "ios.bzl"), ios_bzl())
     write(os.path.join(ROOT, "Benchmarks", "Package.swift"), benchmarks_package_swift())

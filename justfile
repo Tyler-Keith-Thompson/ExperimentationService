@@ -37,7 +37,7 @@ record-snapshots:
 lint:
     {{BAZEL}} build //... --config=lint
 
-[doc('Run one test target, e.g. just test-one //Tests/GreetingsTests')]
+[doc('Run one test target, e.g. just test-one //Tests/<Module>Tests')]
 test-one target:
     {{BAZEL}} test {{target}}
 
@@ -91,9 +91,13 @@ docs:
     rm -rf {{PROJECT_ROOT}}/.build/docs && mkdir -p {{PROJECT_ROOT}}/.build
     cp -RL {{PROJECT_ROOT}}/bazel-bin/docs {{PROJECT_ROOT}}/.build/docs && chmod -R u+w {{PROJECT_ROOT}}/.build/docs
 
-[doc('Mutation testing: plant the bugs in scripts/mutants/<Module>.py and check the tests catch each, e.g. just mutate Greetings, or just mutate Greetings --all')]
+[doc('Mutation testing: plant the bugs in scripts/mutants/<Module>.py and check the tests catch each, e.g. just mutate <Module>, or just mutate <Module> --all')]
 mutate module *args="":
     python3 {{PROJECT_ROOT}}/scripts/mutate.py {{module}} {{args}}
+
+[doc('SwiftPM tests on wasm32-wasi under wasmtime, a 32-bit Int, in groups of targets, e.g. just wasi-test, just wasi-test -c release, just wasi-test --targets <Module>Tests, or just wasi-test --executables (WASI_EXECUTABLES alone)')]
+wasi-test *args="":
+    python3 -u {{PROJECT_ROOT}}/scripts/wasi_test.py {{args}}
 
 [doc('Build every example app, then run the examples’ tests')]
 examples: example-ios example-mac example-visionos example-watchos examples-test
@@ -118,12 +122,20 @@ example-visionos:
 example-watchos:
     {{BAZEL}} build //Examples/Apps/ExampleApp:WatchExample
 
+[doc('Build the Android app (Android/): the library with the Swift SDK for Android, then the debug APK through Gradle')]
+android:
+    python3 -u {{PROJECT_ROOT}}/scripts/android.py build
+
+[doc("Run the Android app's instrumented tests on the one device adb lists, else on an emulator it boots without a window (--avd, default the project's name in lowercase)")]
+android-test *args="":
+    python3 -u {{PROJECT_ROOT}}/scripts/android.py test {{args}}
+
 # The checkout of BenchmarkHarness whose benchmark-harness tool records simulated baselines.
 BENCHMARK_HARNESS := env("BENCHMARK_HARNESS", home_directory() / "workspace" / "BenchmarkHarness")
 
 # The benchmark recipes pass their arguments as "$@" ([positional-arguments]), not {{args}}, which
 # just joins with spaces: a --filter regex such as "BASELINE raw write" stays one argument.
-[doc('Run the benchmarks, e.g. just bench, or just bench --target GreetingsBenchmarks')]
+[doc('Run the benchmarks, e.g. just bench, or just bench --target <Module>Benchmarks')]
 [positional-arguments]
 bench *args:
     cd {{PROJECT_ROOT}}/Benchmarks && {{SWIFT}} package --allow-writing-to-package-directory benchmark "$@"

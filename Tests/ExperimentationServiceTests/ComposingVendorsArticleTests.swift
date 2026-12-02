@@ -52,6 +52,9 @@ struct ComposingVendorsArticleTests {
         }
     }
 
+    // Windows builds no OFREPVendorModule (NON_WINDOWS_TARGETS in scripts/modules.py), so the
+    // umbrella has no OFREPVendor there.
+    #if canImport(OFREPVendorModule)
     @Test("An OFREP vendor that hasn't refreshed throws VendorError.notReady, so the vendor behind it answers")
     func ofrepBeforeItsFirstRefresh() throws {
         let flagsServer = try #require(URL(string: "https://flags.example.com"))
@@ -71,4 +74,5 @@ struct ComposingVendorsArticleTests {
             try sut.vendors[0].resolve("new-checkout", in: EvaluationContext())
         }
     }
+    #endif
 }
