@@ -182,7 +182,7 @@ struct FlagClientPropertyTests {
                 vendor: StaticVendor(values.mapValues(FlagValue.bool)),
                 overrides: InMemoryOverrideStore(overrides.mapValues(FlagValue.bool)),
                 locks: InMemoryLockStore(locks),
-                breakers: InMemoryCircuitBreakerStore(tripped: Set(tripped.map(CircuitBreaker.init)))
+                breakers: InMemoryCircuitBreakerStore(tripped: Set(tripped.map { CircuitBreaker($0) }))
             )
             let flag = FeatureFlag(key, default: defaultValue)
                 .guarded(by: CircuitBreaker("p"), whenTripped: offP)

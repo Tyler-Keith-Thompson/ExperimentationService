@@ -10,6 +10,8 @@
 TESTS = ["FeatureFlagsTests"]
 
 C = "FlagClient.swift"
+A = "VendorAnswer.swift"
+R = "FlagClient+CircuitBreakers.swift"
 V = "FlagValueConvertible.swift"
 E = "FlagValue.swift"
 S = "StaticVendor.swift"
@@ -29,23 +31,21 @@ NO_SHAPE_THROW = """throw DecodingError.dataCorruptedError(
             )"""
 
 MUTANTS = [
-    # FlagClient: one vendor's answer (Vendor.answer(for:in:), at the bottom of FlagClient.swift)
-    Mutant("vendorfailureismismatch", C, ".failed(.vendorFailure)", ".failed(.typeMismatch)"),
-    Mutant("vendorfailureismissing", C, ".failed(.vendorFailure)", ".missing", nth=0),
-    Mutant("missingisresolved", C, "return .missing", "return .usable(flag.defaultValue)", mode="stmt"),
-    Mutant("usableismissing", C, "return .usable(try Value(flagValue: answer))", "return .missing", mode="stmt"),
+    # FlagClient: one vendor's answer (Vendor.answer(for:in:), in VendorAnswer.swift)
+    Mutant("vendorfailureismismatch", A, ".failed(.vendorFailure)", ".failed(.typeMismatch)"),
+    Mutant("vendorfailureismissing", A, ".failed(.vendorFailure)", ".missing", nth=0),
+    Mutant("missingisresolved", A, "return .missing", "return .usable(flag.defaultValue)", mode="stmt"),
+    Mutant("usableismissing", A, "return .usable(try Value(flagValue: answer))", "return .missing", mode="stmt"),
     # The first mutant writes a second `.failed(.typeMismatch)` above the original.
-    Mutant("mismatchisvendorfailure", C, ".failed(.typeMismatch)", ".failed(.vendorFailure)", nth=1),
+    Mutant("mismatchisvendorfailure", A, ".failed(.typeMismatch)", ".failed(.vendorFailure)", nth=1),
     # A vendor that isn't ready and one that failed each give their own code. notreadyisfailure
     # writes a `.failed(.vendorFailure)` above the thrown failure's, and mismatchisvendorfailure one
     # below it, so nth=1 is the original.
-    Mutant("notreadyisfailure", C, ".failed(.vendorNotReady)", ".failed(.vendorFailure)"),
-    Mutant("notreadyismissing", C, ".failed(.vendorNotReady)", ".missing"),
-    Mutant("failureisnotready", C, ".failed(.vendorFailure)", ".failed(.vendorNotReady)", nth=1),
-    # `resolve(flag.key, in: context)` also begins the lock's capture, `$0.resolve(...)`, which comes
-    # first in the file: nth=1 is the answer's.
-    Mutant("contextdropped", C, "resolve(flag.key, in: context)", "resolve(flag.key, in: EvaluationContext())", nth=1),
-    Mutant("keydropped", C, "resolve(flag.key, in: context)", 'resolve("", in: context)', nth=1),
+    Mutant("notreadyisfailure", A, ".failed(.vendorNotReady)", ".failed(.vendorFailure)"),
+    Mutant("notreadyismissing", A, ".failed(.vendorNotReady)", ".missing"),
+    Mutant("failureisnotready", A, ".failed(.vendorFailure)", ".failed(.vendorNotReady)", nth=1),
+    Mutant("contextdropped", A, "resolve(flag.key, in: context)", "resolve(flag.key, in: EvaluationContext())"),
+    Mutant("keydropped", A, "resolve(flag.key, in: context)", 'resolve("", in: context)'),
     # FlagClient's vendors in priority order
     Mutant("initdropsvendors", C, "self.vendors = vendors", "self.vendors = []", mode="stmt"),
     Mutant("singlevendordropped", C,
@@ -143,8 +143,12 @@ MUTANTS = [
     Mutant("valuesinitialisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=0),
     Mutant("valueschangeignorescontext", C, "value(of: flag, in: context)", "value(of: flag)", nth=1),
     Mutant("valueschangeisdefault", C, "value(of: flag, in: context)", "flag.defaultValue", nth=1),
-    Mutant("valuesanykey", C, "$0 == flag.key", "true"),
-    Mutant("valuesnokey", C, "$0 == flag.key", "false"),
+    Mutant("valuesanykey", C, "keys.contains($0)", "true"),
+    Mutant("valuesnokey", C, "keys.contains($0)", "false"),
+    # The keys a flag's stream listens for: its own, and each guarding breaker's vendor key.
+    Mutant("valuesflagkeyonly", C, "Set([flag.key] + flag.guards.compactMap(\\.breaker.vendorKey))", "Set([flag.key])"),
+    Mutant("valuesvendorkeysonly", C, "Set([flag.key] + flag.guards.compactMap(\\.breaker.vendorKey))",
+           "Set(flag.guards.compactMap(\\.breaker.vendorKey))"),
     Mutant("valuesrepeat", C, "previous == next", "false"),
     Mutant("valuesneverlisten", C, "$0.changes.makeAsyncIterator()", "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
     # nth=23 of `vendors` is the stream's `let vendorChanges = vendors.map`; the mutant before it
@@ -193,9 +197,9 @@ MUTANTS = [
     Mutant("lockreasonresolved", C, "FlagEvaluation(value: value, reason: .locked)",
            "FlagEvaluation(value: value, reason: .resolved(by: \"\"))"),
     Mutant("lockedtypeunchecked", C, "try? Value(flagValue: answer)", "defaultValue"),
-    # nth=8 of `defaultValue`, counting those the mutants above write, is the last in the file:
+    # nth=7 of `defaultValue`, counting those the mutants above write, is the last in the file:
     # FeatureFlag.value(lockedAt:)'s `case .default`.
-    Mutant("lockeddefaultskipped", C, "defaultValue", "nil", nth=8),
+    Mutant("lockeddefaultskipped", C, "defaultValue", "nil", nth=7),
     Mutant("lockalwaysrecaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "true"),
     Mutant("locknevercaptures", C, "locks.value(forKey: flag.key).flatMap(flag.value(lockedAt:)) == nil", "false"),
     Mutant("lockstoresnothing", C, "locks.updateValue(lockedValue(of: flag, in: context), forKey: flag.key)", "_ = flag",
@@ -239,37 +243,93 @@ MUTANTS = [
     Mutant("attributesdropped", X, "self.attributes = attributes", "self.attributes = [:]", mode="stmt"),
     # Circuit breakers, after every mutant above, so none of those moves. A mutant whose `new`
     # repeats the next one's `old` leaves the original as the second copy, which that one picks
-    # with nth=1.
+    # with nth=1. Most live in FlagClient+CircuitBreakers.swift (R).
     Mutant("clientdropsbreakers", C, "self.breakers = breakers", "self.breakers = InMemoryCircuitBreakerStore()",
            mode="stmt"),
-    Mutant("breakerignored", C, "flag.offValue(trippedIn: breakers)", "nil"),
+    Mutant("breakerignored", C, "offValue(of: flag, in: context)", "nil"),
+    Mutant("breakerignorescontext", C, "offValue(of: flag, in: context)", "offValue(of: flag, in: EvaluationContext())"),
     Mutant("breakerreasonoverride", C, "FlagEvaluation(value: offValue, reason: .circuitBreaker)",
            "FlagEvaluation(value: offValue, reason: .override)"),
     Mutant("breakeroffisdefault", C, "FlagEvaluation(value: offValue, reason: .circuitBreaker)",
            "FlagEvaluation(value: flag.defaultValue, reason: .circuitBreaker)"),
-    Mutant("breakerlastguardwins", C, "guards.first { breakers.state(of: $0.breaker) == .tripped }?.offValue",
-           "guards.last { breakers.state(of: $0.breaker) == .tripped }?.offValue"),
-    Mutant("breakeranyguard", C, "breakers.state(of: $0.breaker) == .tripped", "true", nth=1),
-    Mutant("breakerwrongbreaker", C, "$0.breaker", 'CircuitBreaker("")', nth=1),
     Mutant("valuesignorebreakers", C, "breakers.changes.makeAsyncIterator()",
-           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()", nth=0),
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
     Mutant("valuesanybreaker", C, "breakerNames.contains($0)", "true"),
     Mutant("valuesnobreaker", C, "breakerNames.contains($0)", "false"),
-    Mutant("stateignoresstore", C, "breakers.state(of: breaker)", ".reset"),
-    # nth=1 of the changes' iterator is states(of:)'s, after values(of:in:)'s.
-    Mutant("statesneverlisten", C, "breakers.changes.makeAsyncIterator()",
-           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()", nth=1),
-    Mutant("statesinitialreset", C, "Just(state(of: breaker))", "Just(CircuitBreaker.State.reset)"),
-    # `state(of: breaker)` is state(of:)'s body, then the stream's initial read, then its read after
-    # each change.
-    Mutant("stateschangeisreset", C, "state(of: breaker)", "CircuitBreaker.State.reset", nth=2),
-    Mutant("statesanyname", C, "$0 == breaker.name", "true"),
-    Mutant("statesnoname", C, "$0 == breaker.name", "false"),
-    Mutant("statesrepeat", C, "previousState == nextState", "false"),
-    Mutant("resetnothing", C, "breakers.updateState(.reset, of: breaker)", "_ = breaker", mode="stmt"),
-    Mutant("tripnothing", C, "breakers.updateState(.tripped, of: breaker)", "_ = breaker", mode="stmt"),
-    Mutant("tripresets", C, "breakers.updateState(.tripped, of: breaker)", "breakers.updateState(.reset, of: breaker)",
+    # The off value: the first guard whose breaker isn't reset. breakerlastguardwins writes a copy
+    # of the guard's test above the original, so the original is nth=1 from then on, and
+    # breakerguardignorescontext writes one more `$0.breaker` before it.
+    Mutant("breakerlastguardwins", R, "flag.guards.first { state(of: $0.breaker, in: context) != .reset }?.offValue",
+           "flag.guards.last { state(of: $0.breaker, in: context) != .reset }?.offValue"),
+    Mutant("breakeranyguard", R, "state(of: $0.breaker, in: context) != .reset", "true", nth=1),
+    Mutant("breakerguardignorescontext", R, "state(of: $0.breaker, in: context)", "state(of: $0.breaker)", nth=1),
+    Mutant("breakerwrongbreaker", R, "$0.breaker", 'CircuitBreaker("")', nth=2),
+    # trip(_:by:) and reset(_:by:). resetnothing comes before tripresets, whose `new` is its `old`.
+    Mutant("resetnothing", R, "breakers.reset(breaker, by: source)", "_ = breaker", mode="stmt"),
+    Mutant("resetbycode", R, "breakers.reset(breaker, by: source)", "breakers.reset(breaker, by: .code)", mode="stmt"),
+    Mutant("tripnothing", R, "breakers.trip(breaker, by: source)", "_ = breaker", mode="stmt"),
+    Mutant("tripbycode", R, "breakers.trip(breaker, by: source)", "breakers.trip(breaker, by: .code)", mode="stmt"),
+    Mutant("tripresets", R, "breakers.trip(breaker, by: source)", "breakers.reset(breaker, by: source)", mode="stmt"),
+    # state(of:in:): the stored sources, with the vendor's added while its flag answers true.
+    Mutant("stateignoresstore", R, "breakers.state(of: breaker).sources", "Set<CircuitBreaker.Source>()"),
+    Mutant("stateignoresvendor", R, "breaker.isTripped(byFirstAnswerOf: vendors, in: context)", "false"),
+    Mutant("statealwaysvendor", R, "breaker.isTripped(byFirstAnswerOf: vendors, in: context)", "true"),
+    Mutant("statevendorignorescontext", R, "breaker.isTripped(byFirstAnswerOf: vendors, in: context)",
+           "breaker.isTripped(byFirstAnswerOf: vendors, in: EvaluationContext())"),
+    Mutant("statevendorreplacesstore", R, "stored.union([.vendor])", "[.vendor]"),
+    Mutant("statevendordropped", R, "stored.union([.vendor])", "stored"),
+    # The vendor flag: the first Boolean answer of the vendors, in order.
+    Mutant("vendorflagwrongkey", R, "FeatureFlag(vendorKey, default: false)", 'FeatureFlag("", default: false)'),
+    Mutant("vendorflagignorescontext", R, "vendor.answer(for: killSwitch, in: context)",
+           "vendor.answer(for: killSwitch, in: EvaluationContext())"),
+    # nth=6 of `vendors`, doc comments and the mutants above included, is the loop's.
+    Mutant("vendorflaglastvendorfirst", R, "vendors", "Array(vendors.reversed())", nth=6),
+    Mutant("vendorflagnegated", R, "return isOn", "return !isOn", mode="stmt"),
+    # `return false` is the guard's for a breaker without a vendor key, then the loop's fallback.
+    Mutant("vendorflagwithoutkeytrips", R, "return false", "return true", mode="stmt", nth=0),
+    Mutant("vendorflagnoanswertrips", R, "return false", "return true", mode="stmt", nth=1),
+    # states(of:in:)
+    Mutant("statesneverlisten", R, "breakers.changes.makeAsyncIterator()",
+           "[String]().async.eraseToAnyAsyncSequence().makeAsyncIterator()"),
+    Mutant("statesanyname", R, "$0 == breaker.name", "true"),
+    Mutant("statesnoname", R, "$0 == breaker.name", "false"),
+    Mutant("statesignorevendors", R, "(breaker.vendorKey == nil ? [] : vendors)", "[any Vendor]()"),
+    Mutant("stateswithoutkeylisten", R, "(breaker.vendorKey == nil ? [] : vendors)", "vendors"),
+    Mutant("statesfirstvendoronly", R, "(breaker.vendorKey == nil ? [] : vendors)",
+           "(breaker.vendorKey == nil ? [] : Array(vendors.prefix(1)))"),
+    Mutant("statesanyvendorkey", R, "$0 == breaker.vendorKey", "true"),
+    Mutant("statesnovendorkey", R, "$0 == breaker.vendorKey", "false"),
+    Mutant("statesfolddropsvendor", R, "merge($0, $1).eraseToAnyAsyncSequence()", "$0"),
+    Mutant("statesfolddropsname", R, "merge($0, $1).eraseToAnyAsyncSequence()", "$1.eraseToAnyAsyncSequence()"),
+    Mutant("statesinitialreset", R, "Just(state(of: breaker, in: context))", "Just(CircuitBreaker.State.reset)"),
+    Mutant("statesinitialignorescontext", R, "Just(state(of: breaker, in: context))", "Just(state(of: breaker))"),
+    Mutant("stateschangeisreset", R, "changes.map { _ in state(of: breaker, in: context) }",
+           "changes.map { _ in CircuitBreaker.State.reset }"),
+    Mutant("stateschangeignorescontext", R, "changes.map { _ in state(of: breaker, in: context) }",
+           "changes.map { _ in state(of: breaker) }"),
+    Mutant("statesrepeat", R, "previousState == nextState", "false"),
+    # monitor(_:every:clock:healthCheck:). A mutant that stops a check from coming leaves the test
+    # waiting for it, so the suite's time limit catches it. The first check's `await check` comes
+    # before the loop's.
+    Mutant("monitorallowszero", R, "interval > .zero", "interval >= .zero"),
+    Mutant("monitorrefusesall", R, "interval > .zero", "false"),
+    Mutant("monitornofirstcheck", R, "await check(breaker, with: healthCheck)", "_ = healthCheck", mode="stmt", nth=0),
+    Mutant("monitornolatercheck", R, "await check(breaker, with: healthCheck)", "_ = healthCheck", mode="stmt", nth=1),
+    Mutant("monitorlongerinterval", R, "clock.sleep(for: interval)", "clock.sleep(for: interval * 2)"),
+    Mutant("monitorshorterinterval", R, "clock.sleep(for: interval)", "clock.sleep(for: interval / 2)"),
+    # A sleep that throws keeps the loop going rather than ending it: once cancelled, the
+    # monitoring spins through checks and never returns, which the suite's time limit catches.
+    Mutant("monitorcancelledsleepcontinues", R,
+           "// A clock's sleep throws when the task is cancelled, which ends the monitoring.\n                return",
+           "continue", mode="stmt"),
+    Mutant("checkresetsnothing", R, "breakers.reset(breaker, by: .healthCheck)", "_ = breaker", mode="stmt"),
+    Mutant("checkresetsbycode", R, "breakers.reset(breaker, by: .healthCheck)", "breakers.reset(breaker, by: .code)",
            mode="stmt"),
+    Mutant("checktripsnothing", R, "breakers.trip(breaker, by: .healthCheck)", "_ = breaker", mode="stmt"),
+    Mutant("checktripsbycode", R, "breakers.trip(breaker, by: .healthCheck)", "breakers.trip(breaker, by: .code)",
+           mode="stmt"),
+    Mutant("checkcancelledtrips", R, "!Task.isCancelled", "true"),
+    Mutant("checknevertrips", R, "!Task.isCancelled", "false"),
     # FeatureFlag's guards
     Mutant("guardeddropsbreaker", F, "guards + [Guard(breaker: breaker, offValue: offValue)]", "guards"),
     Mutant("guardedreplacesguards", F, "guards + [Guard(breaker: breaker, offValue: offValue)]",
@@ -277,20 +337,42 @@ MUTANTS = [
     Mutant("guardedprepends", F, "guards + [Guard(breaker: breaker, offValue: offValue)]",
            "[Guard(breaker: breaker, offValue: offValue)] + guards"),
     Mutant("flagguardsdropped", F, "self.guards = guards", "self.guards = []", mode="stmt"),
+    # CircuitBreaker and its State
     Mutant("breakernamedropped", K, "self.name = name", 'self.name = ""', mode="stmt"),
+    Mutant("breakervendorkeydropped", K, "self.vendorKey = vendorKey", "self.vendorKey = nil", mode="stmt"),
+    Mutant("statenevertripped", K, "sources.isEmpty ? .reset : .tripped(sources)", "CircuitBreaker.State.reset"),
+    Mutant("statealwaystripped", K, "sources.isEmpty ? .reset : .tripped(sources)", ".tripped(sources)"),
+    # State.sources: the empty set for reset, else the set it was tripped with.
+    Mutant("statesourcesresetcode", K, "return []", "return [.code]", mode="stmt"),
+    Mutant("statesourcestrippednone", K, "return sources", "return []", mode="stmt"),
     # InMemoryCircuitBreakerStore. As with the other stores, a store that reports no change leaves
-    # a listener waiting, so those mutants are caught by the suites' time limit.
-    Mutant("breakerstoreinitempty", B, "storage = Mutex(tripped)", "storage = Mutex([])", mode="stmt"),
-    Mutant("breakerstorealwaystripped", B, "storage.withLock { $0.contains(breaker) } ? .tripped : .reset",
-           "CircuitBreaker.State.tripped"),
-    Mutant("breakerstorealwaysreset", B, "storage.withLock { $0.contains(breaker) }", "false"),
-    Mutant("breakerstoretripnothing", B, "tripped.insert(breaker).inserted", "false"),
-    Mutant("breakerstoreresetnothing", B, "tripped.remove(breaker) != nil", "false"),
-    Mutant("breakerstorealwaysreports", B, "if changed {\n            changedNames.send(breaker.name)\n        }",
-           "changedNames.send(breaker.name)", mode="stmt"),
-    Mutant("breakerstorereportsnothing", B, "changedNames.send(breaker.name)", "_ = breaker", mode="stmt", nth=1),
-    Mutant("breakerstorereportswrongname", B, "changedNames.send(breaker.name)", 'changedNames.send("")', mode="stmt",
-           nth=1),
+    # a listener waiting, so those mutants are caught by the suites' time limit. Each of trip and
+    # reset reports in an `if changed` of its own: nth=0 is trip's, nth=1 reset's. The always-reports
+    # mutants write a copy of `changedNames.send(breaker.name)` above each original, so the
+    # originals are nth=1 (trip's) and nth=3 (reset's).
+    Mutant("breakerstoreinitempty", B,
+           "storage = Mutex(Dictionary(tripped.map { ($0.name, [.code]) }, uniquingKeysWith: { first, _ in first }))",
+           "storage = Mutex([:])", mode="stmt"),
+    Mutant("breakerstoreinitbyoverride", B, "($0.name, [.code])", "($0.name, Set<CircuitBreaker.Source>([.override]))"),
+    Mutant("breakerstoreinitnameless", B, "($0.name, [.code])", '("", [.code])'),
+    Mutant("breakerstorealwaysreset", B, "storage.withLock { $0[breaker.name] ?? [] }", "Set<CircuitBreaker.Source>()"),
+    Mutant("breakerstorereadswrongname", B, "$0[breaker.name] ?? []", '$0[""] ?? []'),
+    Mutant("breakerstoretripnothing", B, "$0[breaker.name, default: []].insert(source).inserted", "false"),
+    Mutant("breakerstoretripbycode", B, "$0[breaker.name, default: []].insert(source).inserted",
+           "$0[breaker.name, default: []].insert(.code).inserted"),
+    Mutant("breakerstoreresetnothing", B, "$0[breaker.name]?.remove(source) != nil", "false"),
+    Mutant("breakerstoreresetall", B, "$0[breaker.name]?.remove(source) != nil",
+           "$0.removeValue(forKey: breaker.name) != nil"),
+    Mutant("breakerstoretripalwaysreports", B, "if changed {\n            changedNames.send(breaker.name)\n        }",
+           "changedNames.send(breaker.name)", mode="stmt", nth=0),
+    Mutant("breakerstoreresetalwaysreports", B, "if changed {\n            changedNames.send(breaker.name)\n        }",
+           "changedNames.send(breaker.name)", mode="stmt", nth=1),
+    Mutant("breakerstoretripreportsnothing", B, "changedNames.send(breaker.name)", "_ = breaker", mode="stmt", nth=1),
+    Mutant("breakerstoretripreportswrongname", B, "changedNames.send(breaker.name)", 'changedNames.send("")',
+           mode="stmt", nth=1),
+    Mutant("breakerstoreresetreportsnothing", B, "changedNames.send(breaker.name)", "_ = breaker", mode="stmt", nth=3),
+    Mutant("breakerstoreresetreportswrongname", B, "changedNames.send(breaker.name)", 'changedNames.send("")',
+           mode="stmt", nth=3),
     # Experiment and FlagClient's experiment methods
     Mutant("experimentkeydropped", "Experiment.swift", "FeatureFlag(key, default: control)", 'FeatureFlag("", default: control)'),
     Mutant("experimentkeyempty", "Experiment.swift", "flag.key", '""'),

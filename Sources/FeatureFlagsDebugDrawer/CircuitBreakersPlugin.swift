@@ -3,8 +3,12 @@ import DebugDrawer
 import FeatureFlags
 import SwiftUI
 
-/// A DebugDrawer plugin listing circuit breakers, each tripped or reset, with a button that trips
-/// or resets it through a `FlagClient`, and Reset All.
+/// A DebugDrawer plugin listing circuit breakers, each reset or tripped and by which sources, with a
+/// button that trips or resets it by an override through a `FlagClient`, and Reset All.
+///
+/// The plugin trips and resets with `CircuitBreaker.Source.override` alone, so a
+/// breaker that app code, its vendor flag or a health check tripped stays tripped after the
+/// plugin resets it, and the row says which of them still holds it.
 ///
 /// A client keeps no list of the breakers an app declares, so the plugin is given them. Register
 /// it at startup:
@@ -14,7 +18,7 @@ import SwiftUI
 /// ```
 ///
 /// The list reads each breaker's state as it is shown and after each change it makes; Refresh
-/// reads them again, for a breaker the app tripped or reset meanwhile.
+/// reads them again, for a breaker another source tripped or reset meanwhile.
 public struct CircuitBreakersPlugin: DebugDrawerPlugin {
     /// The error ``init(client:breakers:)`` throws when two breakers share a name.
     public struct DuplicateName: Error, Hashable, Sendable {
@@ -41,29 +45,33 @@ public struct CircuitBreakersPlugin: DebugDrawerPlugin {
     /// - Throws: ``DuplicateName`` when two breakers share a name, as a client keeps one state per
     ///   name.
     public init(client: FlagClient, breakers: [CircuitBreaker]) throws(DuplicateName) {
-        guard Set(breakers).count == breakers.count else {
+        guard Set(breakers.map(\.name)).count == breakers.count else {
             throw DuplicateName()
         }
         self.client = client
         self.breakers = breakers
     }
 
-    /// The breakers, each with its state and a button that trips or resets it.
+    /// The breakers, each with its state and a button that trips or resets it by an override.
     public var body: some View {
         CircuitBreakersView(
             breakers: breakers,
             state: { [client] in client.state(of: $0) },
-            onTrip: { [client] in client.trip($0) },
-            onReset: { [client] in client.reset($0) }
+            onTrip: { [client] in client.trip($0, by: .override) },
+            onReset: { [client] in client.reset($0, by: .override) }
         )
     }
 
-    /// Reset every circuit breaker, found by "breakers" and "reset" too.
+    /// Reset every circuit breaker's override, found by "breakers", "circuit", "reset" and
+    /// "override" too.
     public var actions: [DebugDrawerAction] {
         [
-            DebugDrawerAction("Reset every circuit breaker", keywords: ["breakers", "circuit", "reset"]) { [client, breakers] in
+            DebugDrawerAction(
+                "Reset every circuit breaker's override",
+                keywords: ["breakers", "circuit", "reset", "override"]
+            ) { [client, breakers] in
                 for breaker in breakers {
-                    client.reset(breaker)
+                    client.reset(breaker, by: .override)
                 }
             }
         ]

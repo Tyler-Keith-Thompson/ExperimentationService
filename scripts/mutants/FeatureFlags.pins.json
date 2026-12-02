@@ -1055,6 +1055,35 @@
       "FlagClientVendorsTests/winningChangeEmits()"
     ]
   },
+  "valuesflagkeyonly": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/otherVendorKeyIgnored()",
+      "FlagClientVendorBreakerTests/valuesFollowVendorFlag()"
+    ]
+  },
+  "valuesvendorkeysonly": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExperimentTests/overrideEmits()",
+      "FlagClientLockTests/unlockEmits()",
+      "FlagClientOverrideTests/removeAllOverridesEmits()",
+      "FlagClientOverrideTests/removeOverrideEmits()",
+      "FlagClientOverrideTests/setOverrideEmits()",
+      "FlagClientStreamCompositionTests/erasesValues()",
+      "FlagClientValuesTests/changesResolvedInContext()",
+      "FlagClientValuesTests/changesResolvedInDefaultContext()",
+      "FlagClientValuesTests/initialThenUpdated()",
+      "FlagClientValuesTests/otherKeyIgnored()",
+      "FlagClientValuesTests/overridesOutliveVendorChanges()",
+      "FlagClientValuesTests/removedKeyGivesDefault()",
+      "FlagClientValuesTests/sameValueEmitsNothing()",
+      "FlagClientValuesTests/throwingResolveGivesDefault()",
+      "FlagClientVendorsTests/higherStartsAnswering()",
+      "FlagClientVendorsTests/lowerChangeEmitsWhenUnshadowed()",
+      "FlagClientVendorsTests/noVendorsStream()",
+      "FlagClientVendorsTests/shadowedChangeEmitsNothing()",
+      "FlagClientVendorsTests/winningChangeEmits()"
+    ]
+  },
   "valuesrepeat": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientLockTests/lockedStreamIgnoresVendor()",
@@ -1527,6 +1556,12 @@
       "FlagClientPropertyTests/breakerMatchesLookup()"
     ]
   },
+  "breakerignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/evaluationPassesContext()",
+      "FlagClientVendorBreakerTests/valuesPassContext()"
+    ]
+  },
   "breakerreasonoverride": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/trippedForcesControl()",
@@ -1546,40 +1581,6 @@
       "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
       "FlagClientCircuitBreakerTests/secondBreakerTripped()",
       "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
-      "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
-      "FlagClientPropertyTests/breakerMatchesLookup()"
-    ]
-  },
-  "breakerlastguardwins": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
-      "FlagClientPropertyTests/breakerMatchesLookup()"
-    ]
-  },
-  "breakeranyguard": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
-      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
-      "FlagClientCircuitBreakerTests/lockWhileTripped()",
-      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
-      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
-      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
-      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
-      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
-      "FlagClientPropertyTests/breakerMatchesLookup()"
-    ]
-  },
-  "breakerwrongbreaker": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "ExperimentTests/trippedForcesControl()",
-      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
-      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
-      "FlagClientCircuitBreakerTests/lockWhileTripped()",
-      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
-      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
-      "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
-      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
-      "FlagClientCircuitBreakerTests/trippedAsksNothingElse()",
       "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
       "FlagClientPropertyTests/breakerMatchesLookup()"
     ]
@@ -1604,56 +1605,44 @@
       "FlagClientCircuitBreakerTests/tripWhileListeningEmits()"
     ]
   },
-  "stateignoresstore": {
+  "breakerlastguardwins": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
-      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
-      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
-      "FlagClientCircuitBreakerTests/stateReadsStore()",
-      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
-      "FlagClientCircuitBreakerTests/statesStartTripped()"
+      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
+      "FlagClientPropertyTests/breakerMatchesLookup()"
     ]
   },
-  "statesneverlisten": {
+  "breakeranyguard": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
-      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
-      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
-      "FlagClientCircuitBreakerTests/statesThrowChangesFailure()"
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientPropertyTests/breakerMatchesLookup()"
     ]
   },
-  "statesinitialreset": {
+  "breakerguardignorescontext": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
-      "FlagClientCircuitBreakerTests/statesStartTripped()"
+      "FlagClientVendorBreakerTests/evaluationPassesContext()",
+      "FlagClientVendorBreakerTests/valuesPassContext()"
     ]
   },
-  "stateschangeisreset": {
+  "breakerwrongbreaker": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
-      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
-      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
-    ]
-  },
-  "statesanyname": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
-    ]
-  },
-  "statesnoname": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
-      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
-      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
-      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
-    ]
-  },
-  "statesrepeat": {
-    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()"
+      "ExperimentTests/trippedForcesControl()",
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientCircuitBreakerTests/trippedAsksNothingElse()",
+      "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
+      "FlagClientPropertyTests/breakerMatchesLookup()"
     ]
   },
   "resetnothing": {
@@ -1664,6 +1653,12 @@
       "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
       "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
       "FlagClientCircuitBreakerTests/tripAndResetUpdateStore()"
+    ]
+  },
+  "resetbycode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/tripAndResetBySourceUpdateStore()"
     ]
   },
   "tripnothing": {
@@ -1682,6 +1677,12 @@
       "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()"
     ]
   },
+  "tripbycode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/tripAndResetBySourceUpdateStore()"
+    ]
+  },
   "tripresets": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "ExperimentTests/trippedForcesControl()",
@@ -1696,6 +1697,330 @@
       "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
       "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
       "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()"
+    ]
+  },
+  "stateignoresstore": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()"
+    ]
+  },
+  "statealwaysvendor": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/codeAndVendorCombine()",
+      "FlagClientVendorBreakerTests/evaluationPassesContext()",
+      "FlagClientVendorBreakerTests/firstBooleanAnswerDecides()",
+      "FlagClientVendorBreakerTests/noVendorKeyAsksNothing()",
+      "FlagClientVendorBreakerTests/otherVendorKeyIgnored()",
+      "FlagClientVendorBreakerTests/overridesAndLocksIgnored()",
+      "FlagClientVendorBreakerTests/stateDefaultContext()",
+      "FlagClientVendorBreakerTests/statePassesContext()",
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()",
+      "FlagClientVendorBreakerTests/statesPassContext()",
+      "FlagClientVendorBreakerTests/valuesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/valuesPassContext()",
+      "FlagClientVendorBreakerTests/vendorOtherAnswerDoesNotTrip(answer:)",
+      "FlagClientVendorBreakerTests/vendorThrowsDoesNotTrip(error:)"
+    ]
+  },
+  "statevendorignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/evaluationPassesContext()",
+      "FlagClientVendorBreakerTests/statePassesContext()",
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesPassContext()",
+      "FlagClientVendorBreakerTests/valuesPassContext()"
+    ]
+  },
+  "statevendorreplacesstore": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/codeAndVendorCombine()"
+    ]
+  },
+  "vendorflagignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/evaluationPassesContext()",
+      "FlagClientVendorBreakerTests/statePassesContext()",
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesPassContext()",
+      "FlagClientVendorBreakerTests/valuesPassContext()"
+    ]
+  },
+  "vendorflaglastvendorfirst": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/firstBooleanAnswerDecides()"
+    ]
+  },
+  "vendorflagwithoutkeytrips": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/noVendorKeyAsksNothing()"
+    ]
+  },
+  "vendorflagnoanswertrips": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/valuesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/vendorOtherAnswerDoesNotTrip(answer:)",
+      "FlagClientVendorBreakerTests/vendorThrowsDoesNotTrip(error:)"
+    ]
+  },
+  "statesneverlisten": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesThrowChangesFailure()"
+    ]
+  },
+  "statesanyname": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
+    ]
+  },
+  "statesnoname": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
+    ]
+  },
+  "statesignorevendors": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()",
+      "FlagClientVendorBreakerTests/statesThrowVendorChangesFailure()"
+    ]
+  },
+  "stateswithoutkeylisten": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/statesEndWithChanges()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientVendorBreakerTests/statesWithoutVendorKeyIgnoreVendors()"
+    ]
+  },
+  "statesfirstvendoronly": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()"
+    ]
+  },
+  "statesanyvendorkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()"
+    ]
+  },
+  "statesnovendorkey": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()"
+    ]
+  },
+  "statesfolddropsvendor": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()",
+      "FlagClientVendorBreakerTests/statesThrowVendorChangesFailure()"
+    ]
+  },
+  "statesfolddropsname": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesWithVendorKeyFollowStore()"
+    ]
+  },
+  "statesinitialreset": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()"
+    ]
+  },
+  "statesinitialignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesPassContext()"
+    ]
+  },
+  "stateschangeisreset": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()"
+    ]
+  },
+  "stateschangeignorescontext": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientVendorBreakerTests/statesChangePassContext()"
+    ]
+  },
+  "statesrepeat": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()"
+    ]
+  },
+  "monitorallowszero": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/nonPositiveIntervalThrows(interval:)"
+    ]
+  },
+  "monitorrefusesall": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancelWhileWaitingEnds()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/cancelledCheckTripsNothing()",
+      "FlagClientHealthCheckTests/checksOncePerInterval()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/failureAfterCancellationTripsNothing()",
+      "FlagClientHealthCheckTests/overrunningCheckDelaysTheNext()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientHealthCheckTests/smallestIntervalAccepted()",
+      "FlagClientHealthCheckTests/tripOutlivesCancellation()"
+    ]
+  },
+  "monitornofirstcheck": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancelWhileWaitingEnds()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/cancelledCheckTripsNothing()",
+      "FlagClientHealthCheckTests/checksOncePerInterval()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/failureAfterCancellationTripsNothing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientHealthCheckTests/smallestIntervalAccepted()"
+    ]
+  },
+  "monitornolatercheck": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/checksOncePerInterval()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
+    ]
+  },
+  "monitorlongerinterval": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/checksOncePerInterval()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
+    ]
+  },
+  "monitorshorterinterval": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/checksOncePerInterval()",
+      "FlagClientHealthCheckTests/overrunningCheckDelaysTheNext()"
+    ]
+  },
+  "checkresetsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
+    ]
+  },
+  "checkresetsbycode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()"
+    ]
+  },
+  "checktripsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
+    ]
+  },
+  "checktripsbycode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
+    ]
+  },
+  "checkcancelledtrips": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancelledCheckTripsNothing()",
+      "FlagClientHealthCheckTests/failureAfterCancellationTripsNothing()"
+    ]
+  },
+  "checknevertrips": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()"
     ]
   },
   "guardeddropsbreaker": {
@@ -1764,6 +2089,117 @@
       "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
     ]
   },
+  "statealwaystripped": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/firstBooleanAnswerDecides()",
+      "FlagClientVendorBreakerTests/noVendorKeyAsksNothing()",
+      "FlagClientVendorBreakerTests/otherVendorKeyIgnored()",
+      "FlagClientVendorBreakerTests/overridesAndLocksIgnored()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/valuesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/vendorOtherAnswerDoesNotTrip(answer:)",
+      "FlagClientVendorBreakerTests/vendorThrowsDoesNotTrip(error:)",
+      "InMemoryCircuitBreakerStoreTests/initialStates()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/resetByDefault()",
+      "InMemoryCircuitBreakerStoreTests/resetOne()",
+      "InMemoryCircuitBreakerStoreTests/tripAndReset()"
+    ]
+  },
+  "statesourcesresetcode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "CircuitBreakerStateTests/matchesTheCase()",
+      "CircuitBreakerStateTests/resetHasNoSources()",
+      "FlagClientCircuitBreakerTests/asksBreakersForGuards()",
+      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/failingVendorPassesToNext()",
+      "FlagClientVendorBreakerTests/firstBooleanAnswerDecides()",
+      "FlagClientVendorBreakerTests/noVendorKeyAsksNothing()",
+      "FlagClientVendorBreakerTests/otherVendorKeyIgnored()",
+      "FlagClientVendorBreakerTests/overridesAndLocksIgnored()",
+      "FlagClientVendorBreakerTests/resetsLeaveVendorTrip()",
+      "FlagClientVendorBreakerTests/statesChangePassContext()",
+      "FlagClientVendorBreakerTests/statesEndWithVendorChanges()",
+      "FlagClientVendorBreakerTests/statesFollowEveryVendor()",
+      "FlagClientVendorBreakerTests/statesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/statesIgnoreOtherVendorKeys()",
+      "FlagClientVendorBreakerTests/statesPassContext()",
+      "FlagClientVendorBreakerTests/statesWithVendorKeyFollowStore()",
+      "FlagClientVendorBreakerTests/valuesFollowVendorFlag()",
+      "FlagClientVendorBreakerTests/vendorOtherAnswerDoesNotTrip(answer:)",
+      "FlagClientVendorBreakerTests/vendorThrowsDoesNotTrip(error:)",
+      "FlagClientVendorBreakerTests/vendorTrueTrips()"
+    ]
+  },
+  "statesourcestrippednone": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "CircuitBreakerStateTests/clientState()",
+      "CircuitBreakerStateTests/everySource()",
+      "CircuitBreakerStateTests/matchesTheCase()",
+      "CircuitBreakerStateTests/oneSource()",
+      "ExperimentTests/trippedForcesControl()",
+      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/otherBreakerChangeIgnored()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/sameStateEmitsNothing()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesIgnoreOtherBreakers()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientCircuitBreakerTests/trippedAsksNothingElse()",
+      "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientHealthCheckTests/tripOutlivesCancellation()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/codeAndVendorCombine()",
+      "FlagClientVendorBreakerTests/statesWithVendorKeyFollowStore()"
+    ]
+  },
   "breakerstoreinitempty": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientCircuitBreakerTests/stateReadsStore()",
@@ -1776,22 +2212,32 @@
       "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
     ]
   },
-  "breakerstorealwaystripped": {
+  "breakerstoreinitbyoverride": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
-      "FlagClientCircuitBreakerTests/defaultStoreIsReset()",
-      "FlagClientCircuitBreakerTests/lockWhileTripped()",
-      "FlagClientCircuitBreakerTests/otherBreakerUnaffected()",
-      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
-      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
-      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
-      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
-      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
-      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
-      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "InMemoryCircuitBreakerStoreTests/changesReportNames()",
       "InMemoryCircuitBreakerStoreTests/initialStates()",
-      "InMemoryCircuitBreakerStoreTests/resetByDefault()",
+      "InMemoryCircuitBreakerStoreTests/keyedByName()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/resetByOtherSourceKeepsTrip()",
       "InMemoryCircuitBreakerStoreTests/resetOne()",
-      "InMemoryCircuitBreakerStoreTests/updateState()"
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
+    ]
+  },
+  "breakerstoreinitnameless": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "FlagClientCircuitBreakerTests/trippedAsksNothingElse()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "InMemoryCircuitBreakerStoreTests/changesReportNames()",
+      "InMemoryCircuitBreakerStoreTests/initialStates()",
+      "InMemoryCircuitBreakerStoreTests/keyedByName()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/resetByOtherSourceKeepsTrip()",
+      "InMemoryCircuitBreakerStoreTests/resetOne()",
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
     ]
   },
   "breakerstorealwaysreset": {
@@ -1812,8 +2258,41 @@
       "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
       "FlagClientPropertyTests/breakerMatchesLookup()",
       "InMemoryCircuitBreakerStoreTests/initialStates()",
+      "InMemoryCircuitBreakerStoreTests/resetOne()"
+    ]
+  },
+  "breakerstorereadswrongname": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "ExperimentTests/trippedForcesControl()",
+      "FlagClientCircuitBreakerTests/firstAddedBreakerWins()",
+      "FlagClientCircuitBreakerTests/lockWhileTripped()",
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/secondBreakerTripped()",
+      "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
+      "FlagClientCircuitBreakerTests/stateReadsStore()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientCircuitBreakerTests/statesStartTripped()",
+      "FlagClientCircuitBreakerTests/tripShutsOffGuardedFlags()",
+      "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientCircuitBreakerTests/trippedAsksNothingElse()",
+      "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "FlagClientPropertyTests/breakerMatchesLookup()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
+      "FlagClientVendorBreakerTests/codeAndVendorCombine()",
+      "InMemoryCircuitBreakerStoreTests/initialStates()",
+      "InMemoryCircuitBreakerStoreTests/keyedByName()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/resetByOtherSourceKeepsTrip()",
       "InMemoryCircuitBreakerStoreTests/resetOne()",
-      "InMemoryCircuitBreakerStoreTests/updateState()"
+      "InMemoryCircuitBreakerStoreTests/sourcesKeptApart()",
+      "InMemoryCircuitBreakerStoreTests/tripAndReset()"
     ]
   },
   "breakerstoretripnothing": {
@@ -1830,8 +2309,21 @@
       "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
       "FlagClientCircuitBreakerTests/trippedWinsOverOverrideAndLock()",
       "InMemoryCircuitBreakerStoreTests/changesReportNames()",
-      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()",
-      "InMemoryCircuitBreakerStoreTests/updateState()"
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
+    ]
+  },
+  "breakerstoretripbycode": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "InMemoryCircuitBreakerStoreTests/keyedByName()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sourceChangeReports()",
+      "InMemoryCircuitBreakerStoreTests/sourcesKeptApart()",
+      "InMemoryCircuitBreakerStoreTests/tripAndReset()"
     ]
   },
   "breakerstoreresetnothing": {
@@ -1842,33 +2334,88 @@
       "FlagClientCircuitBreakerTests/stateFollowsTripAndReset()",
       "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
       "InMemoryCircuitBreakerStoreTests/changesReportNames()",
-      "InMemoryCircuitBreakerStoreTests/resetOne()",
-      "InMemoryCircuitBreakerStoreTests/updateState()"
+      "InMemoryCircuitBreakerStoreTests/resetOne()"
     ]
   },
-  "breakerstorealwaysreports": {
+  "breakerstoreresetall": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/resetBySourceKeepsOtherTrip()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/passingCheckLeavesCodeTrip()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/resetByOtherSourceKeepsTrip()",
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()",
+      "InMemoryCircuitBreakerStoreTests/sourcesKeptApart()"
+    ]
+  },
+  "breakerstoretripalwaysreports": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
       "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
     ]
   },
-  "breakerstorereportsnothing": {
+  "breakerstoreresetalwaysreports": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
+    ]
+  },
+  "breakerstoretripreportsnothing": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
       "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
       "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
       "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
       "InMemoryCircuitBreakerStoreTests/changesReportNames()",
-      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()",
+      "InMemoryCircuitBreakerStoreTests/sourceChangeReports()"
     ]
   },
-  "breakerstorereportswrongname": {
+  "breakerstoretripreportswrongname": {
     "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
       "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
       "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
       "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
       "FlagClientCircuitBreakerTests/tripWhileListeningEmits()",
+      "FlagClientHealthCheckTests/cancellationErrorWithoutCancellationTrips()",
+      "FlagClientHealthCheckTests/checksTheBreakerNamed()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "FlagClientStreamCompositionTests/mergesTheThreeStreams()",
       "InMemoryCircuitBreakerStoreTests/changesReportNames()",
-      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()"
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sameStateReportsNothing()",
+      "InMemoryCircuitBreakerStoreTests/sourceChangeReports()"
+    ]
+  },
+  "breakerstoreresetreportsnothing": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "InMemoryCircuitBreakerStoreTests/changesReportNames()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sourceChangeReports()"
+    ]
+  },
+  "breakerstoreresetreportswrongname": {
+    "//Tests/FeatureFlagsTests:FeatureFlagsTests": [
+      "FlagClientCircuitBreakerTests/repeatedTripAndResetEmitNothing()",
+      "FlagClientCircuitBreakerTests/resetRestoresAndEmits()",
+      "FlagClientCircuitBreakerTests/statesEmitTrippedThenReset()",
+      "FlagClientHealthCheckTests/codeTripSurvivesPassingCheck()",
+      "FlagClientHealthCheckTests/failingThenPassing()",
+      "InMemoryCircuitBreakerStoreTests/changesReportNames()",
+      "InMemoryCircuitBreakerStoreTests/matchesLastUpdatePerSource()",
+      "InMemoryCircuitBreakerStoreTests/sourceChangeReports()"
     ]
   },
   "experimentkeydropped": {

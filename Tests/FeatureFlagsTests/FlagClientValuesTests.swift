@@ -317,7 +317,7 @@ struct FlagClientValuesTests {
         let locks = MockLockStore()
         given(locks).value(forKey: .any).willReturn(nil)
         let breakers = MockCircuitBreakerStore()
-        given(breakers).state(of: .any).willReturn(.tripped)
+        given(breakers).state(of: .any).willReturn(.tripped([.code]))
         let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks, breakers: breakers)
 
         _ = sut.values(of: flag).makeAsyncIterator()

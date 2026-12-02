@@ -22,7 +22,10 @@ struct FlagClientPluginsSnapshotTests {
         case control, singlePage, stepped
     }
 
-    @Test("An overridden flag, an experiment and a tripped breaker, as the drawer shows them", arguments: [ColorScheme.light, .dark])
+    @Test(
+        "An overridden flag, an experiment and a breaker tripped by an override and a health check, as the drawer shows them",
+        arguments: [ColorScheme.light, .dark]
+    )
     func overriddenFlagAndTrippedBreaker(colorScheme: ColorScheme) throws {
         let suite = "FlagClientPluginsSnapshotTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
@@ -36,7 +39,8 @@ struct FlagClientPluginsSnapshotTests {
             ["new-checkout": .bool(true), "greeting": .string("Hi"), "checkout-layout": .string("stepped")],
             name: "remote"
         ))
-        client.trip(payments)
+        client.trip(payments, by: .override)
+        client.trip(payments, by: .healthCheck)
         let provider = try FlagClientProvider(client: client, entries: [
             .flag(newCheckout, title: "New checkout", detail: "The one-page payment sheet"),
             .flag(greeting, title: "Greeting"),

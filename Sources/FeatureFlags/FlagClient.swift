@@ -21,10 +21,11 @@ import AsyncAlgorithms
 /// ```
 ///
 /// ``lock(_:in:)`` keeps a flag at the value it has when a feature starts, whatever the vendors
-/// answer later, until ``unlock(_:)`` ends the lock. ``trip(_:)`` shuts off every flag a breaker
-/// guards, until ``reset(_:)``. ``values(of:in:)`` streams a flag's value as the vendors' values,
-/// the overrides, the locks and its breakers change, and ``states(of:)`` streams a breaker's
-/// state.
+/// answer later, until ``unlock(_:)`` ends the lock. ``trip(_:by:)`` shuts off every flag a breaker
+/// guards, until ``reset(_:by:)``; a breaker's vendor flag (``CircuitBreaker/vendorKey``) and a
+/// failing health check (``monitor(_:every:clock:healthCheck:)``) trip it too.
+/// ``values(of:in:)`` streams a flag's value as the vendors' values, the overrides, the locks and
+/// its breakers change, and ``states(of:in:)`` streams a breaker's state.
 public struct FlagClient: Sendable {
     /// The vendors that resolve flags, in priority order: the first whose answer a flag's type
     /// holds wins.
@@ -98,13 +99,14 @@ public struct FlagClient: Sendable {
     ///   ``FlagEvaluation/Reason/default``. So between a vendor that isn't ready and one that
     ///   failed, the earlier one's code wins (``FlagEvaluation/ErrorCode/vendorNotReady`` or
     ///   ``FlagEvaluation/ErrorCode/vendorFailure``).
-    /// - Complexity: One state read per breaker guarding `flag`, then at most one resolve per
-    ///   vendor, stopping at the first usable answer.
+    /// - Complexity: One state read per breaker guarding `flag`, with at most one resolve per
+    ///   vendor for each of their vendor keys, then at most one resolve per vendor, stopping at
+    ///   the first usable answer.
     public func evaluation<Value>(
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
     ) -> FlagEvaluation<Value> {
-        if let offValue = flag.offValue(trippedIn: breakers) {
+        if let offValue = offValue(of: flag, in: context) {
             return FlagEvaluation(value: offValue, reason: .circuitBreaker)
         }
         if let override = overrides.value(forKey: flag.key), let value = try? Value(flagValue: override) {
@@ -147,10 +149,11 @@ public struct FlagClient: Sendable {
     /// The value of `flag` for `context`, then its value again each time it changes.
     ///
     /// Each value is resolved as ``value(of:in:)`` resolves it, after every change any vendor, the
-    /// override store or the lock store reports for `flag`'s key, and every change the circuit
-    /// breaker store reports for a breaker guarding `flag`. So a key every vendor stops answering
-    /// for, or fails to resolve, gives `flag`'s default value, a locked flag keeps its value until
-    /// it is unlocked, and a tripped breaker gives its off value until it is reset. A value equal
+    /// override store or the lock store reports for `flag`'s key or the vendor key of a breaker
+    /// guarding it, and every change the circuit breaker store reports for a breaker guarding
+    /// `flag`. So a key every vendor stops answering for, or fails to resolve, gives `flag`'s
+    /// default value, a locked flag keeps its value until it is unlocked, and a tripped breaker
+    /// gives its off value until every source that tripped it resets it. A value equal
     /// to the one before it isn't repeated, so a change in a vendor that a higher-priority vendor's
     /// answer shadows emits nothing. Nothing is resolved until the first element is requested, and
     /// each iteration resolves on its own.
@@ -172,7 +175,8 @@ public struct FlagClient: Sendable {
     /// - Throws: Whatever any vendor's ``Vendor/changes``, ``OverrideStore/changes``,
     ///   ``LockStore/changes`` or ``CircuitBreakerStore/changes`` throws. Cancelling the iterating
     ///   task ends the sequence, or throws `CancellationError` from it.
-    /// - Complexity: One evaluation per change reported for `flag`'s key or one of its breakers.
+    /// - Complexity: One evaluation per change reported for `flag`'s key, one of its breakers or
+    ///   one of their vendor keys.
     public func values<Value: Equatable>(
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext = EvaluationContext()
@@ -195,11 +199,14 @@ public struct FlagClient: Sendable {
             let keyChanges = vendorChanges.reduce(merge(overrideChanges, lockChanges).eraseToAnyAsyncSequence()) {
                 merge($0, $1).eraseToAnyAsyncSequence()
             }
+            // A guarding breaker's vendor flag is resolved through the vendors, so its key's
+            // changes wake the stream as the flag's own do.
+            let keys = Set([flag.key] + flag.guards.compactMap(\.breaker.vendorKey))
             let breakerNames = Set(flag.guards.map(\.breaker.name))
             return chain(
                 Just(value(of: flag, in: context)),
                 merge(
-                    keyChanges.filter { $0 == flag.key },
+                    keyChanges.filter { keys.contains($0) },
                     breakerChanges.filter { breakerNames.contains($0) }
                 )
                 .map { _ in value(of: flag, in: context) }
@@ -277,68 +284,6 @@ public struct FlagClient: Sendable {
         locks.removeValue(forKey: flag.key)
     }
 
-    /// Trips `breaker`, so every flag it guards has the off value it was guarded with until
-    /// ``reset(_:)``, and reports the change to the listeners of ``states(of:)`` and of those
-    /// flags' ``values(of:in:)``.
-    ///
-    /// ```swift
-    /// client.trip(CircuitBreaker("payments"))
-    /// ```
-    ///
-    /// - Parameter breaker: The breaker to trip. Tripping one already tripped changes nothing.
-    public func trip(_ breaker: CircuitBreaker) {
-        breakers.updateState(.tripped, of: breaker)
-    }
-
-    /// Resets `breaker`, so the flags it guards resolve as they did before it was tripped, and
-    /// reports the change to the listeners of ``states(of:)`` and of those flags'
-    /// ``values(of:in:)``.
-    ///
-    /// - Parameter breaker: The breaker to reset. Resetting one already reset changes nothing.
-    public func reset(_ breaker: CircuitBreaker) {
-        breakers.updateState(.reset, of: breaker)
-    }
-
-    /// The state of `breaker`.
-    ///
-    /// - Parameter breaker: The breaker.
-    /// - Returns: ``CircuitBreaker/State/tripped`` while it shuts off the flags it guards, else
-    ///   ``CircuitBreaker/State/reset``.
-    public func state(of breaker: CircuitBreaker) -> CircuitBreaker.State {
-        breakers.state(of: breaker)
-    }
-
-    /// The state of `breaker`, then its state again each time it changes.
-    ///
-    /// A state equal to the one before it isn't repeated. Nothing is read until the first element
-    /// is requested, and each iteration reads on its own.
-    ///
-    /// ```swift
-    /// for try await state in client.states(of: CircuitBreaker("payments")) {
-    ///     paymentsBanner.isHidden = state == .reset
-    /// }
-    /// ```
-    ///
-    /// - Parameter breaker: The breaker to watch.
-    /// - Returns: A sequence of the breaker's states, which ends when the breakers'
-    ///   ``CircuitBreakerStore/changes`` end. An ``InMemoryCircuitBreakerStore``'s never end.
-    /// - Throws: Whatever ``CircuitBreakerStore/changes`` throws. Cancelling the iterating task
-    ///   ends the sequence, or throws `CancellationError` from it.
-    /// - Complexity: One state read per change reported for `breaker`.
-    public func states(of breaker: CircuitBreaker) -> some AsyncSequence<CircuitBreaker.State, any Error> & Sendable {
-        Deferred {
-            // Listen before reading the current state, so a change made in between is heard.
-            let changes = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())
-            return chain(
-                Just(state(of: breaker)),
-                changes
-                    .filter { $0 == breaker.name }
-                    .map { _ in state(of: breaker) }
-            )
-        }
-        .removeDuplicates { previousState, nextState in previousState == nextState }
-    }
-
     // What `flag` is locked at: the first vendor answer `flag`'s type holds, else its default.
     // Lazy, so the vendors after that answer aren't asked.
     private func lockedValue<Value>(of flag: FeatureFlag<Value>, in context: EvaluationContext) -> LockedValue {
@@ -350,46 +295,7 @@ public struct FlagClient: Sendable {
     }
 }
 
-/// What one vendor's answer is to a flag of type `Value`.
-private enum VendorAnswer<Value: FlagValueConvertible> {
-    /// An answer the flag's type holds.
-    case usable(Value)
-    /// No answer.
-    case missing
-    /// A failure, which passes the flag to the next vendor.
-    case failed(FlagEvaluation<Value>.ErrorCode)
-}
-
-extension Vendor {
-    /// The vendor's answer for `flag` in `context`, as `flag`'s type holds it.
-    fileprivate func answer<Value>(for flag: FeatureFlag<Value>, in context: EvaluationContext) -> VendorAnswer<Value> {
-        let answer: FlagValue?
-        do {
-            answer = try resolve(flag.key, in: context)
-        } catch {
-            switch error {
-            case .notReady: return .failed(.vendorNotReady)
-            case .failed: return .failed(.vendorFailure)
-            }
-        }
-        guard let answer else {
-            return .missing
-        }
-        do {
-            return .usable(try Value(flagValue: answer))
-        } catch {
-            return .failed(.typeMismatch)
-        }
-    }
-}
-
 extension FeatureFlag {
-    /// The off value of the first breaker guarding the flag that `breakers` holds tripped, or
-    /// `nil` when none is.
-    fileprivate func offValue(trippedIn breakers: any CircuitBreakerStore) -> Value? {
-        guards.first { breakers.state(of: $0.breaker) == .tripped }?.offValue
-    }
-
     /// The flag's value when it is locked at `locked`, or `nil` when its type can't hold it.
     fileprivate func value(lockedAt locked: LockedValue) -> Value? {
         switch locked {

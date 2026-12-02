@@ -69,28 +69,64 @@ MUTANTS = [
     Mutant("reasonvendornotready", E, '"a vendor hadn\'t loaded yet, so the default"', '"default"'),
     Mutant("reasonvendorfailure", E, '"a vendor failed, so the default"', '"default"'),
     Mutant("reasontypemismatch", E, '"a vendor answered with another type, so the default"', '"default"'),
-    # CircuitBreakersPlugin
-    Mutant("duplicatenamesallowed", B, "Set(breakers).count == breakers.count", "true"),
+    # CircuitBreakersPlugin. Names are compared, so two breakers with one name and different vendor
+    # keys are duplicates.
+    Mutant("duplicatenamesallowed", B, "Set(breakers.map(\\.name)).count == breakers.count", "true"),
+    Mutant("duplicatebywholevalue", B, "breakers.map(\\.name)", 'breakers.map { "\\($0)" }'),
     Mutant("breakersdropped", B, "self.breakers = breakers", "self.breakers = []", mode="stmt"),
     Mutant("pluginstatereset", B, "client.state(of: $0)", "CircuitBreaker.State.reset"),
-    # The second's old text is in the first's new text too; onTrip comes before onReset, so the
-    # original is the first occurrence.
-    Mutant("pluginresettrips", B, "client.reset($0)", "client.trip($0)"),
-    Mutant("plugintripresets", B, "client.trip($0)", "client.reset($0)", nth=0),
-    Mutant("actiontrips", B, "client.reset(breaker)", "client.trip(breaker)", mode="stmt"),
+    # The plugin trips and resets by an override. pluginresettrips writes a second
+    # `client.trip($0, by: .override)` after the original, so the original stays nth=0; then
+    # plugintripresets writes a `client.reset($0, by: .override)` before reset's original, nth=1.
+    Mutant("pluginresettrips", B, "client.reset($0, by: .override)", "client.trip($0, by: .override)"),
+    Mutant("plugintripresets", B, "client.trip($0, by: .override)", "client.reset($0, by: .override)", nth=0),
+    Mutant("plugintripbycode", B, "client.trip($0, by: .override)", "client.trip($0)", nth=0),
+    Mutant("pluginresetbycode", B, "client.reset($0, by: .override)", "client.reset($0)", nth=1),
+    Mutant("actiontrips", B, "client.reset(breaker, by: .override)", "client.trip(breaker, by: .override)", mode="stmt"),
+    Mutant("actionresetsbycode", B, "client.reset(breaker, by: .override)", "client.reset(breaker)", mode="stmt"),
+    # The action's "override" keyword: nth=0 is the doc comment's.
+    Mutant("actionkeywordoverridedropped", B, '"override"', '"breakers"', nth=1),
     # CircuitBreakersView
     Mutant("refreshreadsnothing", V, "states = breakers.map(state)", "states = []", mode="stmt"),
     Mutant("initialstatesempty", V, "breakers.map(state)", "[]", nth=0),
-    # Later occurrences first, as above.
-    Mutant("labelinverted", V, "row.isTripped", "!row.isTripped", nth=5),
-    Mutant("buttontitleinverted", V, "row.isTripped", "!row.isTripped", nth=3),
-    Mutant("statetextinverted", V, "row.isTripped", "!row.isTripped", nth=1),
-    Mutant("toggleinverted", V, "row.isTripped", "!row.isTripped", nth=0),
+    # The button follows the override, the source it trips and resets. Later occurrences first, as
+    # above.
+    Mutant("labelinverted", V, "row.isOverridden", "!row.isOverridden", nth=3),
+    Mutant("buttontitleinverted", V, "row.isOverridden", "!row.isOverridden", nth=1),
+    Mutant("toggleinverted", V, "row.isOverridden", "!row.isOverridden", nth=0),
     Mutant("resetallnotrefreshed", V, "refresh()", "_ = breakers", mode="stmt", nth=1),
     Mutant("rownotrefreshed", V, "refresh()", "_ = row", mode="stmt", nth=0),
     Mutant("resetallresetsnothing", V, "breakers.forEach(onReset)", "_ = onReset", mode="stmt"),
-    Mutant("resetallalwaysenabled", V, "!states.contains(.tripped)", "false"),
+    Mutant("resetallalwaysenabled", V, "!states.contains { $0.sources.contains(.override) }", "false"),
+    Mutant("resetallanytrip", V, "$0.sources.contains(.override)", "!$0.sources.isEmpty"),
     Mutant("refreshbuttoninert", V, 'Button("Refresh", action: refresh)', 'Button("Refresh", action: {})'),
     Mutant("emptylistshowsrows", V, "rows.isEmpty ? .noBreakers : .breakers(rows)", ".breakers(rows)"),
-    Mutant("trippedisreset", V, "$1 == .tripped", "$1 == .reset"),
+    Mutant("rowsourcesdropped", V, "Row(breaker: $0, sources: $1.sources)", "Row(breaker: $0, sources: [])"),
+    # The buttons' labels say they act by an override.
+    Mutant("triplabelplain", V, '"Trip \\(row.breaker.name) by override"', '"Trip \\(row.breaker.name)"'),
+    Mutant("resetlabelplain", V, '"Remove the override on \\(row.breaker.name)"', '"Reset \\(row.breaker.name)"'),
+    # Reset's hint names the other sources that keep the breaker tripped, and only Reset has one.
+    Mutant("hintdropped", V, "row.toggleHint", '""'),
+    Mutant("hintnamesoverride", V, "sources.subtracting([.override])", "sources"),
+    Mutant("hintontrip", V, "isOverridden && !others.isEmpty", "!others.isEmpty"),
+    Mutant("hintwithoutothers", V, "isOverridden && !others.isEmpty", "isOverridden"),
+    # A row's status: what tripped the breaker, in the order the sources are declared.
+    Mutant("istrippedalways", V, "!sources.isEmpty", "true"),
+    # Reset All's `$0.sources.contains(.override)` comes first.
+    Mutant("isoverriddenalways", V, "sources.contains(.override)", "true", nth=1),
+    Mutant("sourcesreversed", V, "CircuitBreaker.Source.allCases.filter(sources.contains)",
+           "CircuitBreaker.Source.allCases.reversed().filter(sources.contains)"),
+    Mutant("sourcesall", V, "CircuitBreaker.Source.allCases.filter(sources.contains)",
+           "CircuitBreaker.Source.allCases.filter { _ in true }"),
+    Mutant("sourcesjoinedbyor", V, 'names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))',
+           'names.formatted(.list(type: .or).locale(Locale(identifier: "en_US")))'),
+    # The list is English whatever the device's locale. Dropping the locale outright is equivalent
+    # where the tests run in English, so this mutant stands for a device in another language. The
+    # mutant above leaves the original as the second copy.
+    Mutant("listlocalegerman", V, 'Locale(identifier: "en_US")', 'Locale(identifier: "de_DE")', nth=1),
+    Mutant("resettextchanged", V, '"Reset: its flags resolve as usual"', '"Reset"'),
+    Mutant("codenamechanged", V, '"app code"', '"code"'),
+    Mutant("overridenamechanged", V, '"an override"', '"override"'),
+    Mutant("vendornamechanged", V, '"its vendor flag"', '"vendor"'),
+    Mutant("healthchecknamechanged", V, '"its health check"', '"health check"'),
 ]

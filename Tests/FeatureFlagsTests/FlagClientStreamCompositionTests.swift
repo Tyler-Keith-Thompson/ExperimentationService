@@ -32,7 +32,7 @@ struct FlagClientStreamCompositionTests {
             vendor: StaticVendor(["new-checkout": .bool(true), "checkout-layout": .string("stepped")])
         )
         let expectedFirst: Set<Change> = [.flag(true), .breaker(.reset), .variant(.stepped)]
-        let expectedAfterTrip: Change? = .breaker(.tripped)
+        let expectedAfterTrip: Change? = .breaker(.tripped([.code]))
         var iterator = merge(
             sut.values(of: flag).map { Change.flag($0) },
             sut.states(of: breaker).map { Change.breaker($0) },

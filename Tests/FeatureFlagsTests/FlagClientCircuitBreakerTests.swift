@@ -147,7 +147,7 @@ struct FlagClientCircuitBreakerTests {
         given(breakers)
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
             .state(of: .any).willReturn(.reset)
-            .state(of: .any).willReturn(.tripped)
+            .state(of: .any).willReturn(.tripped([.code]))
         let sut = FlagClient(vendor: vendor, overrides: overrides, locks: locks, breakers: breakers)
         let expected = [3]
         var iterator = sut.values(of: flag).makeAsyncIterator()
@@ -265,7 +265,7 @@ struct FlagClientCircuitBreakerTests {
     func stateFollowsTripAndReset() {
         let payments = CircuitBreaker("payments")
         let sut = FlagClient(vendor: StaticVendor([:]))
-        let expected: [CircuitBreaker.State] = [.reset, .tripped, .reset]
+        let expected: [CircuitBreaker.State] = [.reset, .tripped([.code]), .reset]
 
         let actualBefore = sut.state(of: payments)
         sut.trip(payments)
@@ -280,25 +280,70 @@ struct FlagClientCircuitBreakerTests {
     func stateReadsStore() {
         let payments = CircuitBreaker("payments")
         let sut = FlagClient(vendor: StaticVendor([:]), breakers: InMemoryCircuitBreakerStore(tripped: [payments]))
-        let expected = CircuitBreaker.State.tripped
+        let expected = CircuitBreaker.State.tripped([.code])
 
         let actual = sut.state(of: payments)
 
         #expect(actual == expected)
     }
 
-    @Test("Tripping and resetting update the breaker in the client's store")
+    @Test("Tripping and resetting without a source update the breaker in the client's store by code")
     func tripAndResetUpdateStore() {
         let payments = CircuitBreaker("payments")
         let breakers = MockCircuitBreakerStore()
-        given(breakers).updateState(.any, of: .any).willReturn()
+        given(breakers)
+            .trip(.any, by: .any).willReturn()
+            .reset(.any, by: .any).willReturn()
         let sut = FlagClient(vendor: StaticVendor([:]), breakers: breakers)
 
         sut.trip(payments)
         sut.reset(payments)
 
-        verify(breakers).updateState(.value(.tripped), of: .value(payments)).called(.once)
-        verify(breakers).updateState(.value(.reset), of: .value(payments)).called(.once)
+        verify(breakers).trip(.value(payments), by: .value(.code)).called(.once)
+        verify(breakers).reset(.value(payments), by: .value(.code)).called(.once)
+    }
+
+    @Test("Tripping and resetting by a source update the breaker in the client's store by that source")
+    func tripAndResetBySourceUpdateStore() {
+        let payments = CircuitBreaker("payments")
+        let breakers = MockCircuitBreakerStore()
+        given(breakers)
+            .trip(.any, by: .any).willReturn()
+            .reset(.any, by: .any).willReturn()
+        let sut = FlagClient(vendor: StaticVendor([:]), breakers: breakers)
+
+        sut.trip(payments, by: .override)
+        sut.reset(payments, by: .healthCheck)
+
+        verify(breakers).trip(.value(payments), by: .value(.override)).called(.once)
+        verify(breakers).reset(.value(payments), by: .value(.healthCheck)).called(.once)
+        verify(breakers).trip(.any, by: .value(.code)).called(.never)
+        verify(breakers).reset(.any, by: .value(.code)).called(.never)
+    }
+
+    @Test("A reset by one source leaves a trip by another, so the flag stays off until both reset")
+    func resetBySourceKeepsOtherTrip() {
+        let payments = CircuitBreaker("payments")
+        let flag = FeatureFlag("new-checkout", default: false).guarded(by: payments, whenTripped: false)
+        let sut = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true)]))
+        let expectedBoth = CircuitBreaker.State.tripped([.code, .override])
+        let expectedOverrideOnly = CircuitBreaker.State.tripped([.override])
+        let expectedOff = FlagEvaluation(value: false, reason: .circuitBreaker)
+        let expectedOn = FlagEvaluation(value: true, reason: .resolved(by: "StaticVendor"))
+
+        sut.trip(payments)
+        sut.trip(payments, by: .override)
+        let actualBoth = sut.state(of: payments)
+        sut.reset(payments)
+        let actualOverrideOnly = sut.state(of: payments)
+        let actualOff = sut.evaluation(of: flag)
+        sut.reset(payments, by: .override)
+        let actualOn = sut.evaluation(of: flag)
+
+        #expect(actualBoth == expectedBoth)
+        #expect(actualOverrideOnly == expectedOverrideOnly)
+        #expect(actualOff == expectedOff)
+        #expect(actualOn == expectedOn)
     }
 
     @Test("A client made without breakers has every breaker reset, so the vendor answers")
@@ -319,7 +364,7 @@ struct FlagClientCircuitBreakerTests {
     func statesEmitTrippedThenReset() async throws {
         let payments = CircuitBreaker("payments")
         let sut = FlagClient(vendor: StaticVendor([:]))
-        let expected: [CircuitBreaker.State?] = [.reset, .tripped, .reset]
+        let expected: [CircuitBreaker.State?] = [.reset, .tripped([.code]), .reset]
         var iterator = sut.states(of: payments).makeAsyncIterator()
 
         let actualInitial = try await iterator.next()
@@ -335,7 +380,7 @@ struct FlagClientCircuitBreakerTests {
     func statesStartTripped() async throws {
         let payments = CircuitBreaker("payments")
         let sut = FlagClient(vendor: StaticVendor([:]), breakers: InMemoryCircuitBreakerStore(tripped: [payments]))
-        let expected: CircuitBreaker.State? = .tripped
+        let expected: CircuitBreaker.State? = .tripped([.code])
         var iterator = sut.states(of: payments).makeAsyncIterator()
 
         let actual = try await iterator.next()
@@ -347,7 +392,7 @@ struct FlagClientCircuitBreakerTests {
     func repeatedTripAndResetEmitNothing() async throws {
         let payments = CircuitBreaker("payments")
         let sut = FlagClient(vendor: StaticVendor([:]))
-        let expected: [CircuitBreaker.State?] = [.reset, .tripped, .reset]
+        let expected: [CircuitBreaker.State?] = [.reset, .tripped([.code]), .reset]
         var iterator = sut.states(of: payments).makeAsyncIterator()
 
         let actualInitial = try await iterator.next()
@@ -372,10 +417,10 @@ struct FlagClientCircuitBreakerTests {
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
             .state(of: .any).willReturn(.reset)
             .state(of: .any).willReturn(.reset)
-            .state(of: .any).willReturn(.tripped)
-            .state(of: .any).willReturn(.tripped)
+            .state(of: .any).willReturn(.tripped([.code]))
+            .state(of: .any).willReturn(.tripped([.code]))
         let sut = FlagClient(vendor: StaticVendor([:]), breakers: breakers)
-        let expected: [CircuitBreaker.State] = [.tripped]
+        let expected: [CircuitBreaker.State] = [.tripped([.code])]
         var iterator = sut.states(of: payments).makeAsyncIterator()
         _ = try await iterator.next()
 
@@ -399,9 +444,9 @@ struct FlagClientCircuitBreakerTests {
         given(breakers)
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
             .state(of: .any).willReturn(.reset)
-            .state(of: .any).willReturn(.tripped)
+            .state(of: .any).willReturn(.tripped([.code]))
         let sut = FlagClient(vendor: StaticVendor([:]), breakers: breakers)
-        let expected: [CircuitBreaker.State] = [.tripped]
+        let expected: [CircuitBreaker.State] = [.tripped([.code])]
         var iterator = sut.states(of: payments).makeAsyncIterator()
         _ = try await iterator.next()
 

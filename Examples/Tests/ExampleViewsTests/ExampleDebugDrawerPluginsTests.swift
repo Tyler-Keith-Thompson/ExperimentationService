@@ -80,7 +80,7 @@ struct ExampleDebugDrawerPluginsTests {
         _ = try await iterator.next()
 
         try plugin.body.inspect()
-            .find(ViewType.Button.self) { try $0.accessibilityLabel().string() == "Trip payments" }
+            .find(ViewType.Button.self) { try $0.accessibilityLabel().string() == "Trip payments by override" }
             .tap()
         let actual = try await iterator.next()
 

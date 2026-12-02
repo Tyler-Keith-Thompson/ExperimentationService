@@ -284,7 +284,7 @@ EXECUTABLES = [
 # Test targets. SwiftPM rejects a target with no sources, so list a target only once its directory
 # holds tests. (name, dependencies)
 TEST_TARGETS = [
-    ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms", "swift-property-based/PropertyBased"]),
+    ("FeatureFlagsTests", ["FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "afluent/Afluent", "afluent/AfluentTesting", "swift-async-algorithms/AsyncAlgorithms", "swift-clocks/Clocks", "swift-property-based/PropertyBased"]),
     ("JSONVendorModuleTests", ["JSONVendorModule", "FeatureFlags", "FeatureFlagsTesting", TEST_SUPPORT, "afluent/Afluent", "swift-property-based/PropertyBased"]),
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "afluent/Afluent", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),

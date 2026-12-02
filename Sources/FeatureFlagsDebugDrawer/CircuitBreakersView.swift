@@ -3,8 +3,8 @@ import DebugDrawer
 import FeatureFlags
 import SwiftUI
 
-/// The circuit breakers, each tripped or reset with a button that changes it, then Refresh and
-/// Reset All.
+/// The circuit breakers, each reset or tripped and by which sources, with a button that trips or
+/// resets it by an override, then Refresh and Reset All.
 struct CircuitBreakersView: View {
     let breakers: [CircuitBreaker]
     let state: (CircuitBreaker) -> CircuitBreaker.State
@@ -40,7 +40,7 @@ struct CircuitBreakersView: View {
             case .breakers(let rows):
                 ForEach(rows) { row in
                     CircuitBreakerRow(row: row) {
-                        if row.isTripped {
+                        if row.isOverridden {
                             onReset(row.breaker)
                         } else {
                             onTrip(row.breaker)
@@ -58,8 +58,8 @@ struct CircuitBreakersView: View {
                     refresh()
                 }
                 .debugDrawerButtonStyle(.destructive)
-                .disabled(!states.contains(.tripped))
-                .accessibilityHint("Resets every breaker, so the flags they guard resolve again")
+                .disabled(!states.contains { $0.sources.contains(.override) })
+                .accessibilityHint("Resets every breaker's override; other sources keep their trips")
             }
         }
         .onAppear(perform: refresh)
@@ -71,32 +71,75 @@ struct CircuitBreakersView: View {
     }
 }
 
-/// One breaker: its name, whether it is tripped, and the button that trips or resets it.
+/// One breaker: its name, what tripped it, and the button that trips or resets its override.
 private struct CircuitBreakerRow: View {
     let row: CircuitBreakerList.Row
     let onToggle: () -> Void
 
     var body: some View {
         DebugDrawerRow(row.breaker.name) {
-            Text(row.isTripped ? "Tripped: its flags have their off values" : "Reset: its flags resolve as usual")
+            Text(row.status)
                 .debugDrawerForegroundStyle(row.isTripped ? .error : .secondary)
         } accessory: {
-            Button(row.isTripped ? "Reset" : "Trip", action: onToggle)
-                .debugDrawerButtonStyle(row.isTripped ? .secondary : .destructive)
-                .accessibilityLabel("\(row.isTripped ? "Reset" : "Trip") \(row.breaker.name)")
+            // The labels say "override" because the button acts by that source alone: Reset leaves
+            // a trip by any other source in place, which its hint names.
+            Button(row.isOverridden ? "Reset" : "Trip", action: onToggle)
+                .debugDrawerButtonStyle(row.isOverridden ? .secondary : .destructive)
+                .accessibilityLabel(
+                    row.isOverridden
+                        ? "Remove the override on \(row.breaker.name)"
+                        : "Trip \(row.breaker.name) by override"
+                )
+                .accessibilityHint(row.toggleHint)
         }
     }
 }
 
 /// What the list shows: no breakers, or each breaker with its state.
 enum CircuitBreakerList: Equatable {
-    /// One breaker and its state.
+    /// One breaker and the sources that tripped it.
     struct Row: Identifiable, Equatable {
         let breaker: CircuitBreaker
-        let isTripped: Bool
+        let sources: Set<CircuitBreaker.Source>
 
         var id: String {
             breaker.name
+        }
+
+        /// Whether any source has the breaker tripped.
+        var isTripped: Bool {
+            !sources.isEmpty
+        }
+
+        /// Whether an override, the source the list's button trips and resets, has it tripped.
+        var isOverridden: Bool {
+            sources.contains(.override)
+        }
+
+        /// What the row says: reset, or tripped by its sources in declaration order.
+        var status: String {
+            guard isTripped else {
+                return "Reset: its flags resolve as usual"
+            }
+            return "Tripped by \(Self.names(of: sources)): its flags have their off values"
+        }
+
+        /// What the button's hint says: on Reset, the sources that keep the breaker tripped once
+        /// its override is gone, else nothing.
+        var toggleHint: String {
+            let others = sources.subtracting([.override])
+            guard isOverridden && !others.isEmpty else {
+                return ""
+            }
+            return "Stays tripped by \(Self.names(of: others))"
+        }
+
+        /// `sources` named in the order they are declared, as an English list.
+        private static func names(of sources: Set<CircuitBreaker.Source>) -> String {
+            // The sentences around the list are English, so the list is too, whatever the
+            // device's locale: another locale would join the names with its own word for "and".
+            let names = CircuitBreaker.Source.allCases.filter(sources.contains).map(\.displayName)
+            return names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
         }
     }
 
@@ -104,8 +147,20 @@ enum CircuitBreakerList: Equatable {
     case breakers([Row])
 
     init(breakers: [CircuitBreaker], states: [CircuitBreaker.State]) {
-        let rows = zip(breakers, states).map { Row(breaker: $0, isTripped: $1 == .tripped) }
+        let rows = zip(breakers, states).map { Row(breaker: $0, sources: $1.sources) }
         self = rows.isEmpty ? .noBreakers : .breakers(rows)
+    }
+}
+
+extension CircuitBreaker.Source {
+    /// How a row names the source.
+    fileprivate var displayName: String {
+        switch self {
+        case .code: "app code"
+        case .override: "an override"
+        case .vendor: "its vendor flag"
+        case .healthCheck: "its health check"
+        }
     }
 }
 #endif

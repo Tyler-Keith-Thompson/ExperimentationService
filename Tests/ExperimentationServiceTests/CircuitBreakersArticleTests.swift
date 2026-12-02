@@ -16,7 +16,7 @@ struct CircuitBreakersArticleTests {
             .guarded(by: payments, whenTripped: false)
         let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true), "apple-pay": .bool(true)]))
         let expectedOff = false
-        let expectedState = CircuitBreaker.State.tripped
+        let expectedState = CircuitBreaker.State.tripped([.code])
         let expectedReset = true
 
         client.trip(payments)
@@ -33,12 +33,59 @@ struct CircuitBreakersArticleTests {
         #expect(actualReset == expectedReset)
     }
 
+    @Test("A vendor answering true for a breaker's vendor key trips it, and answering false resets it")
+    func tripFromAVendorFlag() {
+        let expectedState = CircuitBreaker.State.tripped([.vendor])
+        let expectedOff = false
+        let expectedOn = true
+
+        let remote = StaticVendor(["new-checkout": .bool(true), "payments-kill-switch": .bool(true)])
+        let remoteClient = FlagClient(vendor: remote)
+        let killable = CircuitBreaker("payments", vendorKey: "payments-kill-switch")
+        let guardedCheckout = FeatureFlag("new-checkout", default: false)
+            .guarded(by: killable, whenTripped: false)
+
+        let actualState = remoteClient.state(of: killable)
+        let actualOff = remoteClient.value(of: guardedCheckout)
+
+        remote.updateValue(.bool(false), forKey: "payments-kill-switch")
+        let actualOn = remoteClient.value(of: guardedCheckout)
+
+        #expect(actualState == expectedState)
+        #expect(actualOff == expectedOff)
+        #expect(actualOn == expectedOn)
+    }
+
+    @Test("A failing health check trips its breaker by healthCheck")
+    func tripFromAHealthCheck() async throws {
+        let payments = CircuitBreaker("payments")
+        let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true), "apple-pay": .bool(true)]))
+        let expectedInitial: CircuitBreaker.State? = .reset
+        let expectedTripped: CircuitBreaker.State? = .tripped([.healthCheck])
+
+        struct PaymentsUnavailable: Error {}
+        var paymentsStates = client.states(of: payments).makeAsyncIterator()
+        let actualInitial = try await paymentsStates.next()
+
+        let monitoring = Task {
+            try await client.monitor(payments, every: .seconds(30), clock: ContinuousClock()) {
+                throw PaymentsUnavailable()
+            }
+        }
+        let actualTripped = try await paymentsStates.next()
+        monitoring.cancel()
+        _ = await monitoring.result
+
+        #expect(actualInitial == expectedInitial)
+        #expect(actualTripped == expectedTripped)
+    }
+
     @Test("A breaker's stream gives its state, then its state after it trips")
     func watchABreaker() async throws {
         let payments = CircuitBreaker("payments")
         let client = FlagClient(vendor: StaticVendor(["new-checkout": .bool(true), "apple-pay": .bool(true)]))
         let expectedInitial: CircuitBreaker.State? = .reset
-        let expectedTripped: CircuitBreaker.State? = .tripped
+        let expectedTripped: CircuitBreaker.State? = .tripped([.code])
 
         var states = client.states(of: payments).makeAsyncIterator()
         let actualInitial = try await states.next()

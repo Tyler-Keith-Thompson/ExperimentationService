@@ -305,6 +305,11 @@
       "CircuitBreakersPluginTests/duplicateName()"
     ]
   },
+  "duplicatebywholevalue": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/duplicateName()"
+    ]
+  },
   "breakersdropped": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/action()",
@@ -331,7 +336,27 @@
       "CircuitBreakersPluginTests/pluginButtons()"
     ]
   },
+  "plugintripbycode": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/pluginButtons()"
+    ]
+  },
+  "pluginresetbycode": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/pluginButtons()"
+    ]
+  },
   "actiontrips": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/action()"
+    ]
+  },
+  "actionresetsbycode": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/action()"
+    ]
+  },
+  "actionkeywordoverridedropped": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/action()"
     ]
@@ -365,13 +390,6 @@
       "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
     ]
   },
-  "statetextinverted": {
-    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
-      "CircuitBreakersPluginTests/readsOnAppear()",
-      "CircuitBreakersPluginTests/refresh()",
-      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
-    ]
-  },
   "toggleinverted": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/pluginButtons()",
@@ -400,6 +418,12 @@
       "CircuitBreakersPluginTests/resetAll()"
     ]
   },
+  "resetallanytrip": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/resetAll()",
+      "CircuitBreakersPluginTests/resetAllDisabledWithoutOverride()"
+    ]
+  },
   "refreshbuttoninert": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/refresh()"
@@ -410,14 +434,138 @@
       "CircuitBreakersPluginTests/noBreakers()"
     ]
   },
-  "trippedisreset": {
+  "rowsourcesdropped": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "CircuitBreakersPluginTests/pluginButtons()",
       "CircuitBreakersPluginTests/readsOnAppear()",
       "CircuitBreakersPluginTests/refresh()",
       "CircuitBreakersPluginTests/reset()",
+      "CircuitBreakersPluginTests/showsEverySource()",
       "CircuitBreakersPluginTests/showsStates()",
+      "CircuitBreakersPluginTests/showsVendorTrip()",
       "CircuitBreakersPluginTests/trip()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "triplabelplain": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/noHintWithoutOtherSources()",
+      "CircuitBreakersPluginTests/pluginButtons()",
+      "CircuitBreakersPluginTests/reset()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "CircuitBreakersPluginTests/showsVendorTrip()",
+      "CircuitBreakersPluginTests/trip()"
+    ]
+  },
+  "resetlabelplain": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/noHintWithoutOtherSources()",
+      "CircuitBreakersPluginTests/pluginButtons()",
+      "CircuitBreakersPluginTests/reset()",
+      "CircuitBreakersPluginTests/resetHintNamesOtherSources()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "CircuitBreakersPluginTests/trip()"
+    ]
+  },
+  "hintdropped": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/resetHintNamesOtherSources()"
+    ]
+  },
+  "hintnamesoverride": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/noHintWithoutOtherSources()",
+      "CircuitBreakersPluginTests/resetHintNamesOtherSources()"
+    ]
+  },
+  "hintontrip": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/noHintWithoutOtherSources()"
+    ]
+  },
+  "hintwithoutothers": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/noHintWithoutOtherSources()"
+    ]
+  },
+  "istrippedalways": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "isoverriddenalways": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/pluginButtons()",
+      "CircuitBreakersPluginTests/reset()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "CircuitBreakersPluginTests/showsVendorTrip()",
+      "CircuitBreakersPluginTests/trip()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "sourcesreversed": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "sourcesall": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/readsOnAppear()",
+      "CircuitBreakersPluginTests/refresh()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "CircuitBreakersPluginTests/showsVendorTrip()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "sourcesjoinedbyor": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "listlocalegerman": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/resetHintNamesOtherSources()",
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "resettextchanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "codenamechanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/readsOnAppear()",
+      "CircuitBreakersPluginTests/refresh()",
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()"
+    ]
+  },
+  "overridenamechanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()",
+      "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
+    ]
+  },
+  "vendornamechanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsVendorTrip()"
+    ]
+  },
+  "healthchecknamechanged": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "CircuitBreakersPluginTests/showsEverySource()",
+      "CircuitBreakersPluginTests/showsStates()",
       "FlagClientPluginsSnapshotTests/overriddenFlagAndTrippedBreaker(colorScheme:)"
     ]
   }
