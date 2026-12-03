@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 6a2e7e9b7a1804fed5c8e26f84d19e324c9d5f6044b7fcaec3b269c8576e97df"
+          "FILE:@@//swift/Package.resolved 6aa10ba53d385693576f6f4110a5707ec0cbe18fd5f21f20be18cad0e7d9e991"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -951,9 +951,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "dd4a63a1920ce78c8887a99c2e7830ebd776b17e",
+              "commit": "a0702e8a7ad02bb0e649c69341fd44ceb2108610",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.105",
+              "version": "0.0.114",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",

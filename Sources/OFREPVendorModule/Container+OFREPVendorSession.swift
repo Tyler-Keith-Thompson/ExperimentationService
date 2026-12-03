@@ -12,7 +12,7 @@ extension Container {
     /// The vendor keeps its own evaluations and entity tag, so the default session answers
     /// nothing from a cache: Apple's `URLCache` would turn the server's 304 into its stored 200,
     /// and the vendor would read again what it holds. A vendor resolves the session once, when it
-    /// is made. Register another to configure timeouts or a proxy:
+    /// is made. Register another to configure timeouts, a proxy or the User-Agent the requests send:
     ///
     /// ```swift
     /// let configuration = URLSessionConfiguration.ephemeral

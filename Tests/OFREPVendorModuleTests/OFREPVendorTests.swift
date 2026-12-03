@@ -230,6 +230,32 @@ struct OFREPVendorTests {
         ).called(.once)
     }
 
+    @Test("A request reaches the transport with no User-Agent, so the session's own is sent")
+    func noUserAgent() async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let endpoint = try #require(URL(string: "https://flags.example.com/ofrep/v1/evaluate/flags"))
+        let transport = MockRESTServiceTransport()
+        given(transport).send(.any, body: .any).willReturn(
+            RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .ok), url: endpoint)
+        )
+
+        try await withTestContainer {
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.useProduction()
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in transport }
+            Container.ofrepVendorClock.register { AnyClock(TestClock()) }
+            let sut = OFREPVendor(baseURL: baseURL)
+
+            try await sut.refresh().execute()
+        }
+
+        verify(transport).send(
+            .matching { request in request.url == endpoint && request.headerFields[.userAgent] == nil },
+            body: .any
+        ).called(.once)
+    }
+
     @Test("The default session loads every request from the server, so a 304 reaches the vendor")
     func defaultSession() throws {
         let expected = URLRequest.CachePolicy.reloadIgnoringLocalCacheData

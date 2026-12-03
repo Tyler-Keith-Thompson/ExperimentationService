@@ -35,8 +35,9 @@ MUTANTS = [
            "Self.outcome(of: fetch.attempt, through: restService, to: endpoint, carrying: [:])", nth=1),
     Mutant("refreshdropsheaders", V, "Self.exchange(attempt, through: restService, to: endpoint, carrying: headerFields)",
            "Self.exchange(attempt, through: restService, to: endpoint, carrying: [:])"),
-    Mutant("transportignoressession", RC, "RESTServiceConfiguration(session: Container.ofrepVendorSession())",
-           "RESTServiceConfiguration(session: .shared)"),
+    Mutant("transportignoressession", RC, "Container.ofrepVendorSession()", ".shared"),
+    # RESTService's default User-Agent sent in place of the session's.
+    Mutant("restserviceuseragent", RC, "nil", "UserAgent.restService"),
     Mutant("namedropped", V, "self.name = name", 'self.name = "OFREPVendor"', mode="stmt"),
     Mutant("changesheardnowhere", V, "changedKeys.eraseToAnyAsyncSequence()",
            "PassthroughSubject<String>().eraseToAnyAsyncSequence()"),
@@ -94,16 +95,10 @@ MUTANTS = [
     Mutant("servernowait", O, "Self.wait(requestedBy: serverError.response)", "Duration?.none"),
     Mutant("failurebecomesunreachable", O, "self = .failed(failure, retryAfter: nil)",
            "self = .failed(.unreachable, retryAfter: nil)", mode="stmt"),
-    Mutant("waitzero", O, "retryAfter.delay(after: serverDate ?? receivedAt)", "Duration.zero"),
-    # A Retry-After date measured against the local clock though the response has a Date field;
-    # the Date field read when there is none; and a Date field that doesn't parse taken as one
-    # from long ago rather than replaced with the local clock.
-    Mutant("retryafterignoresdate", O, "serverDate ?? receivedAt", "receivedAt"),
-    Mutant("retryafternolocalclock", O, "serverDate ?? receivedAt", "serverDate ?? Date.distantPast"),
-    Mutant("malformeddatenotlocal", O,
-           "(try? response.headerFields.value(OriginationDate.self, context: receivedAt))?.date",
-           "(try? response.headerFields.value(OriginationDate.self, context: receivedAt))?.date"
-           " ?? (response.headerFields[.date] == nil ? nil : Date.distantPast)"),
+    Mutant("waitzero", O, "try? response?.retryAfterDelay(receivedAt: Date())", "response.map { _ in Duration.zero }"),
+    # A Retry-After date on a response without a Date field, or with one that doesn't parse,
+    # measured from long ago rather than from when the response arrived.
+    Mutant("receivedlongago", O, "Date()", "Date.distantPast"),
     # The request
     Mutant("nocontenttype", A, 'request.headerFields[.contentType] = "application/json"', "_ = 0", mode="stmt"),
     Mutant("noaccept", A, 'request.headerFields[.accept] = "application/json"', "_ = 0", mode="stmt"),

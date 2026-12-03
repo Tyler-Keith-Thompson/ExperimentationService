@@ -37,6 +37,11 @@
       "OFREPVendorTests/clientConfiguration()"
     ]
   },
+  "restserviceuseragent": {
+    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
+      "OFREPVendorTests/noUserAgent()"
+    ]
+  },
   "namedropped": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorTests/fixtureThroughClient()",
@@ -382,21 +387,11 @@
       "OFREPVendorPollingTests/serverRetryAfter()"
     ]
   },
-  "retryafterignoresdate": {
-    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
-      "OFREPVendorRetryAfterTests/retryAfterDateCountsFromDateField()"
-    ]
-  },
-  "retryafternolocalclock": {
+  "receivedlongago": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)",
       "OFREPVendorRetryAfterTests/retryAfterDateWithMalformedDateFieldCountsFromLocalClock()",
       "OFREPVendorRetryAfterTests/retryAfterDateWithoutDateFieldCountsFromLocalClock()"
-    ]
-  },
-  "malformeddatenotlocal": {
-    "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
-      "OFREPVendorRetryAfterTests/retryAfterDateWithMalformedDateFieldCountsFromLocalClock()"
     ]
   },
   "nocontenttype": {
@@ -580,7 +575,6 @@
       "OFREPVendorContextFailureTests/transportFailureRefetchedAfterMaxAge()",
       "OFREPVendorContextTests/answersForAnotherContext()",
       "OFREPVendorContextTests/failedFetchIsThatContextsAlone()",
-      "OFREPVendorContextTests/prepareAgedOwnContextInBackground()",
       "OFREPVendorContextTests/prepareJoinsResolveStartedFetch()",
       "OFREPVendorContextTests/prepareOwnContext()",
       "OFREPVendorContextTests/preparedContextNotFetchedAgain()",

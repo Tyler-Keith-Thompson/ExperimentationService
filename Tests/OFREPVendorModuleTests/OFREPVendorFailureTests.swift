@@ -242,6 +242,38 @@ struct OFREPVendorFailureTests {
         #expect(actual.status == expectedStatus)
     }
 
+    @Test("A status outside 100 through 599 fails with serverError, as RESTService throws it as a 500", arguments: [0, 99, 600, 999])
+    func outOfRangeStatuses(code: Int) async throws {
+        let baseURL = try #require(URL(string: "https://flags.example.com"))
+        let endpoint = try #require(URL(string: "https://flags.example.com/ofrep/v1/evaluate/flags"))
+        let transport = MockRESTServiceTransport()
+        given(transport).send(.any, body: .any).willReturn(
+            RESTServiceResponse(data: Data(#"{"flags": []}"#.utf8), response: HTTPResponse(status: .init(code: code)), url: endpoint)
+        )
+        let expectedFailure: OFREPVendor.Failure? = .serverError
+        let expectedStatus = OFREPVendor.Status.failed(.serverError)
+
+        let actual = await withTestContainer {
+            Container.RESTService.useProduction()
+            Container.RESTServiceLogger.useProduction()
+            Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { _ in transport }
+            Container.ofrepVendorClock.register { AnyClock(TestClock()) }
+            let sut = OFREPVendor(baseURL: baseURL)
+            let thrown: OFREPVendor.Failure?
+            do {
+                try await sut.refresh().execute()
+                thrown = nil
+            } catch {
+                thrown = error as? OFREPVendor.Failure
+            }
+            return (failure: thrown, status: sut.status)
+        }
+
+        #expect(actual.failure == expectedFailure)
+        #expect(actual.status == expectedStatus)
+    }
+
     @Test("A status RESTService returns that is neither 2xx nor 304 fails with unexpectedStatus", arguments: [199, 301, 307, 399])
     func unexpectedReturnedStatuses(code: Int) async throws {
         let baseURL = try #require(URL(string: "https://flags.example.com"))

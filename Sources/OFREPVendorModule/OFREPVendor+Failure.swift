@@ -7,7 +7,7 @@ extension OFREPVendor {
         case unauthorized
         /// The server asked for fewer requests (429).
         case rateLimited
-        /// The server failed to evaluate (a 5xx status).
+        /// The server failed to evaluate (a 5xx status, or one outside 100 through 599).
         case serverError
         /// The server answered with a status OFREP doesn't give, such as 404 for a URL that
         /// isn't an OFREP server's.
