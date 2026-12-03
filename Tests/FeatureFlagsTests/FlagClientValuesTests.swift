@@ -97,6 +97,39 @@ struct FlagClientValuesTests {
         #expect(actual == expected)
     }
 
+    @Test("Cancelling the listening task cancels its reading of the vendor's changes")
+    func cancellingStopsReadingChanges() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let (changes, changesContinuation) = AsyncStream.makeStream(of: String.self)
+        let readingEndedByCancellation = SingleValueSubject<Bool>()
+        changesContinuation.onTermination = { termination in
+            if case .cancelled = termination {
+                try? readingEndedByCancellation.send(true)
+            } else {
+                try? readingEndedByCancellation.send(false)
+            }
+        }
+        let vendor = MockVendor()
+        given(vendor)
+            .name.willReturn("MockVendor")
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+        let sut = FlagClient(vendor: vendor)
+        let firstValueReceived = SingleValueSubject<Void>()
+        let listener = Task {
+            for try await _ in sut.values(of: flag) {
+                try? firstValueReceived.send()
+            }
+        }
+        try await firstValueReceived.execute()
+        let expected = true
+
+        listener.cancel()
+        let actual = try await readingEndedByCancellation.execute()
+
+        #expect(actual == expected)
+    }
+
     @Test("A change to another key doesn't resolve the flag again")
     func otherKeyIgnored() async throws {
         let flag = FeatureFlag("limit", default: 0)

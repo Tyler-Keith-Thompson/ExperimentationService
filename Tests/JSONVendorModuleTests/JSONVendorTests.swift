@@ -1,6 +1,8 @@
 // Each test is self-contained: it builds its own values and states its own expectations, so it
 // can be copied into another file and still run. Nothing here is shared but the imports and the
-// fixture file, Fixtures/flags.json.
+// fixture file, Fixtures/flags.json. A test finds it through the Fixtures directory and appends the
+// file name, as WASI's Foundation drops the file name's last character from a lookup that names a
+// subdirectory.
 //
 // No test sleeps. A test that counts what a reload reports makes its iterator over `changes`,
 // which subscribes it, before reloading; it then reloads once more with a document that changes
@@ -46,7 +48,8 @@ struct JSONVendorTests {
 
     @Test("The fixture file's values decode, each as its JSON shape", .tags(.fixture))
     func fixtureValues() throws {
-        let url = try #require(Bundle.module.url(forResource: "flags", withExtension: "json", subdirectory: "Fixtures"))
+        let url = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+            .appending(path: "flags.json")
         let document = try Data(contentsOf: url)
         let expected: [String: FlagValue] = [
             "new-checkout": .bool(true),
@@ -69,7 +72,8 @@ struct JSONVendorTests {
 
     @Test("Typed flags and an experiment resolve from the fixture file through a client", .tags(.fixture))
     func fixtureThroughClient() throws {
-        let url = try #require(Bundle.module.url(forResource: "flags", withExtension: "json", subdirectory: "Fixtures"))
+        let url = try #require(Bundle.module.url(forResource: "Fixtures", withExtension: nil))
+            .appending(path: "flags.json")
         let sut = FlagClient(vendor: try JSONVendor(Data(contentsOf: url), name: "bundled"))
         let expectedCheckout = FlagEvaluation(value: true, reason: .resolved(by: "bundled"))
         let expectedLimit = FlagEvaluation(value: 3, reason: .resolved(by: "bundled"))

@@ -23,6 +23,9 @@ struct FlagClientStreamCompositionTests {
         case variant(CheckoutLayout)
     }
 
+    // swift-async-algorithms' `merge` traps on WASI: its first Deque crashes there (Merge.swift in
+    // FeatureFlags says why), so this test runs everywhere else.
+    #if !os(WASI)
     @Test("merge interleaves a flag's values, a breaker's states and an experiment's variants")
     func mergesTheThreeStreams() async throws {
         let flag = FeatureFlag("new-checkout", default: false)
@@ -52,6 +55,7 @@ struct FlagClientStreamCompositionTests {
         #expect(actualFirst == expectedFirst)
         #expect(actualAfterTrip == expectedAfterTrip)
     }
+    #endif
 
     @Test("eraseToAnyAsyncSequence erases a flag's values and keeps them")
     func erasesValues() async throws {

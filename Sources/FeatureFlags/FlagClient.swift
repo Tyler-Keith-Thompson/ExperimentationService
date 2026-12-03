@@ -211,36 +211,34 @@ public struct FlagClient: Sendable {
         in context: EvaluationContext
     ) -> some AsyncSequence<FlagEvaluation<Value>, any Error> & Sendable {
         // Afluent has no operator to put one sequence after another or to interleave several, so
-        // `chain` and `merge` come from swift-async-algorithms. The result is Sendable, so callers
-        // can pass it to those operators in turn: `Deferred` holds only a `@Sendable` closure.
-        // `Deferred` needs a Sendable upstream, which the `AsyncIteratorSequence` over each
-        // `changes` iterator is, because an `AnyAsyncSequence`'s iterator is Sendable.
+        // `chain` comes from swift-async-algorithms and `Merge` from this module (Merge.swift says
+        // why). The result is Sendable, so callers can pass it to other operators in turn:
+        // `Deferred` holds only a `@Sendable` closure. `Deferred` needs a Sendable upstream, which
+        // the `AsyncIteratorSequence` over each `changes` iterator is, because an
+        // `AnyAsyncSequence`'s iterator is Sendable.
         Deferred {
             // Listen to every source before resolving the current value, so a change made in
-            // between is heard. `merge` takes at most three sequences and there may be any number
-            // of vendors, so each vendor's changes join the stores' in one more pairwise merge,
-            // erased so the fold has one type.
-            let vendorChanges = vendors.map { AsyncIteratorSequence($0.changes.makeAsyncIterator()) }
-            let overrideChanges = AsyncIteratorSequence(overrides.changes.makeAsyncIterator())
+            // between is heard. Each source is erased, so the merge takes any number of vendors.
+            let vendorChanges = vendors.map { AsyncIteratorSequence($0.changes.makeAsyncIterator()).eraseToAnyAsyncSequence() }
+            let overrideChanges = AsyncIteratorSequence(overrides.changes.makeAsyncIterator()).eraseToAnyAsyncSequence()
             // A lock is a subject's own, so another subject's lock of the same flag wakes nothing.
             let targetingKey = context.targetingKey
             let lockChanges = AsyncIteratorSequence(locks.changes.makeAsyncIterator())
                 .filter { $0.targetingKey == targetingKey }
                 .map(\.flagKey)
+                .eraseToAnyAsyncSequence()
             let breakerChanges = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())
-            let keyChanges = vendorChanges.reduce(merge(overrideChanges, lockChanges).eraseToAnyAsyncSequence()) {
-                merge($0, $1).eraseToAnyAsyncSequence()
-            }
             // A guarding breaker's vendor flag is resolved through the vendors, so its key's
             // changes wake the stream as the flag's own do.
             let keys = Set([flag.key] + flag.guards.compactMap(\.breaker.vendorKey))
             let breakerNames = Set(flag.guards.map(\.breaker.name))
+            let keyChanges = Merge(vendorChanges + [overrideChanges, lockChanges]).filter { keys.contains($0) }
             return chain(
                 Just(evaluation(of: flag, in: context)),
-                merge(
-                    keyChanges.filter { keys.contains($0) },
-                    breakerChanges.filter { breakerNames.contains($0) }
-                )
+                Merge([
+                    keyChanges.eraseToAnyAsyncSequence(),
+                    breakerChanges.filter { breakerNames.contains($0) }.eraseToAnyAsyncSequence()
+                ])
                 .map { _ in evaluation(of: flag, in: context) }
             )
         }

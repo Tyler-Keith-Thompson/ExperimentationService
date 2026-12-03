@@ -114,16 +114,11 @@ NON_WASI_PACKAGES = []
 # FeatureFlagsTraffluent: Traffluent's Trackers runs its intake on `.globalQueue`, Afluent's
 # QueueExecutor, which exists only where Dispatch does ("type '(any TaskExecutor)?' has no member
 # 'globalQueue'" in Trackers/Intake.swift).
-# The test targets of the modules that do build: FlagClient's streams merge vendors' changes with
-# AsyncAlgorithms' `merge`, whose first Deque traps on WASI ("signature_mismatch:
-# _swift_stdlib_immortalize" under DequeModule's `_emptyDequeStorage`). swift-collections 1.7.6
-# made that storage immortal through the runtime's `_swift_stdlib_immortalize`, and Swift 6.4.3's
-# WebAssembly runtime defines it with another signature than RuntimeShims.h declares, so every
-# target whose tests read a FlagClient or vendor stream crashes. When they come back they need
-# TimeLimitOnWASI.swift (docs/agents/wasm.md), since their suites await subjects under .timeLimit.
+# ExperimentationServiceTests: the README and article examples, which send through RESTService and
+# RESTServiceURLSession (OFREPVendorModule's reason above).
 NON_WASI_TARGETS = [
     "OFREPVendorModule", "OFREPVendorModuleTests", "FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests",
-    "FeatureFlagsTests", "JSONVendorModuleTests", "FeatureFlagsTestingTests", f"{PROJECT}Tests",
+    f"{PROJECT}Tests",
 ]
 
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by

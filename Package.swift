@@ -41,7 +41,7 @@ func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { [] }
 
 // The targets the WebAssembly test run doesn't build (NON_WASI_TARGETS in scripts/modules.py):
 // with wasiTests set the package leaves them out, with their products.
-let nonWASITargets: Set<String> = wasiTests == nil ? [] : ["OFREPVendorModule", "OFREPVendorModuleTests", "FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests", "FeatureFlagsTests", "JSONVendorModuleTests", "FeatureFlagsTestingTests", "ExperimentationServiceTests"]
+let nonWASITargets: Set<String> = wasiTests == nil ? [] : ["OFREPVendorModule", "OFREPVendorModuleTests", "FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests", "ExperimentationServiceTests"]
 
 // Typed arrays of their own: as one `Package(...)` expression, a large manifest is too big for
 // the type checker.

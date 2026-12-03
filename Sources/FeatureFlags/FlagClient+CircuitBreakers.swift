@@ -86,11 +86,11 @@ extension FlagClient {
             let nameChanges = AsyncIteratorSequence(breakers.changes.makeAsyncIterator())
                 .filter { $0 == breaker.name }
             let vendorKeyChanges = (breaker.vendorKey == nil ? [] : vendors).map { vendor in
-                AsyncIteratorSequence(vendor.changes.makeAsyncIterator()).filter { $0 == breaker.vendorKey }
+                AsyncIteratorSequence(vendor.changes.makeAsyncIterator())
+                    .filter { $0 == breaker.vendorKey }
+                    .eraseToAnyAsyncSequence()
             }
-            let changes = vendorKeyChanges.reduce(nameChanges.eraseToAnyAsyncSequence()) {
-                merge($0, $1).eraseToAnyAsyncSequence()
-            }
+            let changes = Merge([nameChanges.eraseToAnyAsyncSequence()] + vendorKeyChanges)
             return chain(
                 Just(state(of: breaker, in: context)),
                 changes.map { _ in state(of: breaker, in: context) }

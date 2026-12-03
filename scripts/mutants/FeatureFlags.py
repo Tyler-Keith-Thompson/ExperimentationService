@@ -25,6 +25,7 @@ B = "InMemoryCircuitBreakerStore.swift"
 K = "CircuitBreaker.swift"
 XR = "FlagClient+Exposures.swift"
 XE = "Exposure.swift"
+M = "Merge.swift"
 
 # The whole throw statement of FlagValue's init(from:), as it spans lines.
 NO_SHAPE_THROW = """throw DecodingError.dataCorruptedError(
@@ -179,8 +180,8 @@ MUTANTS = [
     # writes one more `vendors` in front of the original, which nth=25 then is.
     Mutant("valuesfirstvendoronly", C, "vendors", "Array(vendors.prefix(1))", nth=24),
     Mutant("valueslastvendoronly", C, "vendors", "Array(vendors.suffix(1))", nth=25),
-    Mutant("valuesfolddropsvendor", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$0"),
-    Mutant("valuesfolddropsstores", C, "merge($0, $1).eraseToAnyAsyncSequence()", "$1.eraseToAnyAsyncSequence()"),
+    Mutant("valuesmergedropsvendors", C, "vendorChanges + [overrideChanges, lockChanges]", "[overrideChanges, lockChanges]"),
+    Mutant("valuesmergedropsstores", C, "vendorChanges + [overrideChanges, lockChanges]", "vendorChanges"),
     # FlagClient's overrides
     Mutant("clientdropsoverrides", C, "self.overrides = overrides", "self.overrides = InMemoryOverrideStore()", mode="stmt"),
     Mutant("overrideignored", C, "overrides.value(forKey: flag.key)", "nil"),
@@ -374,8 +375,9 @@ MUTANTS = [
            "(breaker.vendorKey == nil ? [] : Array(vendors.prefix(1)))"),
     Mutant("statesanyvendorkey", R, "$0 == breaker.vendorKey", "true"),
     Mutant("statesnovendorkey", R, "$0 == breaker.vendorKey", "false"),
-    Mutant("statesfolddropsvendor", R, "merge($0, $1).eraseToAnyAsyncSequence()", "$0"),
-    Mutant("statesfolddropsname", R, "merge($0, $1).eraseToAnyAsyncSequence()", "$1.eraseToAnyAsyncSequence()"),
+    Mutant("statesmergedropsvendors", R, "[nameChanges.eraseToAnyAsyncSequence()] + vendorKeyChanges",
+           "[nameChanges.eraseToAnyAsyncSequence()]"),
+    Mutant("statesmergedropsname", R, "[nameChanges.eraseToAnyAsyncSequence()] + vendorKeyChanges", "vendorKeyChanges"),
     Mutant("statesinitialreset", R, "Just(state(of: breaker, in: context))", "Just(CircuitBreaker.State.reset)"),
     Mutant("statesinitialignorescontext", R, "Just(state(of: breaker, in: context))", "Just(state(of: breaker))"),
     Mutant("stateschangeisreset", R, "changes.map { _ in state(of: breaker, in: context) }",
@@ -494,4 +496,16 @@ MUTANTS = [
     Mutant("exposuremismatchisfailure", XE, ".typeMismatch", ".vendorNotReady", nth=1),
     Mutant("exposurefailureisnotready", XE, ".vendorFailure", ".vendorNotReady", nth=1),
     Mutant("exposurenotreadyisfailure", XE, ".vendorNotReady", ".vendorFailure", nth=1),
+    # Merge, which interleaves a stream's sources. mergeneverends comes before
+    # mergeswallowserror, whose copy of `continuation.finish()` would otherwise make the original
+    # nth=1. A mutant that leaves a base read, or the stream open, makes the tests wait for an end
+    # that never comes, so mergeneverends, mergeneverstarts and mergenevercancels are caught by the
+    # suites' time limit, a minute each. On WASI, where TimeLimitOnWASI turns the limit off, those
+    # tests would hang instead; `just mutate` doesn't run there.
+    Mutant("mergedropselements", M, "continuation.yield(element)", "_ = element", mode="stmt"),
+    Mutant("mergeneverends", M, "continuation.finish()", "_ = continuation", mode="stmt"),
+    Mutant("mergeswallowserror", M, "continuation.finish(throwing: error)", "continuation.finish()", mode="stmt"),
+    Mutant("mergeerrornotfinished", M, "continuation.finish(throwing: error)", "_ = error", mode="stmt"),
+    Mutant("mergenevercancels", M, "continuation.onTermination = { _ in reading.cancel() }", "_ = reading", mode="stmt"),
+    Mutant("mergeneverstarts", M, "try? handlerSet.send()", "_ = handlerSet", mode="stmt"),
 ]
