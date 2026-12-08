@@ -46,16 +46,4 @@ struct LockingInAValueArticleTests {
         #expect(actualStored == expectedLock)
         #expect(actualAfterChange == expectedValue)
     }
-
-    @Test("A client given saved locks answers with them over its vendor")
-    func savedLocks() {
-        let vendor = StaticVendor(["checkout-layout": .string("stepped")])
-        let saved = InMemoryLockStore([LockKey(flagKey: "checkout-layout"): .value(.string("single-page"))])
-        let client = FlagClient(vendor: vendor, locks: saved)
-        let expected = "single-page"
-
-        let actual = client.value(of: FeatureFlag("checkout-layout", default: "classic"))
-
-        #expect(actual == expected)
-    }
 }

@@ -9,7 +9,7 @@ import Mockable
 /// for reason ``FlagEvaluation/Reason/locked``. So two subjects evaluated through one client never
 /// see each other's locks. The store holds ``LockedValue``s, as it can't know a flag's type;
 /// ``FlagClient/lock(_:in:)`` captures them. ``InMemoryLockStore`` keeps its locks for the life of
-/// the process; conform a type of your own to keep them across launches.
+/// the process, so a relaunch starts with none.
 @Mockable
 public protocol LockStore: Sendable {
     /// The key of each lock updated or removed, as it changes.

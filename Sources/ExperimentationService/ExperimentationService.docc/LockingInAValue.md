@@ -77,20 +77,11 @@ Overrides and circuit breakers still rank above a lock. A flag is never locked a
 and a tripped breaker's off value replaces the locked value only while the breaker stays tripped.
 <doc:Precedence> has the full order.
 
-## Keep locks across launches
+## Where locks live
 
 ``/FeatureFlags/InMemoryLockStore`` is the store a client has unless it is given another, and it
-keeps its locks for the life of the process. To keep a feature's value across launches, conform a
-type of your own to ``/FeatureFlags/LockStore`` and give it to the client, or start an
-`InMemoryLockStore` with the locks you saved:
-
-```swift
-let vendor = StaticVendor(["checkout-layout": .string("stepped")])
-let saved = InMemoryLockStore([LockKey(flagKey: "checkout-layout"): .value(.string("single-page"))])
-let client = FlagClient(vendor: vendor, locks: saved)
-
-client.value(of: FeatureFlag("checkout-layout", default: "classic"))  // "single-page"
-```
+keeps its locks for the life of the process: a relaunched app starts with none. The store is
+pluggable: a client takes any ``/FeatureFlags/LockStore`` through its `locks` argument.
 
 A store reports the ``/FeatureFlags/LockKey`` of each lock it updates or removes through
 ``/FeatureFlags/LockStore/changes``, which is how a client's streams hear about them. A stream
