@@ -159,18 +159,34 @@ def cache_file():
     return root / "building-blocks" / f"{OWNER}.txt"
 
 
+def cached(cache, max_age=None):
+    """The cache's text, or None when it is missing, unreadable, or older than `max_age` seconds."""
+    try:
+        if max_age is not None and time.time() - cache.stat().st_mtime >= max_age:
+            return None
+        return cache.read_text()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
 def hook():
     """The listing for a starting session: the cache while it is fresh, else GitHub's answer (which
     refreshes the cache), else the cache however old, else nothing."""
     cache = cache_file()
-    if cache.is_file() and time.time() - cache.stat().st_mtime < CACHE_HOURS * 3600:
-        return cache.read_text()
+    saved = cached(cache, max_age=CACHE_HOURS * 3600)
+    if saved is not None:
+        return saved
     try:
         fresh = listing(repositories())
     except (DiscoveryError, json.JSONDecodeError, KeyError, TypeError):
-        return cache.read_text() if cache.is_file() else ""
-    cache.parent.mkdir(parents=True, exist_ok=True)
-    cache.write_text(fresh)
+        return cached(cache) or ""
+    # Saving is best-effort: an unwritable cache costs the next session a fetch, while raising here
+    # would lose this session's listing.
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        cache.write_text(fresh)
+    except OSError:
+        pass
     return fresh
 
 

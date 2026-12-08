@@ -12,7 +12,7 @@ swift_library(
     # Tests are found through metadata the linker would otherwise drop, since nothing
     # references them by name.
     alwayslink = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     data = glob(["__Snapshots__/**"], allow_empty = True),
     module_name = "FeatureFlagsDebugDrawerTests",
     tags = ["debug-only"],
@@ -81,10 +81,12 @@ swift_test(
 
 # The generated Xcode project: a real .xctest bundle (an MH_BUNDLE), which is what Xcode's test
 # runner loads. `manual` keeps it out of `bazel test //...`; it runs through xcodebuild, so it
-# is only for Xcode. XCTest refuses exit tests in a sandboxed host, hence `no-sandbox`.
+# is only for Xcode. XCTest refuses exit tests in a sandboxed host, hence `no-sandbox`. The
+# runner leaves the result bundle as one archive, tests.xcresult.zip (tools/BUILD.bazel).
 macos_unit_test(
     name = "FeatureFlagsDebugDrawerTestsBundle",
     bundle_name = "FeatureFlagsDebugDrawerTests",
+    runner = "//tools:macos_test_runner",
     size = "small",
     minimum_os_version = "15.0",
     tags = ["manual", "no-sandbox"],

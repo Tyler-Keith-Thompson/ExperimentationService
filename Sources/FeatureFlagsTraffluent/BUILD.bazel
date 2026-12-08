@@ -6,7 +6,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 # TrackerExposureReporter and FlagExposed: a FlagClient's exposures tracked through a Traffluent tracker as typed events, each run of equal exposures sent once. Not in the umbrella.
 swift_library(
     name = "FeatureFlagsTraffluent",
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTraffluent",
     deps = [
         "//Sources/FeatureFlags",

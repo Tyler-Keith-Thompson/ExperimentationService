@@ -79,7 +79,18 @@ _generated_source_test = rule(
     test = True,
 )
 
-def generated_swift_source(name, generator, srcs = [], outs = [], tags = []):
+# Every Apple OS, as APPLE_OSES in scripts/modules.py: a Mac building for any of them runs the
+# generator.
+_APPLE_ONLY = select({
+    "@platforms//os:macos": [],
+    "@platforms//os:ios": [],
+    "@platforms//os:tvos": [],
+    "@platforms//os:watchos": [],
+    "@platforms//os:visionos": [],
+    "//conditions:default": ["@platforms//:incompatible"],
+})
+
+def generated_swift_source(name, generator, srcs = [], outs = [], apple_only = False, tags = []):
     """Sources written by `generator`, and `name`_test, comparing them with their copies under Generated/.
 
     With no `outs`, the generator writes one source, `name`.swift, to standard output, checked in
@@ -92,8 +103,12 @@ def generated_swift_source(name, generator, srcs = [], outs = [], tags = []):
       generator: An executable that writes the sources.
       srcs: Files the generator reads, passed to it as arguments (their paths from the workspace root).
       outs: The names of the sources, without `.swift`, when there are several.
+      apple_only: Whether the generator runs on a Mac alone. The genrule, the sources and the test
+        are then incompatible off Apple OSes, where the target compiles the checked-in copies
+        (APPLE_ONLY_GENERATED_SOURCES in scripts/modules.py).
       tags: Tags for the test.
     """
+    compatible = _APPLE_ONLY if apple_only else []
     if outs:
         files = [name + "/" + out + ".swift" for out in outs]
         cmd = "$(execpath {}) $(OUTS) -- $(SRCS)".format(generator)
@@ -107,11 +122,13 @@ def generated_swift_source(name, generator, srcs = [], outs = [], tags = []):
         srcs = srcs,
         outs = files,
         cmd = cmd,
+        target_compatible_with = compatible,
         tools = [generator],
     )
     _generated_swift_sources(
         name = name,
         generated = ":" + name + "_generator",
+        target_compatible_with = compatible,
     )
     _generated_source_test(
         name = name + "_test",
@@ -119,4 +136,5 @@ def generated_swift_source(name, generator, srcs = [], outs = [], tags = []):
         checked_in = checked_in,
         generated = ":" + name,
         tags = tags,
+        target_compatible_with = compatible,
     )

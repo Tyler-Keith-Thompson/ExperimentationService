@@ -2,9 +2,10 @@ load("//tools:swift_rules.bzl", "swift_library")
 
 exports_files(["Info.plist"])
 
-# The host apps' code, which tools/tvos:test_host and tools/visionos:test_host bundle: one app for
-# both, as neither needs anything of its own. tvOS and visionOS only, so `bazel build //...` builds
-# it through those hosts alone.
+# The host apps' code, which tools/watchos:test_host, tools/tvos:test_host and
+# tools/visionos:test_host bundle: one app for all three, which on watchOS also shows the views
+# ViewInspector hosts. watchOS, tvOS and visionOS only, so `bazel build //...` builds it through
+# those hosts alone.
 swift_library(
     name = "TestHostLibrary",
     testonly = True,
@@ -13,6 +14,7 @@ swift_library(
     target_compatible_with = select({
         "@platforms//os:tvos": [],
         "@platforms//os:visionos": [],
+        "@platforms//os:watchos": [],
         "//conditions:default": ["@platforms//:incompatible"],
     }),
     visibility = ["//visibility:public"],

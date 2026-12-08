@@ -8,6 +8,9 @@ replaces the previous ones in every other file that names them (`SWIFT_SITES`), 
 in `tools/swift_version.bzl`. Never edit a version in those files by hand. `just template-update`
 keeps the project's versions, and says when the template's have passed them.
 `just wasi-test` builds with `SWIFT_TOOLCHAIN` and its WebAssembly SDK.
+`just android` builds with `SWIFT_TOOLCHAIN` and its Swift SDK for Android.
+CI's Android job checks that SDK against `ANDROID_SDK_SHA256` in `Android.yml`: set it to the new
+release's checksum (swift.org's install page lists it), or the job fails.
 CI needs a `swift-bazel` image of the new version, published from the project template's
 `ci-image/build.sh`.
 

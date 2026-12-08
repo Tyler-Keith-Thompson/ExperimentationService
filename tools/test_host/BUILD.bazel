@@ -5,7 +5,9 @@ load("//tools/apple_simulator:test_runner.bzl", "apple_simulator_test_runner")
 # The runner every generated ios_unit_test names, which runs it inside the host below. Not
 # rules_apple's default, which hands a --test_filter to XCTest alone, so a filter matched no Swift
 # Testing test. The device and runtime are .bazelrc's --ios_simulator_device and
-# --ios_simulator_version, as `just run` boots.
+# --ios_simulator_version, as `just run` boots. A project whose .bazelrc names no device sets
+# `device_type = "iPhone 16 Pro"` (any `xcrun simctl list devicetypes` name) here instead, or
+# analysis of every simulator test fails.
 apple_simulator_test_runner(
     name = "runner",
     platform = "ios",

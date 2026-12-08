@@ -6,7 +6,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 # JSONVendor: a vendor that answers from a JSON document of flag values, a bundled file or bytes the app downloads, and reports the keys a reload changes.
 swift_library(
     name = "JSONVendorModule",
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "JSONVendorModule",
     deps = [
         "//Sources/FeatureFlags",

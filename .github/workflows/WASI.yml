@@ -1,8 +1,9 @@
 name: WASI
 
 # SwiftPM's tests of the package on wasm32-wasi under wasmtime, a 32-bit `Int`, through
-# scripts/wasi_test.py (`just wasi-test` locally): every test target in groups, then each
-# executable in WASI_EXECUTABLES, and those again in release. CI calls it on every branch but main,
+# scripts/wasi_test.py (`just wasi-test` locally): every test target in groups, then each library
+# module no test target reaches compiled alone, then each executable in WASI_EXECUTABLES, and those
+# again in release. CI calls it on every branch but main,
 # and Release before it releases. Bazel never builds for WASI, so this is SwiftPM's alone.
 on:
   workflow_dispatch:

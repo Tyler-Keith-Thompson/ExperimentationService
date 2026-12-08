@@ -16,12 +16,15 @@ let package = Package(
         .package(name: "ExperimentationService", path: "../.."),
     ],
     targets: [
-        // JNI's types come from the SDK's `jni` module (the NDK's jni.h).
+        // JNI's types come from the SDK's `jni` module (the NDK's jni.h). OFREPVendorModule is
+        // here so CI's Android build (Android.yml) compiles it, though the app reads its flag
+        // through a JSONVendor alone.
         .target(
             name: "ExperimentationServiceAndroid",
             dependencies: [
                 .product(name: "FeatureFlags", package: "ExperimentationService"),
                 .product(name: "JSONVendorModule", package: "ExperimentationService"),
+                .product(name: "OFREPVendorModule", package: "ExperimentationService"),
             ]
         ),
     ]

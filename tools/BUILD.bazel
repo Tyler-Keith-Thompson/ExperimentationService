@@ -1,6 +1,27 @@
 # First-party Swift rule wrappers; see swift_rules.bzl.
 
+load("@rules_apple//apple/testing/default_runner:macos_test_runner.bzl", "macos_test_runner")
+load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load(":python_test.bzl", "python_test")
+
+# The runner every generated <Module>TestsBundle names (scripts/modules.py): rules_apple's default,
+# whose post_action leaves the result bundle as one archive, tests.xcresult.zip, in the test's
+# undeclared outputs (archive_result_bundle.sh says why). The post_action leaves the test's status
+# alone. `manual`: the runner needs the Mac tools toolchain, which a Linux `bazel build //...`
+# can't resolve.
+macos_test_runner(
+    name = "macos_test_runner",
+    post_action = ":archive_result_bundle",
+    post_action_determines_exit_code = False,
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)
+
+sh_binary(
+    name = "archive_result_bundle",
+    srcs = ["archive_result_bundle.sh"],
+    visibility = ["//visibility:public"],
+)
 
 # tools/bazel's daily sweep of stale output bases (tools/sweep-output-bases).
 python_test(

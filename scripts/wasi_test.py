@@ -4,7 +4,7 @@
 
     python3 scripts/wasi_test.py                     # every test target, debug
     python3 scripts/wasi_test.py -c release          # every test target, release
-    python3 scripts/wasi_test.py --targets GreetingsTests
+    python3 scripts/wasi_test.py --targets <Module>Tests
     python3 scripts/wasi_test.py --executables       # WASI_EXECUTABLES alone, no test targets
     python3 scripts/wasi_test.py --executables Name -c release
 
@@ -17,10 +17,13 @@ pass wasmtime's limit of a million functions, so the targets run in groups of `-
 Package.swift then declares only its test targets and leaves out each test file with an exit test
 (WASI cannot start a child process). Builds go to .build/wasm, logs to .build/wasm/logs.
 
-After the groups, each executable in WASI_EXECUTABLES (scripts/modules.py) is built alone
+After the groups, each library module that no test target of the run reaches (every one of its
+tests in NON_WASI_TARGETS, the module itself left in) is compiled alone (`--target`), without
+tests, so a compile break there still fails the run. Then each executable in WASI_EXECUTABLES (scripts/modules.py) is built alone
 (`--product`) and run under wasmtime, and fails when its standard output or exit status differs
 from the table's or it runs past EXECUTABLE_TIMEOUT seconds. `--executables` runs only those (every
-row, or the comma-separated names given), and `--targets` only the test targets it names.
+row, or the comma-separated names given), and `--targets` only the test targets it names; neither
+compiles the untested modules.
 
 The toolchain writes one `<Target>-test-runner.wasm` per test target, or, if older, one
 `<Project>PackageTests.xctest` for the group; each runs in turn. Without wasm tail calls,
@@ -47,16 +50,50 @@ SCRATCH = os.path.join(ROOT, ".build", "wasm")
 
 
 def all_targets():
-    """Every test target the WebAssembly run builds, performance ones included: all but those
-    NON_WASI_TARGETS leaves out."""
+    """Every test target the WebAssembly run builds, performance ones included: those Package.swift
+    declares (not the simulator-only or live ones) but those NON_WASI_TARGETS leaves out."""
     names = []
-    for name, _ in modules.TEST_TARGETS:
+    for name, _ in modules.package_tests():
         if name in modules.NON_WASI_TARGETS:
             continue
         names.append(name)
         if name in modules.PERFORMANCE_TESTS:
             names.append(modules.performance_target(name))
     return names
+
+
+def untested_modules(targets):
+    """The library modules the WebAssembly run would otherwise never compile: those NON_WASI_TARGETS
+    leaves in that no test target in `targets` depends on, directly or through other targets, in
+    MODULES order."""
+    graph = {name: deps for name, deps in [(m[0], m[3]) for m in modules.package_modules() + modules.MACROS]
+             + modules.package_tests() + [(modules.TEST_SUPPORT, modules.TEST_SUPPORT_DEPENDENCIES)]}
+    if modules.umbrella():
+        graph[modules.PROJECT] = [m[0] for m in modules.umbrella_modules()]
+    graph.update({modules.performance_target(name): graph[name] for name in modules.PERFORMANCE_TESTS if name in graph})
+    reached = set()
+    pending = [d for target in targets for d in graph.get(target, [])]
+    while pending:
+        name = pending.pop()
+        if name not in reached:
+            reached.add(name)
+            pending += graph.get(name, [])
+    return [m[0] for m in modules.library_modules() if m[0] not in modules.NON_WASI_TARGETS and m[0] not in reached]
+
+
+def build_untested_modules(args, env, logs, names):
+    """Compiles each module in `names` for wasm32-wasi, without tests; the names of those that failed."""
+    # Unset, the manifest declares every target, so `--target` finds the module.
+    env = {key: value for key, value in env.items() if key != f"{modules.PROJECT.upper()}_WASI_TESTS"}
+    failed = []
+    for name in names:
+        log = os.path.join(logs, f"{args.configuration}-{name}-build.log")
+        if run(swift_build(args, "--target", name), env, log, args.timeout) != 0:
+            print(f"{name} build FAILED: see .build/wasm/logs/{os.path.basename(log)}")
+            failed.append(name)
+        else:
+            print(f"{name}: compiled (no test target of the run reaches it)")
+    return failed
 
 
 # How long an executable in WASI_EXECUTABLES may run. A program that hangs on WASI fails here rather
@@ -212,6 +249,10 @@ def main():
     if left_out:
         print(f"NON_WASI_TARGETS in scripts/modules.py leaves out {', '.join(left_out)}: the WebAssembly run doesn't build them")
         return 2
+    live = [target for target in targets if target in modules.LIVE_TESTS]
+    if live:
+        print(f"LIVE_TESTS in scripts/modules.py lists {', '.join(live)}: Package.swift leaves live tests out, so the WebAssembly run doesn't build them")
+        return 2
     unknown = [target for target in targets if target not in all_targets()]
     if unknown:
         print(f"Unknown test targets: {', '.join(unknown)} (TEST_TARGETS in scripts/modules.py: {', '.join(all_targets())})")
@@ -233,8 +274,10 @@ def main():
         group = targets[start:start + args.group_size]
         env[f"{modules.PROJECT.upper()}_WASI_TESTS"] = ",".join(group)
         tag = f"{args.configuration}-{start // args.group_size:02}"
-        # Debug builds are testable already; a release one must be too, for `@testable import`.
-        testable = ["-Xswiftc", "-enable-testing"] if args.configuration == "release" else []
+        # Debug builds are testable and have Mockable's mocks already (MOCKING is defined for debug
+        # alone); a release one needs both, for `@testable import` and the suites' `Mock<Protocol>`s.
+        # Nothing ships from this build, so the mocks cost nothing.
+        testable = ["-Xswiftc", "-enable-testing", "-Xswiftc", "-DMOCKING"] if args.configuration == "release" else []
         if run(swift_build(args, "--build-tests", *testable), env, os.path.join(logs, tag + "-build.log"), args.timeout) != 0:
             print(f"{tag} build FAILED ({', '.join(group)}): see .build/wasm/logs/{tag}-build.log")
             failed.append(tag)
@@ -275,6 +318,9 @@ def main():
                 print("    trap: " + line[:300])
             if group_failed(lines):
                 failed.append(f"{tag} {name}")
+    # Only the whole run: --targets and --executables name what they run.
+    if not args.targets and args.executables is None:
+        failed += build_untested_modules(args, env, logs, untested_modules(targets))
     failed += run_executables(args, env, logs, executables)
     print("FAILED: " + ", ".join(failed) if failed else "All passed.")
     return 1 if failed else 0

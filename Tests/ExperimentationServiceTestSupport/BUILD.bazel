@@ -6,7 +6,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 swift_library(
     name = "ExperimentationServiceTestSupport",
     testonly = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "ExperimentationServiceTestSupport",
     visibility = ["//visibility:public"],
 )

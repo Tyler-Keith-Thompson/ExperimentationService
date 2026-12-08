@@ -16,7 +16,7 @@ Plugins/<Plugin>/                SwiftPM command plugins (PLUGINS in scripts/mod
 Tests/<Module>Tests/             One test target per module; Performance/ holds speed-reliant tests
 tools/test_host/                 The empty app every simulator test runs inside, so windows get a scene, and their runner
 tools/ui_test/                   The runner every UI test (`ios_ui_test`) takes, or its pre-action for one's own: it uninstalls the app first
-tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS)
+tools/watchos/                   The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS) and the hosted ones' app
 tools/tvos/                      The tvOS simulator tests' runner (TVOS_SIMULATOR_TESTS) and the hosted ones' app
 tools/visionos/                  The visionOS simulator tests' runner (VISIONOS_SIMULATOR_TESTS) and the hosted ones' app
 tools/apple_simulator/           The runner rule those take, the host apps' code, and the rule that builds the tests for devices
@@ -32,6 +32,7 @@ Android/                         The Android app: a Gradle and Kotlin shell; Swi
 tools/                           Bazel rule wrappers (warnings as errors, Swift 6 mode), DocC rules;
                                  tools/bazel (BuildBuddy, sweeping stale output bases)
 docs/agents/                     How-tos for one kind of change each, linked from below
+.github/workflows/Windows.yml    SwiftPM's tests on Windows, a job CI calls; `just windows` runs it alone
 .github/workflows/WASI.yml       SwiftPM's tests on wasm32-wasi, a job CI calls; `just wasi-test` runs them locally
 ```
 
@@ -55,6 +56,15 @@ the Swift runtime it loads and the NDK's libc++_shared.so into the APK. `just an
 APK; `just android-test` runs the instrumented tests (`Android/app/src/androidTest`) on an
 emulator. Neither runs under `just test`. `docs/agents/android.md` says how to install the SDKs and
 make the emulator.
+CI builds the Swift half alone (`.github/workflows/Android.yml`), on every branch but main; no
+emulator runs there, so the instrumented tests stay local.
+Windows builds and tests the package with SwiftPM alone, in `.github/workflows/Windows.yml`, a job
+CI runs on every branch but main and Release runs before it releases. Bazel never builds for
+Windows, since rules_swift's Windows support doesn't cover what the Bazel graph uses (the DocC
+rules, the mocks' build settings, the test runners), so `just test` checks nothing under
+`#if os(Windows)`. `just windows` runs the job on the committed HEAD from a Mac or Linux and waits
+for it. `NON_WINDOWS_PACKAGES` and `NON_WINDOWS_TARGETS` (`scripts/modules.py`) leave out what
+can't build there. `docs/agents/windows.md` has the rest.
 
 ### Module graph
 
@@ -87,10 +97,12 @@ Every shell command gets a timeout. macOS has no `timeout`; use
 | `just build` / `just test` | Build / test everything (debug) |
 | `bazel test //Tests/XTests` | One test target (`just test-one //Tests/XTests`) |
 | `just filter <pattern>` | Tests whose name matches |
+| `<VARIABLE>=… just live-test [bazel flags]` | The live tests (`LIVE_TESTS`), which reach real services with a credential from the environment; `just test` never runs them |
 | `just mutate <Module> [--all]` | Mutation testing through Bazel: every planted bug in `scripts/mutants/<Module>.py` must be caught; caught ones stay cached, pinned to their tests in `<Module>.pins.json` |
 | `just wasi-test [-c release] [--targets X,Y \| --executables [A,B]]` | SwiftPM tests on wasm32-wasi under wasmtime: a 32-bit `Int`; `--executables` runs `WASI_EXECUTABLES` alone |
 | `just examples-test`, `just example-ios` / `-mac` / `-visionos` / `-watchos`, `just examples` | The examples' tests (SwiftPM, in `Examples/`); build one Apple example app; every app, then the tests |
 | `just android`, `just android-test [--avd X]` | The Android app's debug APK; its instrumented tests on the one device `adb` lists, else on an emulator booted without a window |
+| `just windows` | The Windows CI job on the committed HEAD, through a `windows-check/` branch it deletes afterwards; its log when it fails |
 | `just test-release` | `--config=release`: builds and runs only the `XPerformanceTests` targets |
 | `just spm-test`, `just verify` | SwiftPM tests; both build systems |
 | `just modules` | Regenerate build files from `scripts/modules.py` |
@@ -130,9 +142,10 @@ Every shell command gets a timeout. macOS has no `timeout`; use
   (`scripts/modules.py`) runs in that simulator (`<Target>WatchSimulator`, `TVSimulator`,
   `VisionSimulator`) and is built and linked for its devices (`<Target>WatchDevice`, ...), under
   `just test` on a Mac with the runtime of Xcode's SDK for it installed; Linux skips both. Its exit
-  tests sit under `#if !os(iOS) && !os(watchOS) && !os(tvOS) && !os(visionOS)`. A tvOS or
-  visionOS test of code that needs a running app or a scene goes in `HOSTED_SIMULATOR_TESTS` too,
-  and runs inside `tools/<platform>:test_host`. `docs/agents/module-graph.md` has the rest.
+  tests sit under `#if !os(iOS) && !os(watchOS) && !os(tvOS) && !os(visionOS)`. A test of code
+  that needs a running app or a scene, or of views ViewInspector hosts, goes in
+  `HOSTED_SIMULATOR_TESTS` too, and runs inside `tools/<platform>:test_host`.
+  `docs/agents/module-graph.md` has the rest.
 
 ### 32-bit `Int` (WebAssembly)
 
@@ -167,11 +180,14 @@ one, built for macOS by Bazel and for every platform by SwiftPM.
   a protocol as that section says, in a module of its own below the views.
 - **View tests** use ViewInspector on the Mac: host the view (`ViewHosting.host`), act through
   `sut.inspection.inspect` (`tap`, `setInput`), then inspect what it shows. They run `@MainActor`
-  and `.serialized`. The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
+  and `.serialized`, without `withMainSerialExecutor`: `swift test` runs them too, in one process
+  with every other target (Tests, Deterministic concurrency). The view's `let inspection = Inspection<Self>()` and its `.onReceive` are the
   one hook production code carries for tests; the test target makes `Inspection` an
-  `InspectionEmissary`. To run them in the iOS simulator as well, widen their guard to
-  `#if os(macOS) || os(iOS)` and list the target in `SIMULATOR_TESTS`
-  (`docs/agents/module-graph.md`); the snapshot tests stay the Mac's.
+  `InspectionEmissary`. To run them in the simulators as well, guard them with
+  `#if canImport(ViewInspector)` and list the target in `SIMULATOR_TESTS` for iOS, and for watchOS,
+  tvOS and visionOS in their tables and `HOSTED_SIMULATOR_TESTS` (`docs/agents/module-graph.md`).
+  The snapshot tests stay the Mac's, and the simulator builds leave SnapshotTesting out. A
+  presentation macOS lacks (a full-screen cover) is tested under `#if !os(macOS)`.
 - **Snapshot tests** pin how each state renders, in light and dark: `ImageRenderer` draws the view
   in the color scheme the test sets, and `assertSnapshot` compares it with the reference in
   `__Snapshots__` beside the test (Bazel puts them in the test's runfiles). macOS doesn't scale
@@ -244,7 +260,7 @@ Watch for these:
 
 | Change | Run |
 |---|---|
-| Any library code | `bazel test` for every target in `bazel query 'rdeps(//Tests/..., //Sources/X)'`, then `just test-release` |
+| Any library code | `bazel test` for every target in `bazel query 'rdeps(//Tests/..., //Sources/X)'` but the live tests (`LIVE_TESTS`), then `just test-release`; `just live-test` when a live test's code changed |
 | `scripts/modules.py` | `just modules`, `just test` (which runs `//:package_swift_test`), `just spm` |
 | A view module, or anything a view draws with | `just test` (lint, view and snapshot tests); `just record-snapshots` if it should look different, then review the images; `just spm-test` |
 | Integer arithmetic that could overflow, or anything platform-conditional | `just wasi-test -c release --targets XTests` (a 32-bit `Int`) |
@@ -253,6 +269,7 @@ Watch for these:
 | `Benchmarks/`, or an API the benchmarks call | `cd Benchmarks && env -u TOOLCHAINS xcrun --toolchain default swift build -c release` |
 | `Examples/`, or an API the examples call | `just examples-test`, then each `just example-*` the change touches (`just examples` for all) |
 | `Android/`, `scripts/android.py`, or an API the app calls | `just android-test` (needs the Android SDK and an emulator; say so when they aren't installed) |
+| Code under `#if os(Windows)`, `NON_WINDOWS_PACKAGES`, `NON_WINDOWS_TARGETS` or `.github/workflows/Windows.yml` | `just windows`, after committing |
 | A change meant to be faster | `just bench-simulated-compare --target <Module>Benchmarks`, not `just bench-compare` |
 
 ### Pushing
@@ -358,8 +375,16 @@ library with none of that can skip this section.
   `expected…` and `actual`. Where the call itself is the rule, `verify(mock)` pins it:
   `.called(.once)`, or `.called(.never)` for one that must not happen.
 - **Deterministic concurrency.** Never sleep to let something happen. Order concurrent work with
-  gates the test opens (a stub that awaits a `SingleValueSubject` the test sends), advance a
-  `TestClock`, and run main-actor tests under `withMainSerialExecutor` (swift-concurrency-extras).
+  gates the test opens (a stub that awaits a `SingleValueSubject` the test sends) and advance a
+  `TestClock`. When the order of nonisolated work matters, give each test its own serial executor
+  (Afluent): `let executor: QueueExecutor = .queue(label: "<test>")`, run the body under
+  `withTaskExecutorPreference(executor) { … }`, and start each reader with
+  `Task(executorPreference: executor) { … }`. That holds the order only while the suite, the test
+  and the reader closures are nonisolated (an actor, `@MainActor` included, beats the preference)
+  and nothing suspends between a reader's gate and its read. `QueueExecutor` needs Dispatch, so
+  such tests sit under `#if canImport(Dispatch)`. Don't use swift-concurrency-extras'
+  `withMainSerialExecutor` in a target `swift test` runs: it swaps a process-wide hook, and since
+  `swift test` runs every target in one process, suites swap it under each other.
   A suite that awaits carries `.timeLimit(.minutes(1))`, so a hang fails rather than stalls.
 - **Unhappy paths.** Every failure a seam can produce (a timeout, no network, a malformed
   response, a missing resource) has a test of what the caller sees.
@@ -395,6 +420,8 @@ library with none of that can skip this section.
 ### Git (*default*)
 
 - Commit message style: `[main] - <summary>`, no trailers (no co-author or session lines).
+  `.claude/settings.json` sets Claude Code's `attribution` to empty, so it adds none; leave out
+  any your session's instructions still ask for.
 - One commit per finished feature or fix, after its suites pass.
 - Never file bugs with third-party projects; record them locally.
 

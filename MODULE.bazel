@@ -13,7 +13,8 @@ bazel_dep(name = "rules_swift", version = "4.3.0")
 # XCUnit.framework, which Xcode 27.2 no longer ships, into a UI test's runner app, so every UI test
 # on it failed before it ran.
 bazel_dep(name = "rules_apple", version = "5.4.0")
-# sh_binary, which Bazel 9 no longer has built in, for the UI tests' runner (tools/ui_test).
+# sh_binary, which Bazel 9 no longer has built in: the test runners' actions (tools/BUILD.bazel,
+# tools/ui_test).
 bazel_dep(name = "rules_shell", version = "0.6.1")
 
 # rules_swift reads the modules of the macOS and iOS SDKs alone unless the root module names more,
@@ -74,6 +75,17 @@ use_repo(
     "swiftpkg_swift_log",
     "swiftpkg_traffluent",
     "swiftpkg_linkersets",
+)
+
+# ViewInspector 0.10.5 declares visionOS 1.0 but doesn't compile below visionOS 26: its
+# Sources/ViewInspector/SwiftUI/GlassEffectContainer.swift:130 uses `GlassEffect`, visionOS 26 API,
+# without an availability check. rules_swift_package_manager builds each package at the minimum it
+# declares, so this raises ViewInspector's, and the visionOS view tests build at 26 to import it
+# (SIMULATOR_TEST_MINIMUMS in scripts/modules.py). Drop both once a release builds for visionOS 2.
+swift_deps.bazel_target_set_string(
+    attr = "visionos_minimum_os",
+    target = "@swiftpkg_viewinspector//:ViewInspector.rspm",
+    value = "26.0",
 )
 
 # ── Lint ─────────────────────────────────────────────────────────────

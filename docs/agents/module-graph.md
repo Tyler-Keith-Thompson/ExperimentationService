@@ -15,6 +15,12 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   `tools/test_host`, which `just test` runs on a Mac and Linux skips. Every iOS simulator test
   takes `tools/test_host:runner` (`tools/apple_simulator`'s rule), so `--test_filter` picks Swift
   Testing's tests by `Suite`, `Suite/test()` or `Module.Suite/test()`, and a `-` entry skips one.
+  The runner's simulator is `.bazelrc`'s `--ios_simulator_device` on `--ios_simulator_version`
+  (else the runtime of Xcode's iOS SDK). A project whose `.bazelrc` has no
+  `--ios_simulator_device` sets `device_type` on the runner in `tools/test_host/BUILD.bazel`
+  instead (`device_type = "iPhone 16 Pro"`, any name `xcrun simctl list devicetypes` prints);
+  without either, analysis of `//tools/test_host:runner` and of every simulator test fails.
+  `device_type` wins over the flag when both are set.
   Its UIKit tests sit under
   `#if canImport(UIKit)`, and its exit tests under `#if !os(iOS)`, as iOS has none. At least one
   test must run on the Mac, since Bazel's runner fails a run of none; a target whose Mac tests are
@@ -27,8 +33,9 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   holds code under `#if os(watchOS)`, `os(tvOS)` or `os(visionOS)`): its name in
   `WATCH_SIMULATOR_TESTS`, `TVOS_SIMULATOR_TESTS` or `VISIONOS_SIMULATOR_TESTS`, then `just modules`.
   It keeps its other runners and gains `//Tests/<Target>:<Target><Stem>Simulator` (the stems are
-  `Watch`, `TV` and `Vision`), a hostless `watchos_unit_test`, `tvos_unit_test` or
-  `visionos_unit_test` that `tools/<platform>`'s runner runs in the simulator, and
+  `Watch`, `TV` and `Vision`), a `watchos_unit_test`, `tvos_unit_test` or `visionos_unit_test`
+  (hostless, unless `HOSTED_SIMULATOR_TESTS` lists it) that `tools/<platform>`'s runner runs in the
+  simulator, and
   `<Target><Stem>Device`, which builds and links that bundle for the platform's devices (watchOS's
   `arm64_32` has a 32-bit `Int`; tvOS and visionOS are `arm64`). `just test` runs both on a Mac;
   Linux skips them. Each runner is an instance of `tools/apple_simulator`'s rule, which holds the
@@ -38,19 +45,33 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   as none of those has them. A target that depends on an iOS module, a Bazel label or a compiler
   plugin can't be listed. Keep `WATCHOS_MINIMUM`, `TVOS_MINIMUM` and `VISIONOS_MINIMUM` in step with
   `PLATFORMS`' `.watchOS`, `.tvOS` and `.visionOS`. A target in `PERFORMANCE_TESTS` too takes only
-  its debug tests into the simulator.
-- Run a tvOS or visionOS simulator test inside an app (code that reads `UIApplication.shared`, its
-  `connectedScenes` or a window's scene, which a hostless bundle has none of): its name in
-  `HOSTED_SIMULATOR_TESTS` as well, then `just modules`. Its `<Target>TVSimulator` and
-  `<Target>VisionSimulator` take `tools/<platform>:test_host` as their `test_host`, and the runner
-  runs them through an xctestrun file and `xcodebuild test-without-building`, one hosted run per
-  simulator at a time (the wait is bounded by the test's timeout). A hosted run is slower, so list
-  only what needs it. The device build links `<Target><Stem>DeviceBundle`, a hostless `manual` copy,
-  as a hosted bundle needs a provisioning profile to build for a device. watchOS tests stay hostless.
-  Keep each host's `minimum_os_version` equal to `TVOS_MINIMUM` or `VISIONOS_MINIMUM` (`just
-  modules` checks). `--test_filter` takes `Suite`, `Suite/test()` or `Module.Suite/test()`
-  entries, and a hosted run also takes `-` entries to skip; the result bundle lands in the test's
-  outputs (`bazel-testlogs/.../test.outputs`).
+  its debug tests into the simulator. The simulator builds of a test target leave out
+  SnapshotTesting: snapshot tests are the Mac's, and it doesn't build for visionOS.
+- Run a watchOS, tvOS or visionOS simulator test inside an app (code that reads
+  `UIApplication.shared`, its `connectedScenes` or a window's scene, which a hostless bundle has
+  none of, or views ViewInspector hosts with `ViewHosting.host`): its name in
+  `HOSTED_SIMULATOR_TESTS` as well, then `just modules`. Its `<Target><Stem>Simulator` takes
+  `tools/<platform>:test_host` as its `test_host`, and the runner runs it through an xctestrun file
+  and `xcodebuild test-without-building`, one hosted run per simulator at a time (the wait is
+  bounded by the test's timeout). A hosted run is slower, so list only what needs it. The device
+  build links `<Target><Stem>DeviceBundle`, a hostless `manual` copy, as a hosted bundle needs a
+  provisioning profile to build for a device. On watchOS, where ViewInspector can't make a window,
+  the host is a single-target watch app whose root view shows the views a test hosts: its
+  application delegate holds the `testViewSubject` ViewInspector looks for
+  (`tools/apple_simulator/test_host`). Keep each host's `minimum_os_version` equal to
+  `WATCHOS_MINIMUM`, `TVOS_MINIMUM` or `VISIONOS_MINIMUM` (`just modules` checks).
+  `--test_filter` takes `Suite`, `Suite/test()` or `Module.Suite/test()` entries, and a hosted run
+  also takes `-` entries to skip; the result bundle lands in the test's outputs
+  (`bazel-testlogs/.../test.outputs`).
+- Build one test target's watchOS, tvOS or visionOS tests at a later deployment target than the
+  package's (a package it imports builds only from that version): the version in
+  `SIMULATOR_TEST_MINIMUMS` (`{"<Target>": {"visionos": "26.0"}}`), then `just modules`. Its unit
+  test and device bundle take it, and so do the modules they build. A SwiftPM package keeps the
+  minimum it declares, and rules_swift_package_manager refuses a target below it that imports it,
+  so a package that declares too low a minimum gets a `swift_deps.bazel_target_set_string` of its
+  `<platform>_minimum_os` in `MODULE.bazel`.
+  ViewInspector builds for visionOS only from 26, so `MODULE.bazel` raises its minimum already,
+  and visionOS view tests need `{"visionos": "26.0"}`.
 - Each table needs `tools/<platform>` and `tools/apple_simulator`, which `--watchos`, `--tvos` and
   `--visionos` ship (`just modules` refuses a table without them): from the project template's
   checkout, `./template.py add <project> --tvos`, say.
@@ -67,6 +88,28 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   only their cached results depend on it. Not `--test_env` in `.bazelrc`, which hands it to every
   test. SwiftPM passes the whole environment already. `check()` refuses a name that isn't a test
   target.
+- Add a live test, one that reaches a real service and skips itself without a credential: a row
+  in `TEST_TARGETS`, its name in `LIVE_TESTS`, the credential's variable in `TEST_ENVIRONMENT`, and
+  a `TEST_SIZES` entry if a network round trip can take it past 60 s, then `just modules`. Its
+  `swift_test` gets `LIVE_TEST_TAGS` (`manual`, `requires-network`, `external`, `no-remote`,
+  `no-cache`), so `bazel test //...` never runs it and no cache, remote or on disk, keeps its
+  result. `just live-test` runs every live test by name, reading the credential from the shell
+  through `env_inherit` (`<VARIABLE>=… just live-test`); `--test_env` would change the
+  configuration, which .bazelrc refuses to discard the analysis cache for. Its library still
+  builds under `bazel build //...`, so a change that breaks it fails there. Package.swift leaves it
+  out, since `swift test` runs every target it declares, and so do `just wasi-test` and the
+  Windows job; `tools/live_tests.bzl` tells `//:package_swift_test` and Xcode's "All tests" scheme
+  to do the same. Gate the live suite on the credential with
+  `.enabled(if: ProcessInfo.processInfo.environment["<VARIABLE>"]?.isEmpty == false)`, so a run
+  without it, or with it set but empty, is skipped rather than failed. Give the target at least
+  one test that runs offline too (the request a call builds, say): rules_swift's runner fails a
+  run in which no test ran ("No tests were discovered"), so a target whose tests are all skipped
+  fails without the credential. Never compare the credential in an assertion, where a failure
+  would print it. `check()` refuses a name that isn't a test target, and a live test in
+  `PERFORMANCE_TESTS` or in any simulator table (`SIMULATOR_TESTS`, `WATCH_SIMULATOR_TESTS`,
+  `TVOS_SIMULATOR_TESTS`, `VISIONOS_SIMULATOR_TESTS`) or that runs in the simulator alone.
+  `just mutate` refuses a spec whose `TESTS` names a live test, since each mutant would call the
+  service again: list the module's offline test targets there.
 - Compile a target with a Swift language feature (`@_extern(c)` needs `Extern` on Swift 6.4): the
   module or test target's name and the features in `EXPERIMENTAL_FEATURES` or `UPCOMING_FEATURES`
   (`{"<Module>": ["Extern"]}`), then `just modules`. Package.swift gets
@@ -90,6 +133,8 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   target passes the variable on, and the child inherits the mutant's switch, so `just mutate`
   reaches the code it runs.
   `check()` refuses a name that isn't a test target or an executable, and a simulator-only target.
+  On Windows the child is `<Name>.exe`, and Foundation's `Process` can't give it a console group
+  of its own: `docs/agents/windows.md` (Child processes) says how a test finds and signals it.
   WASI's test runners can't start a process; `WASI_EXECUTABLES` runs an executable there instead
   (`docs/agents/wasm.md`, Executables).
 - Add an example module (a demo app's views, a sample server's routes): a row in `MODULES` and its
@@ -126,3 +171,10 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
 - A package that builds everywhere but WebAssembly (one on NIOPosix: Hummingbird, Vapor) goes in
   `NON_WASI_PACKAGES` too: its products are linked on every other platform, so the package still
   builds for wasm32-wasi, and the code that uses them sits under `#if canImport(...)`.
+- A package that doesn't build on Windows goes in `NON_WINDOWS_PACKAGES` the same way, and a
+  module, executable or test target that can't goes in `NON_WINDOWS_TARGETS`, with everything that
+  depends on it (`docs/agents/windows.md`).
+- A module or executable that can't build for Android goes in `NON_ANDROID_TARGETS`, with every
+  module and executable that depends on it. The umbrella neither depends on it nor imports it on
+  Android, and `Android/Swift/Package.swift` must not depend on its product
+  (`docs/agents/android.md`).

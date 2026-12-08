@@ -1,0 +1,71 @@
+name: Android
+
+# The Swift half of the Android app (Android/Swift), built for arm64-v8a with swift.org's Swift SDK
+# for Android through `scripts/android.py swift`, which also gathers every library it loads, so a
+# module that stops compiling for Android, or starts loading a library neither the SDK nor the NDK
+# has, fails here. CI calls it on every branch but main, and Release before it releases. It builds
+# no APK and runs no instrumented tests: those need an emulator, so `just android-test` runs them
+# locally. NON_ANDROID_TARGETS in scripts/modules.py leaves out what Android can't build.
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # The Swift SDK for Android must match the compiler exactly, so the container pins the patch
+  # release, and the SDK is that release's (swift.org). The NDK is the one docs/agents/android.md
+  # installs; Google publishes its Linux build for x86_64 alone, so this job runs on x86_64.
+  ANDROID_SDK_URL: https://download.swift.org/swift-6.4.3-release/android-sdk/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE_android.artifactbundle.tar.gz
+  ANDROID_SDK_SHA256: a78839edf4ec161e03b9f1e22a0ef94e565ece3f3ce5c03e3c79246c6b71f0a9
+  NDK_VERSION: r28c
+  NDK_SHA256: dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f
+
+jobs:
+  swiftpm:
+    name: Swift for Android
+    runs-on: ubuntu-26.04
+    container: swift:6.4.3
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install curl, unzip and Python
+        run: apt-get update && apt-get install -y --no-install-recommends ca-certificates curl unzip python3
+      - name: Cache the Swift SDK for Android and the NDK
+        id: tools
+        uses: actions/cache@v6
+        with:
+          path: /opt/android-tools
+          key: android-tools-${{ runner.arch }}-${{ env.ANDROID_SDK_SHA256 }}-${{ env.NDK_SHA256 }}
+      - name: Download the Swift SDK for Android and the NDK
+        if: steps.tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /opt/android-tools
+          curl -fsSL -o /opt/android-tools/android-sdk.artifactbundle.tar.gz "$ANDROID_SDK_URL"
+          echo "$ANDROID_SDK_SHA256  /opt/android-tools/android-sdk.artifactbundle.tar.gz" | sha256sum -c -
+          curl -fsSL -o /tmp/ndk.zip "https://dl.google.com/android/repository/android-ndk-$NDK_VERSION-linux.zip"
+          echo "$NDK_SHA256  /tmp/ndk.zip" | sha256sum -c -
+          unzip -q /tmp/ndk.zip -d /opt/android-tools
+      # The SDK's setup script links the NDK's sysroot and clang resources into the installed bundle.
+      - name: Install the Swift SDK for Android
+        run: |
+          swift sdk install /opt/android-tools/android-sdk.artifactbundle.tar.gz
+          echo "ANDROID_NDK_HOME=/opt/android-tools/android-ndk-$NDK_VERSION" >> "$GITHUB_ENV"
+          ANDROID_NDK_HOME="/opt/android-tools/android-ndk-$NDK_VERSION" \
+            bash "$HOME/.swiftpm/swift-sdks/swift-6.4.3-RELEASE_android.artifactbundle/swift-android/scripts/setup-android-sdk.sh"
+      - uses: actions/cache@v6
+        with:
+          path: .build/android/swift
+          key: swiftpm-android-${{ runner.arch }}-${{ hashFiles('Package.swift', 'Android/Swift/Package.swift', 'swift/Package.resolved') }}
+          restore-keys: |
+            swiftpm-android-${{ runner.arch }}-
+      # The container's swift is the SDK's release, so no swiftly.
+      - name: Build
+        run: python3 -u scripts/android.py swift --no-swiftly .build/android/jniLibs
+      - name: Keep the logs
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-logs
+          path: .build/android/logs
+          retention-days: 7

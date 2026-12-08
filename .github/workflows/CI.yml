@@ -8,6 +8,7 @@ on:
     branches:
       - '**'
       - '!main'
+      - '!windows-check/**'
   workflow_dispatch:
   workflow_call:
     secrets:
@@ -82,7 +83,17 @@ jobs:
       - name: Test
         run: swift test
 
+  # SwiftPM on Windows (Windows.yml), which `just windows` also runs alone.
+  windows:
+    name: Windows
+    uses: ./.github/workflows/Windows.yml
+
   # SwiftPM on wasm32-wasi under wasmtime (WASI.yml), which `just wasi-test` runs locally.
   wasi:
     name: WASI
     uses: ./.github/workflows/WASI.yml
+
+  # The Swift half of the Android app, built with the Swift SDK for Android (Android.yml).
+  android:
+    name: Android
+    uses: ./.github/workflows/Android.yml

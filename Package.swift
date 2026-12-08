@@ -43,6 +43,14 @@ func appleOnly(_ products: Target.Dependency...) -> [Target.Dependency] { [] }
 // with wasiTests set the package leaves them out, with their products.
 let nonWASITargets: Set<String> = wasiTests == nil ? [] : ["OFREPVendorModule", "OFREPVendorModuleTests", "FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests", "ExperimentationServiceTests"]
 
+// The targets Windows doesn't build (NON_WINDOWS_TARGETS in scripts/modules.py): there the
+// package leaves them out, with their products.
+#if os(Windows)
+let nonWindowsTargets: Set<String> = ["FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests"]
+#else
+let nonWindowsTargets: Set<String> = []
+#endif
+
 // Typed arrays of their own: as one `Package(...)` expression, a large manifest is too big for
 // the type checker.
 let products: [Product] = [
@@ -58,10 +66,10 @@ let products: [Product] = [
 let dependencies: [Package.Dependency] = [
     .package(url: "https://github.com/x-sheep/swift-property-based", from: "2.0.1"),
     .package(url: "https://github.com/Kolos65/Mockable", .upToNextMinor(from: "0.6.4")),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.63"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/Afluent", from: "1.1.68"),
     .package(url: "https://github.com/apple/swift-async-algorithms", from: "1.1.7"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", exact: "0.0.114"),
-    .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.30"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", exact: "0.0.126"),
+    .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.35"),
     .package(url: "https://github.com/apple/swift-http-types", from: "1.8.0"),
     .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.1.1"),
     .package(url: "https://github.com/apple/swift-log", from: "1.17.2"),
@@ -101,7 +109,7 @@ let package = Package(
     name: "ExperimentationService",
     // Keep in step with .bazelrc's --macos_minimum_os.
     platforms: [.macOS(.v15), .iOS(.v18), .tvOS(.v18), .watchOS(.v11), .visionOS(.v2)],
-    products: products.filter { !nonWASITargets.contains($0.name) },
+    products: products.filter { !nonWASITargets.contains($0.name) && !nonWindowsTargets.contains($0.name) },
     dependencies: dependencies,
-    targets: targets.filter { ($0.type != .test || wasiTests?.contains($0.name) ?? true) && (!nonWASITargets.contains($0.name)) }
+    targets: targets.filter { ($0.type != .test || wasiTests?.contains($0.name) ?? true) && (!nonWASITargets.contains($0.name)) && (!nonWindowsTargets.contains($0.name)) }
 )

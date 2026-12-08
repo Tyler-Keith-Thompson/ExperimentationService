@@ -6,7 +6,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 # Umbrella: `import ExperimentationService` imports every module.
 swift_library(
     name = "ExperimentationService",
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "ExperimentationService",
     deps = [
         "//Sources/FeatureFlags",

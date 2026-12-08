@@ -14,7 +14,8 @@ runs `connectedDebugAndroidTest` on the one device `adb` lists; with none, it bo
 `--avd` (or <PROJECT>_ANDROID_AVD, the project's name in capitals) without a window and shuts it
 down afterwards.
 
-Needs swiftly's toolchain `--swift` (default 6.4.3), its Swift SDK for Android (`swift sdk list`),
+Needs swiftly's toolchain `--swift` (default 6.4.3; `--no-swiftly` builds with the `swift` on the
+PATH, which must be that release), its Swift SDK for Android (`swift sdk list`),
 the Android SDK (ANDROID_HOME, default ~/Library/Android/sdk), the Android NDK (ANDROID_NDK_HOME,
 default the newest under $ANDROID_HOME/ndk) and a JDK for Gradle. docs/agents/android.md says how
 to install them and make the emulator. arm64-v8a only: the Apple silicon emulator's ABI and
@@ -78,9 +79,11 @@ def swift(args):
     sdk = args.sdk or f"swift-{args.swift}-RELEASE_android"
     environment = {**os.environ, "ANDROID_NDK_HOME": str(ndk)}
     log = LOGS / f"swift-{args.configuration}.log"
-    build = ["swiftly", "run", "swift", "build", "-c", args.configuration, "--product", f"{PROJECT}Android",
+    build = ["swift", "build", "-c", args.configuration, "--product", f"{PROJECT}Android",
              "--swift-sdk", sdk, "--triple", TRIPLE, "--scratch-path", str(SCRATCH / "swift"),
-             "--package-path", str(SWIFT_PACKAGE), f"+{args.swift}"]
+             "--package-path", str(SWIFT_PACKAGE)]
+    if args.swiftly:
+        build = ["swiftly", "run", *build, f"+{args.swift}"]
     if run(build, log, env=environment) != 0:
         print(f"The Swift build failed: see {log.relative_to(ROOT)}", file=sys.stderr)
         return 1
@@ -191,6 +194,8 @@ def main():
     native.add_argument("-c", "--configuration", default="release", choices=["debug", "release"])
     native.add_argument("--swift", default="6.4.3")
     native.add_argument("--sdk", default=None, help="default: swift-<swift>-RELEASE_android")
+    native.add_argument("--no-swiftly", dest="swiftly", action="store_false",
+                        help="build with the swift on the PATH, which must be --swift's release")
     native.set_defaults(run=swift)
     args = parser.parse_args()
     return args.run(args)

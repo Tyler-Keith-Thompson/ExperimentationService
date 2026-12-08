@@ -16,6 +16,10 @@ it loads (the Swift runtime from the SDK, the NDK's `libc++_shared.so`) into
 Logs go to `.build/android/logs`, and the test report to
 `Android/app/build/reports/androidTests/connected/debug/index.html`. Neither recipe runs under
 `just test`, and no CI job runs them.
+CI's Android job (`.github/workflows/Android.yml`) builds the Swift half alone, on Linux with the
+SDK, the NDK below (r28c) and `scripts/android.py swift --no-swiftly`: a module that stops compiling for
+Android fails it. Its pins (the SDK's URL and checksum, the NDK's version and checksum) change with
+the Swift release.
 
 ## Installing what it needs (once per Mac)
 
@@ -59,6 +63,11 @@ SDK; keep them in step.
   (`ThrowNew`), never traps. Add an instrumented test of each result and each exception.
 - **Another library module**: add its product to the `ExperimentationServiceAndroid` target's dependencies in
   `Android/Swift/Package.swift`.
+- **A module that can't build for Android** (one on a package without Android support): list it in
+  `NON_ANDROID_TARGETS` (`scripts/modules.py`), with every module and executable that depends on
+  it, then `just modules`. On Android the umbrella then neither depends on it (`.when(platforms:)`)
+  nor imports it (`#if !os(Android)`). Its product stays in the manifest, which can't tell an
+  Android build from the host's, so keep it out of `Android/Swift/Package.swift`.
 - **The minimum Android version**: `minSdk` in `Android/app/build.gradle.kts` and `API_LEVEL` in
   `scripts/android.py`, together. The triple the Swift half builds for names it.
 - **Another ABI** (`x86_64` for an Intel Mac's emulator): `ABI` and `TRIPLE` in

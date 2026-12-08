@@ -1,5 +1,5 @@
 {
-  "commit": "b2d5024fa90bb1eef0e32303206b9f7fc83f86b9",
+  "commit": "83daadaf06ccd8fecb29afc7e52c172e219dcfb1",
   "name": "ExperimentationService",
   "type": "library",
   "benchmarks": true,
@@ -16,7 +16,7 @@
   "tvos": true,
   "visionos": true,
   "android": true,
-  "windows": false,
+  "windows": true,
   "performance": false,
   "fly": false,
   "database": false,

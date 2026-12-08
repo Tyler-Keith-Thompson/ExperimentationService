@@ -195,9 +195,10 @@ EOF
   ' "$work/tests.xctestrun" "$bundle_name" "$module" "$host_name" "$simulator_directory" "$developer" \
     "$(IFS=','; echo "${filters[*]+"${filters[*]}"}")" "${environment[@]+"${environment[@]}"}"
   arguments=(-xctestrun "$work/tests.xctestrun" -destination "id=$udid" -derivedDataPath "$work/derived_data")
-  # The result bundle goes with the test's outputs, for Xcode to open after a failure.
+  # The result bundle goes with the test's outputs, zipped after the run, for Xcode to open after a
+  # failure.
   if [[ -n "${TEST_UNDECLARED_OUTPUTS_DIR:-}" ]]; then
-    rm -rf "$TEST_UNDECLARED_OUTPUTS_DIR/$bundle_name.xcresult"
+    rm -rf "$TEST_UNDECLARED_OUTPUTS_DIR/$bundle_name.xcresult" "$TEST_UNDECLARED_OUTPUTS_DIR/$bundle_name.xcresult.zip"
     arguments+=(-resultBundlePath "$TEST_UNDECLARED_OUTPUTS_DIR/$bundle_name.xcresult")
   fi
   # One hosted run per simulator at a time, held for the whole run: each installs and launches its
@@ -216,6 +217,19 @@ EOF
     system(@command);
     exit($? & 127 ? 128 + ($? & 127) : $? >> 8);
   ' "/tmp/${name}.run.lock" "$wait" xcodebuild test-without-building "${arguments[@]}" 2>&1 | tee "$log" || status=$?
+  # One archive in place of the bundle's thousands of files: after the test exits, Bazel's
+  # test-setup.sh runs `stat` and `file` once per undeclared output, which for a large bundle takes
+  # longer than the test's timeout. tools/archive_result_bundle.sh does the same for the macOS
+  # bundles; these few lines repeat it rather than carry its runfiles into every runner.
+  result_bundle="${TEST_UNDECLARED_OUTPUTS_DIR:-}/$bundle_name.xcresult"
+  if [[ -n "${TEST_UNDECLARED_OUTPUTS_DIR:-}" && -d "$result_bundle" ]]; then
+    rm -f "$result_bundle.zip"
+    if /usr/bin/ditto -c -k --keepParent "$result_bundle" "$result_bundle.zip"; then
+      rm -rf "$result_bundle"
+    else
+      echo "warning: could not archive $result_bundle; leaving it as a directory" >&2
+    fi
+  fi
 else
   # Hostless: the agent, whose `-XCTest` selector Swift Testing honours too. It can't skip, so a
   # `-` entry is left out, with a note. The environment reaches the process in the simulator as

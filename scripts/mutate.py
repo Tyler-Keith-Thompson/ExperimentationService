@@ -146,7 +146,14 @@ def load_spec(module):
     spec names only the first."""
     path = os.path.join(ROOT, "scripts", "mutants", f"{module}.py")
     spec = runpy.run_path(path, init_globals={"Mutant": Mutant})
-    timed = [TABLE["performance_target"](b) for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
+    # A live test reaches a real service: run under every mutant, it would call it once per planted
+    # bug, and its result would turn on the service rather than the mutant.
+    live = [b for b in spec["TESTS"] if b in TABLE.get("LIVE_TESTS", [])]
+    if live:
+        sys.exit(f"scripts/mutants/{module}.py: TESTS names {', '.join(live)}, which LIVE_TESTS in "
+                 f"scripts/modules.py lists: a live test reaches a real service, so no mutant runs it. "
+                 f"Name the module's offline test targets instead.")
+    timed =[TABLE["performance_target"](b) for b in spec["TESTS"] if b in TABLE["PERFORMANCE_TESTS"]]
     return spec["MUTANTS"], list(spec["TESTS"]), timed, spec.get("LIMIT", LIMIT)
 
 
@@ -382,7 +389,7 @@ def reap(run=None):
     <PROJECT>_MUTATION_RUN they inherited), or all of them. Exit tests run in child processes
     outside the runner's process group, and a mutant that removes a precondition can leave one
     running forever; killing the group alone misses them."""
-    listing = subprocess.run(["ps", "-A", "-E", "-ww", "-o", "pid=,command="], capture_output=True, text=True).stdout
+    listing = subprocess.run(["ps", "-A", "-E", "-ww", "-o", "pid=,command="], capture_output=True, text=True, errors="replace").stdout
     marker = f"{RUN_VARIABLE}={run} " if run is not None else None
     for line in listing.splitlines():
         if WORK not in line or (marker and marker not in line + " "):

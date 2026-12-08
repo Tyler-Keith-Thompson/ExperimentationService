@@ -6,7 +6,7 @@ load("//tools:swift_rules.bzl", "swift_library")
 # TestVendor and the flagValues trait: flag values adopters' tests set, change and pin for one test; VendorConformance: a check that a vendor keeps the rules of Vendor.
 swift_library(
     name = "FeatureFlagsTesting",
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTesting",
     deps = [
         "//Sources/FeatureFlags",

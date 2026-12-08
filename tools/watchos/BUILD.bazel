@@ -1,6 +1,8 @@
 # The watchOS simulator tests' runner (WATCH_SIMULATOR_TESTS in scripts/modules.py), which every
-# generated watchos_unit_test names (tools/apple_simulator holds the rule).
+# generated watchos_unit_test names (tools/apple_simulator holds the rule), and the app the hosted
+# ones run inside.
 
+load("@rules_apple//apple:watchos.bzl", "watchos_application")
 load("//tools/apple_simulator:test_runner.bzl", "apple_simulator_test_runner")
 
 # The runtime is the one Xcode's watchOS SDK names, so only the device type is chosen here: one the
@@ -11,4 +13,26 @@ apple_simulator_test_runner(
     device_type = "Apple Watch Series 11 (46mm)",
     platform = "watchos",
     visibility = ["//visibility:public"],
+)
+
+# The app the hosted watchOS simulator tests run inside (HOSTED_SIMULATOR_TESTS in
+# scripts/modules.py names it as their test_host): a single-target watch app, installed without an
+# iPhone app (Info.plist's WKWatchOnly). ViewInspector can't make a window on watchOS, so the app's
+# root view shows the views a test hosts (tools/apple_simulator/test_host). Keep minimum_os_version
+# equal to WATCHOS_MINIMUM there (`just modules` checks). `manual`: it builds only as the host of
+# tests only a Mac runs, and `bazel test //...` on Linux would otherwise find no watchOS toolchain.
+# Not `target_compatible_with`: the rule builds itself for watchOS, where no constraint tells the
+# host machine apart.
+watchos_application(
+    name = "test_host",
+    testonly = True,
+    bundle_id = "com.example.experimentationservice.testhost.watchos",
+    infoplists = [
+        "//tools/apple_simulator/test_host:Info.plist",
+        "Info.plist",
+    ],
+    minimum_os_version = "11.0",
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+    deps = ["//tools/apple_simulator/test_host:TestHostLibrary"],
 )

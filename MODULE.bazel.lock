@@ -644,12 +644,12 @@
     "@@rules_swift_package_manager+//:extensions.bzl%swift_deps": {
       "general": {
         "bzlTransitiveDigest": "huPflLSRYPVgR28MX4fGHlmRjBA+4D7SYjdX1fFSzrk=",
-        "usagesDigest": "nVJzi+grIb5gPgfszX+Ab/Ct4fb7wKq6ivyplA8sQ44=",
+        "usagesDigest": "aD3VY/3s0Oacm7tcbMhB1Ftn+IudaWXiylI/lebGE+0=",
         "recordedInputs": [
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved 6aa10ba53d385693576f6f4110a5707ec0cbe18fd5f21f20be18cad0e7d9e991"
+          "FILE:@@//swift/Package.resolved e01a33bea274c83803007bd76fc53fd1b5ea1a9dacc1fd16eda60ed385555e9b"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -804,9 +804,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_afluent",
-              "commit": "6b3c857bbb4b2245765dded212b4ad06a60fd944",
+              "commit": "1bdb3be51ca3304118bc366b8c89bc858e4d8385",
               "remote": "https://github.com/Tyler-Keith-Thompson/Afluent",
-              "version": "1.1.63",
+              "version": "1.1.68",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -857,7 +857,7 @@
               "target_deps": {},
               "module_aliases": {},
               "dep_module_aliases": "",
-              "bazel_target_mods": "",
+              "bazel_target_mods": "[{\"attr\":\"visionos_minimum_os\",\"target\":\"ViewInspector.rspm\",\"value\":\"26.0\",\"verb\":\"set\"}]",
               "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
               "system_sdk_deps": false,
               "binary_target_deps": false
@@ -951,9 +951,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "a0702e8a7ad02bb0e649c69341fd44ceb2108610",
+              "commit": "a9706c16937e5bca8a736cca1aa804670cd78091",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.114",
+              "version": "0.0.126",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -972,9 +972,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_dependencyinjection",
-              "commit": "020604a1fa0fd236fad152a7823f3da108a35c2b",
+              "commit": "b81e00cfbdf3363077b347ffda6e864258676ca9",
               "remote": "https://github.com/Tyler-Keith-Thompson/DependencyInjection",
-              "version": "1.0.30",
+              "version": "1.0.35",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",

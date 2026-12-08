@@ -16,7 +16,7 @@ swift_library(
     # Tests are found through metadata the linker would otherwise drop, since nothing
     # references them by name.
     alwayslink = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTests",
     tags = ["debug-only"],
     # Read by //:package_swift_test, which checks Package.swift against the Bazel graph.
@@ -43,10 +43,12 @@ swift_test(
 
 # The generated Xcode project: a real .xctest bundle (an MH_BUNDLE), which is what Xcode's test
 # runner loads. `manual` keeps it out of `bazel test //...`; it runs through xcodebuild, so it
-# is only for Xcode. XCTest refuses exit tests in a sandboxed host, hence `no-sandbox`.
+# is only for Xcode. XCTest refuses exit tests in a sandboxed host, hence `no-sandbox`. The
+# runner leaves the result bundle as one archive, tests.xcresult.zip (tools/BUILD.bazel).
 macos_unit_test(
     name = "FeatureFlagsTestsBundle",
     bundle_name = "FeatureFlagsTests",
+    runner = "//tools:macos_test_runner",
     size = "small",
     minimum_os_version = "15.0",
     tags = ["manual", "no-sandbox"],
@@ -62,7 +64,7 @@ swift_library(
     name = "FeatureFlagsTestsWatchLibrary",
     testonly = True,
     alwayslink = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTests",
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:watchos"],
@@ -124,7 +126,7 @@ swift_library(
     name = "FeatureFlagsTestsTVLibrary",
     testonly = True,
     alwayslink = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTests",
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:tvos"],
@@ -186,7 +188,7 @@ swift_library(
     name = "FeatureFlagsTestsVisionLibrary",
     testonly = True,
     alwayslink = True,
-    srcs = glob(["**/*.swift"]),
+    srcs = glob(["**/*.swift"], exclude = ["*.docc/**"]),
     module_name = "FeatureFlagsTests",
     tags = ["debug-only"],
     target_compatible_with = ["@platforms//os:visionos"],

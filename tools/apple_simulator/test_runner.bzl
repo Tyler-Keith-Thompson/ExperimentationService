@@ -42,7 +42,9 @@ def _apple_simulator_test_runner_impl(ctx):
     )
     device_type = ctx.attr.device_type or (ctx.attr.platform == "ios" and objc.ios_simulator_device) or ""
     if not device_type:
-        fail("{} names no device_type, and no --ios_simulator_device gives one".format(ctx.label))
+        # The iOS runner in tools/test_host sets none, so a .bazelrc without the flag lands here.
+        fail(("{} names no simulator device: set `device_type` on it, as `xcrun simctl list devicetypes` " +
+              "names one (device_type = \"iPhone 16 Pro\"), or --ios_simulator_device in .bazelrc").format(ctx.label))
     if not os_version:
         fail("Xcode {} names no {} SDK: install its {} platform (Settings > Components)".format(
             xcode_version,
