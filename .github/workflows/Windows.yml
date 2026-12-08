@@ -42,9 +42,11 @@ jobs:
         with:
           swift-version: swift-6.4.3-release
           swift-build: 6.4.3-RELEASE
+      # Only SwiftPM's git mirrors: restoring all of .build on Windows breaks the symlinks in it
+      # (.build\debug, the checkouts), and the warm build then fails on stale intermediates.
       - uses: actions/cache@v6
         with:
-          path: .build
+          path: .build/repositories
           key: swiftpm-windows-${{ runner.arch }}-${{ hashFiles('Package.swift', 'swift/Package.resolved') }}
           restore-keys: |
             swiftpm-windows-${{ runner.arch }}-
