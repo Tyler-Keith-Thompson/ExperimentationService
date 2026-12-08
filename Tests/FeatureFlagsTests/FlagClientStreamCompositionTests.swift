@@ -23,8 +23,10 @@ struct FlagClientStreamCompositionTests {
         case variant(CheckoutLayout)
     }
 
-    // swift-async-algorithms' `merge` traps on WASI: its first Deque crashes there (Merge.swift in
-    // FeatureFlags says why), so this test runs everywhere else.
+    // swift-async-algorithms' `merge` traps on WASI: DequeModule's first `Deque` crashes there, as
+    // swift-collections makes its empty storage immortal through `_swift_stdlib_immortalize`,
+    // which Swift 6.4.3's WebAssembly runtime defines with another signature. So this test runs
+    // everywhere else.
     #if !os(WASI)
     @Test("merge interleaves a flag's values, a breaker's states and an experiment's variants")
     func mergesTheThreeStreams() async throws {

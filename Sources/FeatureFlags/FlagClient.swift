@@ -193,8 +193,9 @@ public struct FlagClient: Sendable {
     ///   An ``InMemoryOverrideStore``'s, an ``InMemoryLockStore``'s and an
     ///   ``InMemoryCircuitBreakerStore``'s never end.
     /// - Throws: Whatever any vendor's ``Vendor/changes``, ``OverrideStore/changes``,
-    ///   ``LockStore/changes`` or ``CircuitBreakerStore/changes`` throws. Cancelling the iterating
-    ///   task ends the sequence, or throws `CancellationError` from it.
+    ///   ``LockStore/changes`` or ``CircuitBreakerStore/changes`` throws, which cancels the reading
+    ///   of the others; `CancellationError` once the iterating task is cancelled, which cancels
+    ///   the reading of every source.
     /// - Complexity: One evaluation per change reported for `flag`'s key, one of its breakers or
     ///   one of their vendor keys.
     public func values<Value: Equatable>(
@@ -210,12 +211,18 @@ public struct FlagClient: Sendable {
         of flag: FeatureFlag<Value>,
         in context: EvaluationContext
     ) -> some AsyncSequence<FlagEvaluation<Value>, any Error> & Sendable {
-        // Afluent has no operator to put one sequence after another or to interleave several, so
-        // `chain` comes from swift-async-algorithms and `Merge` from this module (Merge.swift says
-        // why). The result is Sendable, so callers can pass it to other operators in turn:
-        // `Deferred` holds only a `@Sendable` closure. `Deferred` needs a Sendable upstream, which
-        // the `AsyncIteratorSequence` over each `changes` iterator is, because an
-        // `AnyAsyncSequence`'s iterator is Sendable.
+        // Afluent has no operator to put one sequence after another, so `chain` comes from
+        // swift-async-algorithms. Its `merge` traps on WASI and takes at most three sequences, so
+        // the sources are interleaved by Afluent's `flatMap(maxSubscriptions: .unlimited)`, which
+        // reads each in a child task and cancels them all when the stream ends or one throws.
+        // From the request for the second element on, it reads each source as fast as it
+        // produces, into an unbounded buffer: a consumer that stops pulling buffers a vendor's
+        // keys without bound, chosen over a bounded buffer because dropping a key change would
+        // miss a re-resolve.
+        // The result is Sendable, so callers can pass it to other operators in turn: `Deferred`
+        // holds only a `@Sendable` closure. `Deferred` needs a Sendable upstream, which the
+        // `AsyncIteratorSequence` over each `changes` iterator is, because an `AnyAsyncSequence`'s
+        // iterator is Sendable.
         Deferred {
             // Listen to every source before resolving the current value, so a change made in
             // between is heard. Each source is erased, so the merge takes any number of vendors.
@@ -232,13 +239,17 @@ public struct FlagClient: Sendable {
             // changes wake the stream as the flag's own do.
             let keys = Set([flag.key] + flag.guards.compactMap(\.breaker.vendorKey))
             let breakerNames = Set(flag.guards.map(\.breaker.name))
-            let keyChanges = Merge(vendorChanges + [overrideChanges, lockChanges]).filter { keys.contains($0) }
+            let keyChanges = (vendorChanges + [overrideChanges, lockChanges]).async
+                .flatMap(maxSubscriptions: .unlimited) { $0 }
+                .filter { keys.contains($0) }
             return chain(
                 Just(evaluation(of: flag, in: context)),
-                Merge([
+                [
                     keyChanges.eraseToAnyAsyncSequence(),
                     breakerChanges.filter { breakerNames.contains($0) }.eraseToAnyAsyncSequence()
-                ])
+                ]
+                .async
+                .flatMap(maxSubscriptions: .unlimited) { $0 }
                 .map { _ in evaluation(of: flag, in: context) }
             )
         }

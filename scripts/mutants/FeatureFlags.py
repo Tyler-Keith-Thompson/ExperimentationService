@@ -25,7 +25,6 @@ B = "InMemoryCircuitBreakerStore.swift"
 K = "CircuitBreaker.swift"
 XR = "FlagClient+Exposures.swift"
 XE = "Exposure.swift"
-M = "Merge.swift"
 
 # The whole throw statement of FlagValue's init(from:), as it spans lines.
 NO_SHAPE_THROW = """throw DecodingError.dataCorruptedError(
@@ -182,6 +181,9 @@ MUTANTS = [
     Mutant("valueslastvendoronly", C, "vendors", "Array(vendors.suffix(1))", nth=25),
     Mutant("valuesmergedropsvendors", C, "vendorChanges + [overrideChanges, lockChanges]", "[overrideChanges, lockChanges]"),
     Mutant("valuesmergedropsstores", C, "vendorChanges + [overrideChanges, lockChanges]", "vendorChanges"),
+    Mutant("valuesmergedropskeys", C, "keyChanges.eraseToAnyAsyncSequence()", "[String]().async.eraseToAnyAsyncSequence()"),
+    Mutant("valuesmergedropsbreakers", C, "breakerChanges.filter { breakerNames.contains($0) }.eraseToAnyAsyncSequence()",
+           "[String]().async.eraseToAnyAsyncSequence()"),
     # FlagClient's overrides
     Mutant("clientdropsoverrides", C, "self.overrides = overrides", "self.overrides = InMemoryOverrideStore()", mode="stmt"),
     Mutant("overrideignored", C, "overrides.value(forKey: flag.key)", "nil"),
@@ -496,16 +498,4 @@ MUTANTS = [
     Mutant("exposuremismatchisfailure", XE, ".typeMismatch", ".vendorNotReady", nth=1),
     Mutant("exposurefailureisnotready", XE, ".vendorFailure", ".vendorNotReady", nth=1),
     Mutant("exposurenotreadyisfailure", XE, ".vendorNotReady", ".vendorFailure", nth=1),
-    # Merge, which interleaves a stream's sources. mergeneverends comes before
-    # mergeswallowserror, whose copy of `continuation.finish()` would otherwise make the original
-    # nth=1. A mutant that leaves a base read, or the stream open, makes the tests wait for an end
-    # that never comes, so mergeneverends, mergeneverstarts and mergenevercancels are caught by the
-    # suites' time limit, a minute each. On WASI, where TimeLimitOnWASI turns the limit off, those
-    # tests would hang instead; `just mutate` doesn't run there.
-    Mutant("mergedropselements", M, "continuation.yield(element)", "_ = element", mode="stmt"),
-    Mutant("mergeneverends", M, "continuation.finish()", "_ = continuation", mode="stmt"),
-    Mutant("mergeswallowserror", M, "continuation.finish(throwing: error)", "continuation.finish()", mode="stmt"),
-    Mutant("mergeerrornotfinished", M, "continuation.finish(throwing: error)", "_ = error", mode="stmt"),
-    Mutant("mergenevercancels", M, "continuation.onTermination = { _ in reading.cancel() }", "_ = reading", mode="stmt"),
-    Mutant("mergeneverstarts", M, "try? handlerSet.send()", "_ = handlerSet", mode="stmt"),
 ]

@@ -409,6 +409,76 @@ struct FlagClientVendorBreakerTests {
         await #expect(throws: ChangesFailed.self) { try await iterator.next() }
     }
 
+    @Test("Cancelling a breaker's state stream's listening task cancels its reading of the vendor's changes")
+    func statesCancellingStopsReadingVendorChanges() async throws {
+        let payments = CircuitBreaker("payments", vendorKey: "payments-kill")
+        let (changes, changesContinuation) = AsyncStream.makeStream(of: String.self)
+        let readingEndedByCancellation = SingleValueSubject<Bool>()
+        changesContinuation.onTermination = { termination in
+            if case .cancelled = termination {
+                try? readingEndedByCancellation.send(true)
+            } else {
+                try? readingEndedByCancellation.send(false)
+            }
+        }
+        let vendor = MockVendor()
+        given(vendor)
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(nil)
+            .resolve(.any, in: .any).willReturn(.bool(true))
+        let sut = FlagClient(vendor: vendor)
+        // The stream reads the vendor's changes from the second state on, so the second state,
+        // which this change brings, shows the reading has started.
+        changesContinuation.yield("payments-kill")
+        let secondStateReceived = SingleValueSubject<Void>()
+        let listener = Task {
+            for try await state in sut.states(of: payments) where state != .reset {
+                try? secondStateReceived.send()
+            }
+        }
+        try await secondStateReceived.execute()
+        let expected = true
+
+        listener.cancel()
+        let actual = try await readingEndedByCancellation.execute()
+
+        #expect(actual == expected)
+    }
+
+    @Test("A vendor's changes failing ends a breaker's state stream at once though another vendor's ignore cancellation")
+    func statesChangesFailureEndsDespiteVendorIgnoringCancellation() async throws {
+        struct ChangesFailed: Error {}
+        let payments = CircuitBreaker("payments", vendorKey: "payments-kill")
+        // Its one element waits in an unstructured task, which the stream's cancellation doesn't
+        // reach, so these changes end only when the test opens the gate.
+        let release = SingleValueSubject<Void>()
+        let waitingStarted = SingleValueSubject<Void>()
+        let ignoringChanges = AsyncThrowingStream<String, any Error> {
+            try? waitingStarted.send()
+            try await Task { try await release.execute() }.value
+            return nil
+        }
+        let ignoring = MockVendor()
+        given(ignoring)
+            .changes.willReturn(ignoringChanges.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(nil)
+        let failingChanges = PassthroughSubject<String>()
+        let failing = MockVendor()
+        given(failing)
+            .changes.willReturn(failingChanges.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(nil)
+        let sut = FlagClient(vendors: [ignoring, failing])
+        let listener = Task {
+            for try await _ in sut.states(of: payments) {}
+        }
+        try await waitingStarted.execute()
+
+        failingChanges.send(completion: .failure(ChangesFailed()))
+
+        await #expect(throws: ChangesFailed.self) { try await listener.value }
+        try? release.send()
+    }
+
     @Test("A breaker with a vendor key's state stream ends once the breakers' and every vendor's changes end")
     func statesEndWithVendorChanges() async throws {
         let payments = CircuitBreaker("payments", vendorKey: "payments-kill")

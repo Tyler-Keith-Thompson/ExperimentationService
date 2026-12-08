@@ -114,7 +114,30 @@ struct FlagClientValuesTests {
             .name.willReturn("MockVendor")
             .changes.willReturn(changes.eraseToAnyAsyncSequence())
             .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
         let sut = FlagClient(vendor: vendor)
+        // The stream reads the vendor's changes from the second value on, so the second value,
+        // which this change brings, shows the reading has started.
+        changesContinuation.yield("limit")
+        let secondValueReceived = SingleValueSubject<Void>()
+        let listener = Task {
+            for try await value in sut.values(of: flag) where value == 2 {
+                try? secondValueReceived.send()
+            }
+        }
+        try await secondValueReceived.execute()
+        let expected = true
+
+        listener.cancel()
+        let actual = try await readingEndedByCancellation.execute()
+
+        #expect(actual == expected)
+    }
+
+    @Test("Cancelling the listening task throws CancellationError from its stream")
+    func cancellingThrowsCancellationError() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let sut = FlagClient(vendor: StaticVendor(["limit": .int(1)]))
         let firstValueReceived = SingleValueSubject<Void>()
         let listener = Task {
             for try await _ in sut.values(of: flag) {
@@ -122,12 +145,111 @@ struct FlagClientValuesTests {
             }
         }
         try await firstValueReceived.execute()
-        let expected = true
 
         listener.cancel()
+
+        await #expect(throws: CancellationError.self) { try await listener.value }
+    }
+
+    @Test("Breaking out of the iteration cancels its reading of the vendor's changes")
+    func breakingOutStopsReadingChanges() async throws {
+        let flag = FeatureFlag("limit", default: 0)
+        let (changes, changesContinuation) = AsyncStream.makeStream(of: String.self)
+        let readingEndedByCancellation = SingleValueSubject<Bool>()
+        changesContinuation.onTermination = { termination in
+            if case .cancelled = termination {
+                try? readingEndedByCancellation.send(true)
+            } else {
+                try? readingEndedByCancellation.send(false)
+            }
+        }
+        let vendor = MockVendor()
+        given(vendor)
+            .name.willReturn("MockVendor")
+            .changes.willReturn(changes.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let sut = FlagClient(vendor: vendor)
+        let expected = true
+        // Buffered until the stream reads the vendor's changes, which it does for the second value.
+        changesContinuation.yield("limit")
+
+        for try await value in sut.values(of: flag) where value == 2 {
+            break
+        }
         let actual = try await readingEndedByCancellation.execute()
 
         #expect(actual == expected)
+    }
+
+    @Test("A vendor's changes failing ends the stream with that error and cancels the reading of another vendor's")
+    func changesFailureStopsReadingOtherVendors() async throws {
+        struct ChangesFailed: Error {}
+        let flag = FeatureFlag("limit", default: 0)
+        let (openChanges, openContinuation) = AsyncStream.makeStream(of: String.self)
+        let openReadingEndedByCancellation = SingleValueSubject<Bool>()
+        openContinuation.onTermination = { termination in
+            if case .cancelled = termination {
+                try? openReadingEndedByCancellation.send(true)
+            } else {
+                try? openReadingEndedByCancellation.send(false)
+            }
+        }
+        let open = MockVendor()
+        given(open)
+            .name.willReturn("MockVendor")
+            .changes.willReturn(openChanges.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+            .resolve(.any, in: .any).willReturn(.int(2))
+        let failingChanges = PassthroughSubject<String>()
+        let failing = MockVendor()
+        given(failing).changes.willReturn(failingChanges.eraseToAnyAsyncSequence())
+        let sut = FlagClient(vendors: [open, failing])
+        let expected = true
+        var iterator = sut.values(of: flag).makeAsyncIterator()
+        _ = try await iterator.next()
+        // The second value comes from the open vendor's changes, so its reading has started.
+        openContinuation.yield("limit")
+        _ = try await iterator.next()
+
+        failingChanges.send(completion: .failure(ChangesFailed()))
+
+        await #expect(throws: ChangesFailed.self) { try await iterator.next() }
+        let actual = try await openReadingEndedByCancellation.execute()
+        #expect(actual == expected)
+    }
+
+    @Test("A vendor's changes failing ends the stream at once though another vendor's ignore cancellation")
+    func changesFailureEndsDespiteVendorIgnoringCancellation() async throws {
+        struct ChangesFailed: Error {}
+        let flag = FeatureFlag("limit", default: 0)
+        // Its one element waits in an unstructured task, which the stream's cancellation doesn't
+        // reach, so these changes end only when the test opens the gate.
+        let release = SingleValueSubject<Void>()
+        let waitingStarted = SingleValueSubject<Void>()
+        let ignoringChanges = AsyncThrowingStream<String, any Error> {
+            try? waitingStarted.send()
+            try await Task { try await release.execute() }.value
+            return nil
+        }
+        let ignoring = MockVendor()
+        given(ignoring)
+            .name.willReturn("MockVendor")
+            .changes.willReturn(ignoringChanges.eraseToAnyAsyncSequence())
+            .resolve(.any, in: .any).willReturn(.int(1))
+        let failingChanges = PassthroughSubject<String>()
+        let failing = MockVendor()
+        given(failing).changes.willReturn(failingChanges.eraseToAnyAsyncSequence())
+        let sut = FlagClient(vendors: [ignoring, failing])
+        let listener = Task {
+            for try await _ in sut.values(of: flag) {}
+        }
+        try await waitingStarted.execute()
+
+        failingChanges.send(completion: .failure(ChangesFailed()))
+
+        await #expect(throws: ChangesFailed.self) { try await listener.value }
+        try? release.send()
     }
 
     @Test("A change to another key doesn't resolve the flag again")

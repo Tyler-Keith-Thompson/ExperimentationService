@@ -72,8 +72,9 @@ extension FlagClient {
     ///   ``CircuitBreakerStore/changes`` end and, for a breaker with a vendor key, every vendor's
     ///   ``Vendor/changes`` too. An ``InMemoryCircuitBreakerStore``'s never end.
     /// - Throws: Whatever ``CircuitBreakerStore/changes`` or, for a breaker with a vendor key, a
-    ///   vendor's ``Vendor/changes`` throws. Cancelling the iterating task ends the sequence, or
-    ///   throws `CancellationError` from it.
+    ///   vendor's ``Vendor/changes`` throws, which cancels the reading of the others;
+    ///   `CancellationError` once the iterating task is cancelled, which cancels the reading of
+    ///   every source.
     /// - Complexity: One state read per change reported for `breaker` or its vendor key.
     public func states(
         of breaker: CircuitBreaker,
@@ -90,7 +91,9 @@ extension FlagClient {
                     .filter { $0 == breaker.vendorKey }
                     .eraseToAnyAsyncSequence()
             }
-            let changes = Merge([nameChanges.eraseToAnyAsyncSequence()] + vendorKeyChanges)
+            // Interleaved as values(of:in:) interleaves its sources (FlagClient.swift says why).
+            let changes = ([nameChanges.eraseToAnyAsyncSequence()] + vendorKeyChanges).async
+                .flatMap(maxSubscriptions: .unlimited) { $0 }
             return chain(
                 Just(state(of: breaker, in: context)),
                 changes.map { _ in state(of: breaker, in: context) }

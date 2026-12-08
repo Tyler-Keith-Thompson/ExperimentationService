@@ -20,7 +20,8 @@ public protocol Vendor: Sendable {
     /// only the keys whose values changed, each once. A single-key update, such as
     /// ``StaticVendor/updateValue(_:forKey:)``, may report its key even when the value is the same.
     /// Listeners resolve each key again and compare, so an extra key costs them a second resolve,
-    /// not a wrong answer. An iterator hears the changes made from its creation on. The sequence ends when
+    /// not a wrong answer. An iterator hears the changes made from its creation on, and keeps each
+    /// until it is read: a client may make it well before it starts reading. The sequence ends when
     /// the vendor's values stop changing. A vendor whose values never change needn't implement
     /// it: the default is a sequence that ends at once.
     var changes: AnyAsyncSequence<String> { get }

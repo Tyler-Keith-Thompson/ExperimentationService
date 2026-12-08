@@ -376,6 +376,23 @@ struct FlagClientCircuitBreakerTests {
         #expect([actualInitial, actualTripped, actualReset] == expected)
     }
 
+    @Test("Cancelling the listening task throws CancellationError from a breaker's state stream")
+    func statesCancellingThrowsCancellationError() async throws {
+        let payments = CircuitBreaker("payments")
+        let sut = FlagClient(vendor: StaticVendor([:]))
+        let firstStateReceived = SingleValueSubject<Void>()
+        let listener = Task {
+            for try await _ in sut.states(of: payments) {
+                try? firstStateReceived.send()
+            }
+        }
+        try await firstStateReceived.execute()
+
+        listener.cancel()
+
+        await #expect(throws: CancellationError.self) { try await listener.value }
+    }
+
     @Test("A tripped breaker's state stream starts with tripped")
     func statesStartTripped() async throws {
         let payments = CircuitBreaker("payments")
