@@ -46,7 +46,8 @@ and keeps the work short, queuing anything slow.
 The `FeatureFlagsTraffluent` module tracks each exposure as a typed
 [Traffluent](https://github.com/Tyler-Keith-Thompson/Traffluent) event,
 ``/FeatureFlagsTraffluent/FlagExposed``, through the tracker your app already delivers from. Add
-its product to your target and give the client a ``/FeatureFlagsTraffluent/TrackerExposureReporter``:
+its product to your target and give the client a ``/FeatureFlagsTraffluent/TrackerExposureReporter``.
+The module builds where Traffluent does, on Apple platforms and Linux:
 
 ```swift
 let tracker = Tracker()

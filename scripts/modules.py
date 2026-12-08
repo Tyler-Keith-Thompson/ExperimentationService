@@ -133,7 +133,8 @@ NON_WINDOWS_PACKAGES = []
 # Modules, executables and test targets Windows doesn't build, by name: on Windows, Package.swift
 # leaves them out with their products and performance tests, and the umbrella doesn't import them.
 # Anything that depends on one must be listed too.
-# FeatureFlagsTraffluent: Traffluent doesn't support Windows.
+# FeatureFlagsTraffluent: Traffluent doesn't support Windows, and this package supports no platform
+# Traffluent doesn't.
 NON_WINDOWS_TARGETS = ["FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests"]
 
 # Modules and executables the Android app's build (Android/Swift, through scripts/android.py) can't
@@ -143,7 +144,10 @@ NON_WINDOWS_TARGETS = ["FeatureFlagsTraffluent", "FeatureFlagsTraffluentTests"]
 # Android build from the host's; Android/Swift must not depend on one. Anything that depends on one
 # must be listed too. Test targets never build for Android. Bazel never builds for Android, so this
 # changes no BUILD.bazel.
-NON_ANDROID_TARGETS = []
+# FeatureFlagsTraffluent: Traffluent doesn't support Android (its charter's D11), and this package
+# supports no platform Traffluent doesn't. It compiles for Android with the 6.4.3 SDK, so take it out
+# of this list once Traffluent supports Android.
+NON_ANDROID_TARGETS = ["FeatureFlagsTraffluent"]
 
 # Test targets with nothing to run off Apple platforms (all their tests under `#if os(macOS)`), by
 # name. Bazel runs them on macOS alone: elsewhere they are incompatible, so `bazel test //...` skips

@@ -12,7 +12,7 @@ ExperimentationService requires Swift 6.4. Where each module builds:
 |---|---|
 | macOS 15, iOS 18, tvOS 18, watchOS 11, visionOS 2 or later | All |
 | Linux | All; `FeatureFlagsDebugDrawer` builds empty |
-| Android | All; `FeatureFlagsDebugDrawer` builds empty |
+| Android | All but `FeatureFlagsTraffluent`; `FeatureFlagsDebugDrawer` builds empty |
 | Windows | All but `FeatureFlagsTraffluent`; `FeatureFlagsDebugDrawer` builds empty |
 | WebAssembly (WASI) | `FeatureFlags`, `JSONVendorModule` and `FeatureFlagsTesting`; `FeatureFlagsDebugDrawer` builds empty |
 
