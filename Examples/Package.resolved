@@ -6,8 +6,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/Afluent",
       "state" : {
-        "revision" : "6b3c857bbb4b2245765dded212b4ad06a60fd944",
-        "version" : "1.1.63"
+        "revision" : "1bdb3be51ca3304118bc366b8c89bc858e4d8385",
+        "version" : "1.1.68"
       }
     },
     {
@@ -33,8 +33,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/DependencyInjection",
       "state" : {
-        "revision" : "020604a1fa0fd236fad152a7823f3da108a35c2b",
-        "version" : "1.0.30"
+        "revision" : "b81e00cfbdf3363077b347ffda6e864258676ca9",
+        "version" : "1.0.35"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "a0702e8a7ad02bb0e649c69341fd44ceb2108610",
-        "version" : "0.0.114"
+        "revision" : "a9706c16937e5bca8a736cca1aa804670cd78091",
+        "version" : "0.0.126"
       }
     },
     {
