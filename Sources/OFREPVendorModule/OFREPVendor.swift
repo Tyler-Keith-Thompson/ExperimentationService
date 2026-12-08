@@ -69,8 +69,9 @@ import Synchronization
 ///
 /// The vendor sends requests through the `RESTService` client `Container.RESTService` gives for
 /// `Container.ofrepVendorSession`, both resolved when it is made, and adds `headerFields` to each
-/// request it sends. The client sends over the transport `Container.RESTServiceURLSessionTransport`
-/// gives for that session, resolved on the first request in the container the vendor was made in.
+/// request it sends. The client sends over the transport that
+/// `Container.RESTServiceURLSessionTransport` makes for that session: the maker is resolved when
+/// the vendor is made, in the container current then, and called on its first request.
 /// It keeps time on `Container.ofrepVendorClock`, also resolved then: the
 /// polling interval, each context's `maxAge` and a `Retry-After`'s wait. It never logs the
 /// context.

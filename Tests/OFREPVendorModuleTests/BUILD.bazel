@@ -25,6 +25,7 @@ swift_library(
         "//Tests/ExperimentationServiceTestSupport",
         "@swiftpkg_restservice//:RESTService",
         "@swiftpkg_restservice//:RESTServiceURLSession",
+        "@swiftpkg_httperrors//:HTTPErrors",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_afluent//:AfluentTesting",
         "@swiftpkg_dependencyinjection//:DependencyInjection",

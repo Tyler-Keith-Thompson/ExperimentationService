@@ -103,11 +103,8 @@
   "ignoresinterval": {
     "//Tests/OFREPVendorModuleTests:OFREPVendorModuleTests": [
       "OFREPVendorContextCacheTests/pollingSkipsOtherContexts()",
-      "OFREPVendorPollingTests/pollRefreshes()",
-      "OFREPVendorPollingTests/retryAfterClears()",
       "OFREPVendorPollingTests/retryAfterHonoured()",
-      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)",
-      "OFREPVendorPollingTests/unreadableRetryAfter(retryAfter:)"
+      "OFREPVendorPollingTests/shortRetryAfter(retryAfter:)"
     ]
   },
   "ignoresretryafter": {

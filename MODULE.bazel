@@ -69,6 +69,7 @@ use_repo(
     "swiftpkg_xctest_dynamic_overlay",
     "swiftpkg_debugdrawer",
     "swiftpkg_restservice",
+    "swiftpkg_httperrors",
     "swiftpkg_dependencyinjection",
     "swiftpkg_swift_http_types",
     "swiftpkg_swift_clocks",

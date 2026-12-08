@@ -22,12 +22,16 @@ extension Container {
     /// Container.ofrepVendorSession.register { session }
     /// ```
     ///
-    /// The vendor sends over the transport RESTServiceURLSession's
-    /// `Container.RESTServiceURLSessionTransport` gives for this session, resolved on its first
-    /// request. A test that makes a vendor inside `withTestContainer` must register this factory,
-    /// or opt into the default session with `Container.ofrepVendorSession.useProduction()`; a test
-    /// whose vendor sends through the real client registers
-    /// `Container.RESTServiceURLSessionTransport` too.
+    /// The vendor sends over the transport that RESTServiceURLSession's
+    /// `Container.RESTServiceURLSessionTransport` makes for this session: the maker is resolved
+    /// when the vendor is made, and called on its first request. A test that makes a vendor inside
+    /// `withTestContainer` must register this factory, or opt into the default session with
+    /// `Container.ofrepVendorSession.useProduction()`, and must register a maker on
+    /// `Container.RESTServiceURLSessionTransport` first, even one a mocked client never calls:
+    ///
+    /// ```swift
+    /// Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
+    /// ```
     public static let ofrepVendorSession = Factory(scope: .cached) {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData

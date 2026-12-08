@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved e01a33bea274c83803007bd76fc53fd1b5ea1a9dacc1fd16eda60ed385555e9b"
+          "FILE:@@//swift/Package.resolved b2f127f88088039122a7946eaddc065773e88feafe031500c633b4957b45f783"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -667,6 +667,7 @@
                 "@swiftpkg_xctest_dynamic_overlay//:pkg_info.json": "xctest-dynamic-overlay",
                 "@swiftpkg_debugdrawer//:pkg_info.json": "debugdrawer",
                 "@swiftpkg_restservice//:pkg_info.json": "restservice",
+                "@swiftpkg_httperrors//:pkg_info.json": "httperrors",
                 "@swiftpkg_dependencyinjection//:pkg_info.json": "dependencyinjection",
                 "@swiftpkg_swift_http_types//:pkg_info.json": "swift-http-types",
                 "@swiftpkg_swift_clocks//:pkg_info.json": "swift-clocks",
@@ -951,9 +952,30 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_restservice",
-              "commit": "a9706c16937e5bca8a736cca1aa804670cd78091",
+              "commit": "53a588ede7189102d028626fae173940d4e2cfeb",
               "remote": "https://github.com/Tyler-Keith-Thompson/RESTService",
-              "version": "0.0.126",
+              "version": "0.0.140",
+              "env": {},
+              "env_inherit": [],
+              "cached_json_directory": "",
+              "make_files_read_only": false,
+              "replace_scm_with_registry": false,
+              "target_deps": {},
+              "module_aliases": {},
+              "dep_module_aliases": "",
+              "bazel_target_mods": "",
+              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
+              "system_sdk_deps": false,
+              "binary_target_deps": false
+            }
+          },
+          "swiftpkg_httperrors": {
+            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
+            "attributes": {
+              "bazel_package_name": "swiftpkg_httperrors",
+              "commit": "280c920d4f0187d014f749b1823dd969b5e1a66b",
+              "remote": "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
+              "version": "0.0.18",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1122,27 +1144,6 @@
               "commit": "ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d",
               "remote": "https://github.com/groue/GRDB.swift",
               "version": "7.12.1",
-              "env": {},
-              "env_inherit": [],
-              "cached_json_directory": "",
-              "make_files_read_only": false,
-              "replace_scm_with_registry": false,
-              "target_deps": {},
-              "module_aliases": {},
-              "dep_module_aliases": "",
-              "bazel_target_mods": "",
-              "package_repos": "@@rules_swift_package_manager++swift_deps+swift_deps_package_repos//:package_repos.json",
-              "system_sdk_deps": false,
-              "binary_target_deps": false
-            }
-          },
-          "swiftpkg_httperrors": {
-            "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
-            "attributes": {
-              "bazel_package_name": "swiftpkg_httperrors",
-              "commit": "64224983c74ce07d2be39945348d94e08eb207f4",
-              "remote": "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
-              "version": "0.0.13",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
@@ -1738,6 +1739,7 @@
             "swiftpkg_xctest_dynamic_overlay",
             "swiftpkg_debugdrawer",
             "swiftpkg_restservice",
+            "swiftpkg_httperrors",
             "swiftpkg_dependencyinjection",
             "swiftpkg_swift_http_types",
             "swiftpkg_swift_clocks",

@@ -1,4 +1,5 @@
 import Foundation
+import HTTPErrors
 import HTTPTypes
 import RESTService
 

@@ -12,6 +12,7 @@ swift_library(
         "//Sources/FeatureFlags",
         "@swiftpkg_restservice//:RESTService",
         "@swiftpkg_restservice//:RESTServiceURLSession",
+        "@swiftpkg_httperrors//:HTTPErrors",
         "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_dependencyinjection//:DependencyInjection",
         "@swiftpkg_swift_clocks//:Clocks",

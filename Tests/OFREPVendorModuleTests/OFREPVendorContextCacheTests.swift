@@ -19,6 +19,7 @@ import FoundationNetworking
 #endif
 import RESTService
 import RESTServiceURLSession
+import HTTPErrors
 import HTTPTypes
 import Mockable
 import OFREPVendorModule
@@ -92,6 +93,7 @@ struct OFREPVendorContextCacheTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
 
@@ -134,6 +136,7 @@ struct OFREPVendorContextCacheTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             await sut.prepare(for: context)
@@ -181,6 +184,7 @@ struct OFREPVendorContextCacheTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             await sut.prepare(for: context)
@@ -228,6 +232,7 @@ struct OFREPVendorContextCacheTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             await sut.prepare(for: context)
@@ -273,6 +278,7 @@ struct OFREPVendorContextCacheTests {
         try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL)
             await sut.prepare(for: other)
@@ -324,6 +330,7 @@ struct OFREPVendorContextCacheTests {
         let actual = try await withTestContainer {
             Container.RESTService.register { _ in restService }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             _ = try? sut.resolve("limit", in: fetching)
@@ -382,7 +389,7 @@ struct OFREPVendorContextCacheTests {
             Container.RESTService.useProduction()
             Container.RESTServiceLogger.useProduction()
             Container.ofrepVendorSession.useProduction()
-            Container.RESTServiceURLSessionTransport.register { _ in transport }
+            Container.RESTServiceURLSessionTransport.register { { _ in transport } }
             Container.ofrepVendorClock.register { AnyClock(clock) }
             let sut = OFREPVendor(baseURL: baseURL, contextCacheLimits: limits)
             try await sut.refresh().execute()

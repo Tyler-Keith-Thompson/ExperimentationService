@@ -31,6 +31,7 @@ struct ServerSideUseArticleTests {
         await withTestContainer {
             Container.RESTService.register { _ in MockRESTService() }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
 
             func makeFlagClient(flagsServer: URL) -> FlagClient {
@@ -74,6 +75,7 @@ struct ServerSideUseArticleTests {
         try withTestContainer {
             Container.RESTService.register { _ in MockRESTService() }
             Container.ofrepVendorSession.useProduction()
+            Container.RESTServiceURLSessionTransport.register { { _ in MockRESTServiceTransport() } }
             Container.ofrepVendorClock.register { AnyClock(TestClock()) }
 
             let limits = try OFREPVendor.ContextCacheLimits(countLimit: 10_000, maxAge: .seconds(30))

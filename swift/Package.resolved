@@ -1,5 +1,5 @@
 {
-  "originHash" : "0edc1d6d73c0b04bb60d7aa4660cfd1a14fa561b1285485b31c29bec44648321",
+  "originHash" : "c453c99e5c6c0f3a3fea9a7ab5a31f4db07681c78b716bea43b5f7587b35c56b",
   "pins" : [
     {
       "identity" : "afluent",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/HTTPErrors",
       "state" : {
-        "revision" : "64224983c74ce07d2be39945348d94e08eb207f4",
-        "version" : "0.0.13"
+        "revision" : "280c920d4f0187d014f749b1823dd969b5e1a66b",
+        "version" : "0.0.18"
       }
     },
     {
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "a9706c16937e5bca8a736cca1aa804670cd78091",
-        "version" : "0.0.126"
+        "revision" : "53a588ede7189102d028626fae173940d4e2cfeb",
+        "version" : "0.0.140"
       }
     },
     {
