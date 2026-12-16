@@ -42,13 +42,17 @@ jobs:
         with:
           swift-version: swift-6.4.3-release
           swift-build: 6.4.3-RELEASE
-      # Only SwiftPM's git mirrors: restoring all of .build on Windows breaks the symlinks in it
-      # (.build\debug, the checkouts), and the warm build then fails on stale intermediates.
+      # Only SwiftPM's git mirrors: a restore on Windows drops .build's symlinks (checkouts, debug),
+      # and the warm build then fails on stale intermediates until the key changes.
       - uses: actions/cache@v6
         with:
           path: .build/repositories
           key: swiftpm-windows-${{ runner.arch }}-${{ hashFiles('Package.swift', 'swift/Package.resolved') }}
           restore-keys: |
             swiftpm-windows-${{ runner.arch }}-
+      # The native build system: swift-build, SwiftPM's default, runs a test bundle's Touch task
+      # unordered against the task writing the bundle's Info.plist (TouchTool.swift's FIXME), and
+      # on Windows the touch (copy /b) fails when the file is still open. SwiftPM deprecates native
+      # (it warns); once it's gone, swift-build must have fixed the race first (PT-172).
       - name: Test
-        run: swift test
+        run: swift test --build-system native

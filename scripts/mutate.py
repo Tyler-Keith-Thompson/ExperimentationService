@@ -31,7 +31,8 @@ needs a test or a note saying why it is equivalent.
 Pinned tests. scripts/mutants/<Module>.pins.json, committed, names the tests that caught each
 mutant last time. A mutant's target runs those first and stops when they catch it; only when they
 pass, or none are pinned, does it run every test, and the run pins whichever tests then caught it.
-A caught mutant's result is cached like any test's: it runs again only when something its bundles
+The tests come from each failing bundle's JUnit report, or for a simulator bundle, whose runner
+writes none, from its result bundle. A caught mutant's result is cached like any test's: it runs again only when something its bundles
 are built from changes (the tests, the code under test, the schemata, its pins), and then only its
 pinned tests. A survivor's target fails, so it runs every time until it is caught. The remote cache
 .bazelrc names shares the results between machines. `--all` runs every chosen mutant again.
@@ -604,17 +605,18 @@ def save_pins(module, mutants, pins):
 
 def write_targets(module, mutants, labels, pins, limit, simulated):
     """BAZEL_WORK's mutants/<module>/BUILD.bazel: a mutant_test per mutant, running `labels` with its
-    pins on the Mac bundles. `manual`, so a wildcard never runs them; the simulator's resource tag when a label runs
-    there, so they take turns on it as the bundles do."""
+    pins, the simulator bundles among them (`simulator_tests`) taking their runner's filter form.
+    `manual`, so a wildcard never runs them; the simulator's resource tag when a label runs there, so
+    they take turns on it as the bundles do."""
     tags = ["manual"] + ([TABLE["SIMULATOR_TEST_TAG"]] if simulated else [])
-    # The simulator's runner reads a test filter as an XCTest one, which no Swift Testing test
-    # matches, so its bundles always run whole.
-    pinnable = {full_label(label) for label in labels} - {full_label(label) for b in simulated for label in TABLE["simulator_labels"](b)}
+    bundles = {full_label(label) for label in labels}
+    simulator = sorted({full_label(label) for b in simulated for label in TABLE["simulator_labels"](b)} & bundles)
     text = 'load("//tools:mutant_test.bzl", "mutant_test")\n'
     for k, m in enumerate(mutants):
-        mine = {label: ids for label, ids in sorted(pins.get(m.name, {}).items()) if label in pinnable}
+        mine = {label: ids for label, ids in sorted(pins.get(m.name, {}).items()) if label in bundles}
         text += (f'\nmutant_test(\n    name = "{m.name}",\n    size = "large",\n    limit = {limit},\n'
                  f'    mutant = {k},\n    pins = {json.dumps(mine, sort_keys=True)},\n'
+                 f'    simulator_tests = {json.dumps(simulator)},\n'
                  f'    tags = {json.dumps(tags)},\n    tests = {json.dumps(labels)},\n'
                  f'    variable = "{MUTANT_VARIABLE}",\n)\n')
     write_if_changed(os.path.join(BAZEL_WORK, TARGETS, module, "BUILD.bazel"), text)
@@ -634,10 +636,14 @@ def catchers(module, name):
     log, or {} when the log names none (a crash, or a bundle that ran past the limit)."""
     text = mutant_log(module, name)
     found = {}
-    for label, xml in re.findall(r"^mutant_test: xml (\S+)\n(.*?)^mutant_test: end$", text, re.M | re.S):
-        ids = failed_tests(xml)
-        if ids:
-            found[label] = ids
+    for kind, label, report in re.findall(r"^mutant_test: (xml|xcresult) (\S+)\n(.*?)^mutant_test: end$", text,
+                                          re.M | re.S):
+        # A bundle's JUnit report names its failures when it has one; a simulator bundle's runner
+        # writes none, and its result bundle names them instead.
+        if label not in found:
+            ids = failed_tests(report) if kind == "xml" else failed_result_bundle_tests(report)
+            if ids:
+                found[label] = ids
     return found
 
 
@@ -661,6 +667,27 @@ def failed_tests(xml):
                 ids.append("/".join(path + [child.get("name", "")]))
 
     walk(root, [])
+    return sorted(set(ids))
+
+
+def failed_result_bundle_tests(text):
+    """The identifiers (`Suite/test()`) of the failed test cases in a result bundle's tests, as
+    `xcresulttool get test-results tests` prints them in JSON."""
+    try:
+        nodes = json.loads(text).get("testNodes", [])
+    except (ValueError, AttributeError):
+        return []
+    ids = []
+
+    def walk(nodes):
+        for node in nodes:
+            if node.get("nodeType") == "Test Case":
+                if node.get("result") == "Failed" and node.get("nodeIdentifier"):
+                    ids.append(node["nodeIdentifier"])
+            else:
+                walk(node.get("children", []))
+
+    walk(nodes)
     return sorted(set(ids))
 
 

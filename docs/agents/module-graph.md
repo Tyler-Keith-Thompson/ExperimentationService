@@ -35,7 +35,8 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   It keeps its other runners and gains `//Tests/<Target>:<Target><Stem>Simulator` (the stems are
   `Watch`, `TV` and `Vision`), a `watchos_unit_test`, `tvos_unit_test` or `visionos_unit_test`
   (hostless, unless `HOSTED_SIMULATOR_TESTS` lists it) that `tools/<platform>`'s runner runs in the
-  simulator, and
+  simulator through `xcodebuild test-without-building`, one run per simulator at a time (a hostless
+  bundle takes the simulator's `xctest` agent as its host), and
   `<Target><Stem>Device`, which builds and links that bundle for the platform's devices (watchOS's
   `arm64_32` has a 32-bit `Int`; tvOS and visionOS are `arm64`). `just test` runs both on a Mac;
   Linux skips them. Each runner is an instance of `tools/apple_simulator`'s rule, which holds the
@@ -51,9 +52,8 @@ How to add each kind of target or package to `scripts/modules.py`. After any cha
   `UIApplication.shared`, its `connectedScenes` or a window's scene, which a hostless bundle has
   none of, or views ViewInspector hosts with `ViewHosting.host`): its name in
   `HOSTED_SIMULATOR_TESTS` as well, then `just modules`. Its `<Target><Stem>Simulator` takes
-  `tools/<platform>:test_host` as its `test_host`, and the runner runs it through an xctestrun file
-  and `xcodebuild test-without-building`, one hosted run per simulator at a time (the wait is
-  bounded by the test's timeout). A hosted run is slower, so list only what needs it. The device
+  `tools/<platform>:test_host` as its `test_host`, which the runner launches with the bundle
+  injected (the wait for the simulator is bounded by the test's timeout). A hosted run is slower, so list only what needs it. The device
   build links `<Target><Stem>DeviceBundle`, a hostless `manual` copy, as a hosted bundle needs a
   provisioning profile to build for a device. On watchOS, where ViewInspector can't make a window,
   the host is a single-target watch app whose root view shows the views a test hosts: its

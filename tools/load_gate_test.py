@@ -144,6 +144,62 @@ class GateTests(unittest.TestCase):
         self.assertEqual(actual, 0)
 
 
+class MaxWaitTests(unittest.TestCase):
+    # Hook inputs as Claude Code sends them, trimmed: a subagent's alone carries agent_id and
+    # agent_type.
+    MAIN_THREAD = {"session_id": "s", "hook_event_name": "PreToolUse", "tool_name": "Bash",
+                   "tool_input": {"command": "just test"}}
+    SUBAGENT = {**MAIN_THREAD, "agent_id": "a5342817fed530950", "agent_type": "general-purpose"}
+
+    def max_wait(self, payload, **environment):
+        saved = {name: value for name, value in os.environ.items() if name.startswith("LOAD_GATE")}
+        for name in saved:
+            del os.environ[name]
+        os.environ.update(environment)
+        try:
+            return load_gate.max_wait(payload)
+        finally:
+            for name in environment:
+                del os.environ[name]
+            os.environ.update(saved)
+
+    def test_a_main_threads_command_waits_up_to_ten_minutes(self):
+        expected = 600
+
+        actual = self.max_wait(self.MAIN_THREAD)
+
+        self.assertEqual(actual, expected)
+
+    def test_a_subagents_command_waits_under_its_five_minute_cache(self):
+        expected = 240
+
+        actual = self.max_wait(self.SUBAGENT)
+
+        self.assertEqual(actual, expected)
+
+    def test_each_limit_takes_its_own_setting(self):
+        expected = (900, 120)
+
+        actual = (self.max_wait(self.MAIN_THREAD, LOAD_GATE_MAX_WAIT="900", LOAD_GATE_SUBAGENT_MAX_WAIT="120"),
+                  self.max_wait(self.SUBAGENT, LOAD_GATE_MAX_WAIT="900", LOAD_GATE_SUBAGENT_MAX_WAIT="120"))
+
+        self.assertEqual(actual, expected)
+
+    def test_a_subagent_never_waits_longer_than_the_overall_limit(self):
+        expected = 60
+
+        actual = self.max_wait(self.SUBAGENT, LOAD_GATE_MAX_WAIT="60")
+
+        self.assertEqual(actual, expected)
+
+    def test_input_without_agent_fields_is_a_main_threads(self):
+        expected = 600
+
+        actual = self.max_wait({"tool_input": {"command": "just test"}, "agent_id": ""})
+
+        self.assertEqual(actual, expected)
+
+
 class HookTests(unittest.TestCase):
     def setUp(self):
         self.state = tempfile.mkdtemp(dir=os.environ.get("TEST_TMPDIR"))
@@ -177,6 +233,15 @@ class HookTests(unittest.TestCase):
         output = json.loads(actual.stdout)["hookSpecificOutput"]
         self.assertEqual(output["hookEventName"], "PreToolUse")
         self.assertIn("held this command", output["additionalContext"])
+
+    def test_a_subagents_command_is_let_through_at_its_own_limit(self):
+        hook = json.dumps({"tool_name": "Bash", "tool_input": {"command": "just test"},
+                           "agent_id": "a5342817fed530950", "agent_type": "general-purpose"})
+
+        actual = self.run_gate(hook, LOAD_GATE_MAX_LOAD="-1", LOAD_GATE_SUBAGENT_MAX_WAIT="1")
+
+        self.assertEqual(actual.returncode, 0)
+        self.assertIn("held this command", json.loads(actual.stdout)["hookSpecificOutput"]["additionalContext"])
 
     def test_a_light_command_is_never_held(self):
         hook = json.dumps({"tool_name": "Bash", "tool_input": {"command": "git status"}})

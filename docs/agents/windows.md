@@ -3,13 +3,16 @@
 SwiftPM builds and tests the package on Windows in CI: `.github/workflows/Windows.yml`, a job CI
 runs on every branch but main and Release runs before it releases. It installs swift.org's Windows
 toolchain of `SWIFT_TOOLCHAIN` (`scripts/modules.py`), a point release of `SWIFT` (swift.org
-publishes no Windows build of `SWIFT` itself), and runs `swift test`. The installer sometimes
-fails because another install holds the runner (exit 1618), so the job tries it once more after
-a minute. When it fails twice, the runner is at fault: rerun the job with
-`gh run rerun <run id> --failed`. Bazel never builds for
-Windows: rules_swift's Windows support doesn't cover what the Bazel graph uses (the DocC rules,
-the mocks' build settings, the test runners), so the published package's SwiftPM build is the
-only check Windows gets.
+publishes no Windows build of `SWIFT` itself), and runs `swift test --build-system native`. The
+native build system stands in for swift-build, SwiftPM's default, whose build of a test bundle
+sometimes fails on Windows with "Touch ...bundle failed": it touches the bundle while its
+Info.plist is still being written. SwiftPM warns that native is deprecated; when it is removed,
+check that swift-build orders the touch first. Build the same way when reproducing a Windows
+failure locally. The installer sometimes fails because another install holds the runner (exit
+1618), so the job tries it once more after a minute. When it fails twice, the runner is at fault:
+rerun the job with `gh run rerun <run id> --failed`. Bazel never builds for Windows: rules_swift's
+Windows support doesn't cover what the Bazel graph uses (the DocC rules, the mocks' build settings,
+the test runners), so the published package's SwiftPM build is the only check Windows gets.
 
 ## From a Mac or Linux
 

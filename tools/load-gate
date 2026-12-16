@@ -9,12 +9,17 @@ isn't a listed light one) waits here until the one-minute load average per core 
 LOAD_GATE_MAX_LOAD, and until LOAD_GATE_SPACING seconds have passed since the last command this
 gate let through, on any checkout, so two agents never start at the same moment before the load
 average has seen either. After LOAD_GATE_MAX_WAIT seconds it lets the command through anyway: a
-slow build beats a stalled agent. Other commands pass at once.
+slow build beats a stalled agent. A subagent's command (the hook's input names an `agent_id`) waits
+at most LOAD_GATE_SUBAGENT_MAX_WAIT seconds instead: a subagent's prompt cache lasts 5 minutes, and
+one held longer writes its whole context again on its next request, while a main thread's cache
+lasts an hour. Other commands pass at once.
 
     LOAD_GATE=off            let everything through
     LOAD_GATE_MAX_LOAD=1.0   load average per core above which heavy commands wait
     LOAD_GATE_SPACING=20     seconds between two heavy commands starting
     LOAD_GATE_MAX_WAIT=600   seconds a command waits at most (the hook's timeout is longer)
+    LOAD_GATE_SUBAGENT_MAX_WAIT=240
+                             seconds a subagent's command waits at most, under its 5-minute cache
     LOAD_GATE_STATE=DIR      where the time of the last admission is kept (~/.cache/load-gate)
 
 It reads the hook's JSON on standard input and always exits 0, so it never blocks a command for
@@ -66,6 +71,15 @@ def setting(name, default):
         return float(default)
 
 
+def max_wait(payload):
+    """The seconds the command in hook input `payload` may wait: a subagent's (its input carries an
+    `agent_id`, a main thread's none) stays under its 5-minute prompt cache."""
+    longest = setting("LOAD_GATE_MAX_WAIT", 600)
+    if payload.get("agent_id"):
+        return min(longest, setting("LOAD_GATE_SUBAGENT_MAX_WAIT", 240))
+    return longest
+
+
 def load_per_core():
     return os.getloadavg()[0] / (os.cpu_count() or 1)
 
@@ -113,7 +127,8 @@ def main():
     if os.environ.get("LOAD_GATE", "").lower() in ("off", "0", "false"):
         return
     try:
-        command = json.load(sys.stdin).get("tool_input", {}).get("command", "")
+        payload = json.load(sys.stdin)
+        command = payload.get("tool_input", {}).get("command", "")
     except (ValueError, AttributeError):
         return
     if not isinstance(command, str) or not is_heavy(command):
@@ -122,7 +137,7 @@ def main():
         state=os.environ.get("LOAD_GATE_STATE") or os.path.expanduser("~/.cache/load-gate"),
         max_load=setting("LOAD_GATE_MAX_LOAD", 1.0),
         spacing=setting("LOAD_GATE_SPACING", 20),
-        max_wait=setting("LOAD_GATE_MAX_WAIT", 600),
+        max_wait=max_wait(payload),
     )
     try:
         waited = gate.wait()

@@ -4,10 +4,10 @@ rules_apple's own watchOS, tvOS and visionOS runners only fail (its xctestrunner
 and its iOS runner hands a `--test_filter` to XCTest alone, so the generated simulator tests
 (SIMULATOR_TESTS, IOS_MODULES' tests, WATCH_SIMULATOR_TESTS, TVOS_SIMULATOR_TESTS and
 VISIONOS_SIMULATOR_TESTS in scripts/modules.py) take this one. In a simulator of `device_type`,
-made the first time and kept for later runs (test_runner.template.sh), it runs a hosted bundle
-inside its host app through an xctestrun file and `xcodebuild test-without-building`, and a
-hostless one with the simulator's `xctest` agent through `simctl spawn`. Either way Swift Testing's
-tests run, and filter, as well as XCTest's.
+made the first time and kept for later runs (test_runner.template.sh), it runs the bundle through
+an xctestrun file and `xcodebuild test-without-building`: a hosted one inside its host app, a
+hostless one with the simulator's `xctest` agent as its host. Either way Swift Testing's tests run,
+and filter, as well as XCTest's, and the run leaves a result bundle among the test's outputs.
 """
 
 load("@build_bazel_apple_support//xcode:providers.bzl", "XcodeVersionInfo", "XcodeVersionPropertiesInfo")
