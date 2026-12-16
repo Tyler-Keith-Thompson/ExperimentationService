@@ -22,6 +22,7 @@ swift_library(
         "//Sources/FeatureFlagsDebugDrawer",
         "//Sources/FeatureFlags",
         "//Tests/ExperimentationServiceTestSupport",
+        "@swiftpkg_afluent//:Afluent",
         "@swiftpkg_mockable//:Mockable",
         "@swiftpkg_swift_property_based//:PropertyBased",
         "@swiftpkg_linkersets//:LinkerSets",

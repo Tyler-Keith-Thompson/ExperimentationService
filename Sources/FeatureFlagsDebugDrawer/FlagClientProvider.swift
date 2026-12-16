@@ -1,5 +1,7 @@
 // DebugDrawer is on Apple platforms alone; on Linux this module builds empty, so the package still does.
 #if canImport(SwiftUI)
+import Afluent
+import AsyncAlgorithms
 import DebugDrawerFeatureFlagsPlugin
 import FeatureFlags
 import LinkerSetsRuntime
@@ -30,7 +32,12 @@ import os
 /// `FlagClient.setOverride(_:for:)`, so one the flag's type can't hold, such as a
 /// fraction for a whole-number flag or a variant the experiment doesn't have, is dropped and the
 /// flag keeps the value it had.
-public struct FlagClientProvider: FeatureFlagProvider {
+///
+/// An open drawer's rows update on their own: ``changes`` tells the drawer each time a vendor, an
+/// override, a lock or a circuit breaker changes what a row shows.
+public struct FlagClientProvider: FeatureFlagProvider, Sendable {
+    private static let logger = Logger(subsystem: "FeatureFlagsDebugDrawer", category: "FlagClientProvider")
+
     /// The error thrown when two entries share a key.
     public struct DuplicateKey: Error, Hashable, Sendable {
         /// The error.
@@ -125,8 +132,94 @@ public struct FlagClientProvider: FeatureFlagProvider {
         entry(forKey: key)?.removeOverride(client)
     }
 
+    /// Yields each time what the drawer shows for an entry changes on its own: its live value, the
+    /// value the app reads, or why it has that value, such as when a vendor loads or the app sets
+    /// an override, locks a flag or trips a breaker.
+    ///
+    /// Each read returns a new stream, which listens to the client's vendors, overrides, locks and
+    /// breakers from that read on. A change that leaves every row as it was yields nothing, and
+    /// yields that come faster than the drawer reads them are kept as one. The stream finishes
+    /// when every source's changes end or one of them throws; with the in-memory stores that
+    /// never happens, so it runs until its iteration is cancelled, which stops the listening.
+    ///
+    /// - Complexity: Three evaluations per entry for each burst of changes the drawer hasn't yet
+    ///   been told of, however many keys it holds.
+    public var changes: AsyncStream<Void> {
+        // Listen to every source before reading the rows, so a change made in between is heard.
+        // Every source is listened to, not only the keys the entries hold, since a guarding
+        // breaker's vendor key and another subject's locks are worked out by the client; the
+        // rows are compared instead, so a change that shows nothing new yields nothing.
+        let sources = client.vendors.map { AsyncIteratorSequence($0.changes.makeAsyncIterator()).changeSignals } + [
+            AsyncIteratorSequence(client.overrides.changes.makeAsyncIterator()).changeSignals,
+            AsyncIteratorSequence(client.locks.changes.makeAsyncIterator()).changeSignals,
+            AsyncIteratorSequence(client.breakers.changes.makeAsyncIterator()).changeSignals
+        ]
+        let shownAtRead = rows
+        // Signals are coalesced before any row is computed: a vendor's fetch or a clear-all reports
+        // one key per flag, and the rows are worked out once for the burst rather than once per
+        // key. A signal that comes while the rows are being worked out waits in the one slot, so
+        // the last state is still compared. The sources are interleaved as FlagClient's streams
+        // interleave theirs (FlagClient.swift says why): Afluent's flatMap reads each in a child
+        // task and cancels them all when the merging task is cancelled.
+        let merged = sources.async.flatMap(maxSubscriptions: .unlimited) { $0 }
+        let (signals, signal) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let merging = Task {
+            do {
+                for try await _ in merged {
+                    signal.yield()
+                }
+            } catch is CancellationError {
+                // Cancelling the stream's iteration ends the listening; nothing went wrong.
+            } catch {
+                // The drawer then reads the provider only when it asks, as it does for a provider
+                // that reports no changes, so the log says why the rows stopped updating.
+                Self.logger.error("A source of the client's changes threw, so the drawer's rows stop updating on their own")
+            }
+            signal.finish()
+        }
+        // The drawer only needs to know that something changed, so one waiting yield is enough.
+        let (stream, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+        let listening = Task {
+            var shown = shownAtRead
+            for await _ in signals {
+                let now = rows
+                if now != shown {
+                    shown = now
+                    continuation.yield()
+                }
+            }
+            continuation.finish()
+        }
+        continuation.onTermination = { _ in
+            merging.cancel()
+            listening.cancel()
+        }
+        return stream
+    }
+
+    /// What the drawer shows for each entry: the flag as ``flags()`` lists it, and the value the
+    /// app reads.
+    private var rows: [Row] {
+        zip(entries, flags()).map { entry, flag in Row(flag: flag, currentValue: entry.evaluate(client, context).value) }
+    }
+
     private func entry(forKey key: String) -> Entry? {
         entries.first { $0.key == key }
+    }
+}
+
+extension FlagClientProvider {
+    /// A row as the drawer shows it, for telling when one changes.
+    fileprivate struct Row: Equatable, Sendable {
+        let flag: DebugDrawerFeatureFlagsPlugin.FeatureFlag
+        let currentValue: FeatureFlagValue
+    }
+}
+
+extension AsyncIteratorSequence where Base: Sendable, Element: Sendable {
+    /// One element for each of the source's, saying only that it changed.
+    fileprivate var changeSignals: AnyAsyncSequence<Void> {
+        map { _ in }.eraseToAnyAsyncSequence()
     }
 }
 

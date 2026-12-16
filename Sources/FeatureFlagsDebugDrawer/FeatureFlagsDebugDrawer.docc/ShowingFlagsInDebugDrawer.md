@@ -83,6 +83,10 @@ then by key. The breakers plugin lists breakers by name. Two entries with the sa
 ``FlagClientProvider/DuplicateKey``, and two breakers with the same name throw
 ``CircuitBreakersPlugin/DuplicateName``.
 
+While the drawer is open, the Feature Flags rows update on their own. The provider's
+``FlagClientProvider/changes`` tells the drawer each time a row would show something new, such as
+when a vendor finishes loading, or the app sets an override, locks a flag or trips a breaker.
+
 A registration reaches the app only if the linker links the object file it's in. SwiftPM and
 Bazel's `swift_library` link every object file of a module, so registrations show up without any
 setup. A linker that pulls an archive's members in only on demand drops a file nothing references

@@ -58,7 +58,7 @@ PACKAGES = [
     ("xctest-dynamic-overlay", "https://github.com/pointfreeco/xctest-dynamic-overlay", "1.9.0"),
     # The in-app debug drawer FeatureFlagsDebugDrawer plugs FlagClient into (its Feature Flags
     # plugin). Apple platforms only: it is SwiftUI, UIKit and AppKit throughout.
-    ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.5"),
+    ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.6"),
     # The owner's REST client remote vendors send their requests through: units of work, typed
     # header fields and status errors, and a mockable client; its RESTServiceURLSession product
     # sends over a URLSession. Exact, not "minor:": its 0.0.x patch releases change its API (0.0.61
@@ -264,7 +264,7 @@ MODULES = [
     # Integrations
     ("FeatureFlagsTraffluent", "Integrations", "TrackerExposureReporter and FlagExposed: a FlagClient's exposures tracked through a Traffluent tracker as typed events, each run of equal exposures sent once. Not in the umbrella.", ["FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros"]),
     # Debug tools
-    ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers, listing the ones an app registers through LinkerSets or a list it gives. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "linkersets/LinkerSetsRuntime"]),
+    ("FeatureFlagsDebugDrawer", "Debug tools", "FlagClientProvider and CircuitBreakersPlugin: DebugDrawer plugins that show each flag's and experiment's value and why it has it, override them, and trip or reset circuit breakers, listing the ones an app registers through LinkerSets or a list it gives. Apple platforms only; Linux builds it empty.", ["FeatureFlags", "afluent/Afluent", "swift-async-algorithms/AsyncAlgorithms", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "linkersets/LinkerSetsRuntime"]),
 ]
 
 # Modules only iOS builds: SwiftUI views and what they draw with. Bazel builds them for the
@@ -399,7 +399,7 @@ TEST_TARGETS = [
     ("OFREPVendorModuleTests", ["OFREPVendorModule", "FeatureFlags", TEST_SUPPORT, "restservice/RESTService", "restservice/RESTServiceURLSession", "httperrors/HTTPErrors", "afluent/Afluent", "afluent/AfluentTesting", "dependencyinjection/DependencyInjection", "mockable/Mockable", "swift-clocks/Clocks", "swift-http-types/HTTPTypes", "swift-property-based/PropertyBased"]),
     ("FeatureFlagsTestingTests", ["FeatureFlagsTesting", "FeatureFlags", "afluent/Afluent"]),
     ("FeatureFlagsTraffluentTests", ["FeatureFlagsTraffluent", "FeatureFlags", "traffluent/Events", "traffluent/Trackers", "traffluent/EventMacros", "traffluent/Sessions", "traffluent/Persistence", "traffluent/TrackerTesting", "swift-property-based/PropertyBased"]),
-    ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "linkersets/LinkerSets"]),
+    ("FeatureFlagsDebugDrawerTests", ["FeatureFlagsDebugDrawer", "FeatureFlags", TEST_SUPPORT, "afluent/Afluent", "mockable/Mockable", "swift-property-based/PropertyBased", "debugdrawer/DebugDrawer", "debugdrawer/DebugDrawerFeatureFlagsPlugin", "viewinspector/ViewInspector", "swift-snapshot-testing/SnapshotTesting", "xctest-dynamic-overlay/IssueReportingTestSupport", "linkersets/LinkerSets"]),
     # The OFREP samples make a vendor inside withTestContainer, over a mocked client and a TestClock.
     (f"{PROJECT}Tests", [PROJECT, "FeatureFlagsTesting", "dependencyinjection/DependencyInjection", "restservice/RESTService", "restservice/RESTServiceURLSession", "mockable/Mockable", "swift-clocks/Clocks"]),
 ]

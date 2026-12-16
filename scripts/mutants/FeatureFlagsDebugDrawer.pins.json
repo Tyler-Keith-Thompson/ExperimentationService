@@ -112,6 +112,82 @@
       "RegisteredFlagsTests/entriesInDisplayOrder()"
     ]
   },
+  "changesignorevendors": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/cancellingStopsListening()",
+      "FlagClientProviderChangesTests/vendorLoads()"
+    ]
+  },
+  "changesignoreoverrides": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/cancellingStopsListening()",
+      "FlagClientProviderChangesTests/newStreamPerRead()",
+      "FlagClientProviderChangesTests/overrideReplaced()",
+      "FlagClientProviderChangesTests/overrideSetAndCleared()"
+    ]
+  },
+  "changesignorelocks": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/flagLocked()"
+    ]
+  },
+  "changesignorebreakers": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/breakerTripped()"
+    ]
+  },
+  "changesrepeat": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/unchangedRowsYieldNothing()"
+    ]
+  },
+  "changesseedempty": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/unchangedRowsYieldNothing()"
+    ]
+  },
+  "changessignalnever": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/breakerTripped()",
+      "FlagClientProviderChangesTests/cancellingStopsListening()",
+      "FlagClientProviderChangesTests/flagLocked()",
+      "FlagClientProviderChangesTests/newStreamPerRead()",
+      "FlagClientProviderChangesTests/overrideReplaced()",
+      "FlagClientProviderChangesTests/overrideSetAndCleared()",
+      "FlagClientProviderChangesTests/vendorLoads()"
+    ]
+  },
+  "changesnoyield": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/breakerTripped()",
+      "FlagClientProviderChangesTests/cancellingStopsListening()",
+      "FlagClientProviderChangesTests/flagLocked()",
+      "FlagClientProviderChangesTests/newStreamPerRead()",
+      "FlagClientProviderChangesTests/overrideReplaced()",
+      "FlagClientProviderChangesTests/overrideSetAndCleared()",
+      "FlagClientProviderChangesTests/vendorLoads()"
+    ]
+  },
+  "changesneverfinish": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/unchangedRowsYieldNothing()"
+    ]
+  },
+  "changesnevermergefinish": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/unchangedRowsYieldNothing()"
+    ]
+  },
+  "changesneverstopmerging": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/cancellingStopsListening()"
+    ]
+  },
+  "rowsignorecurrentvalue": {
+    "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
+      "FlagClientProviderChangesTests/overrideReplaced()"
+    ]
+  },
   "keychanged": {
     "//Tests/FeatureFlagsDebugDrawerTests:FeatureFlagsDebugDrawerTests": [
       "FeatureFlagsPluginAdapterTests/clearOverride()",

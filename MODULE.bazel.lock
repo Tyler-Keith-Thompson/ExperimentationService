@@ -649,7 +649,7 @@
           "REPO_MAPPING:rules_swift_package_manager+,bazel_skylib bazel_skylib+",
           "REPO_MAPPING:rules_swift_package_manager+,bazel_tools bazel_tools",
           "REPO_MAPPING:rules_swift_package_manager+,cgrindel_bazel_starlib cgrindel_bazel_starlib+",
-          "FILE:@@//swift/Package.resolved b2f127f88088039122a7946eaddc065773e88feafe031500c633b4957b45f783"
+          "FILE:@@//swift/Package.resolved 969e51830b30f2ebccf0cdd7d8c700d933003d71b291d0efe455d43b44e35693"
         ],
         "generatedRepoSpecs": {
           "swift_deps_info": {
@@ -931,9 +931,9 @@
             "repoRuleId": "@@rules_swift_package_manager+//swiftpkg/internal:swift_package.bzl%swift_package",
             "attributes": {
               "bazel_package_name": "swiftpkg_debugdrawer",
-              "commit": "af27151a06e6dd2033f171186d4c9288c277b616",
+              "commit": "56f75348a460e09367e411905b9424648eea4350",
               "remote": "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
-              "version": "0.1.5",
+              "version": "0.1.6",
               "env": {},
               "env_inherit": [],
               "cached_json_directory": "",
