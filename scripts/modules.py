@@ -285,12 +285,10 @@ VISIONOS_MINIMUM = "2.0"
 # builds no module can take; a module on an Apple-only package gets none (docs_platforms).
 # visionOS's deployment target reaches its build through --minimum_os_version, as rules_apple sets
 # it, since Bazel has no --visionos_minimum_os.
-# tvOS is left out while DebugDrawer's feature-flags plugin can't build for tvOS at its declared
-# minimum (DD-302), which FeatureFlagsDebugDrawer's tvOS symbol graph needs; no module here has
-# tvOS-only API, so its pages would add nothing yet. Put it back once DD-302 ships.
 DOCS_PLATFORMS = [
     ("ios", "IOS", IOS_MINIMUM),
     ("watchos", "WatchOS", WATCHOS_MINIMUM),
+    ("tvos", "TVOS", TVOS_MINIMUM),
     ("visionos", "VisionOS", VISIONOS_MINIMUM),
 ]
 
