@@ -61,14 +61,16 @@ PACKAGES = [
     ("debugdrawer", "https://github.com/Tyler-Keith-Thompson/DebugDrawer", "minor:0.1.6"),
     # The owner's REST client remote vendors send their requests through: units of work, typed
     # header fields and status errors, and a mockable client; its RESTServiceURLSession product
-    # sends over a URLSession. Exact, not "minor:": its 0.0.x patch releases change its API (0.0.61
-    # moved the URLSession transport into that product), and SwiftPM, with no committed
-    # Package.resolved, would take them while Bazel stays put.
-    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "exact:0.0.140"),
+    # sends over a URLSession. "minor:", so an app can take a newer RESTService without waiting for a
+    # release here. The cost: a 0.0.x release can change its API (0.0.61 moved the URLSession
+    # transport into that product), and SwiftPM, with no committed Package.resolved, takes the newest
+    # while Bazel stays on swift/Package.resolved's. When one breaks OFREPVendorModule, fix the module
+    # and raise this minimum to that release.
+    ("restservice", "https://github.com/Tyler-Keith-Thompson/RESTService", "minor:0.0.140"),
     # The 4xx and 5xx errors RESTService throws (HTTPClientError, HTTPServerError), which
     # OFREPVendorModule reads and its tests throw. RESTService re-exports this package, but a module
     # depends on what it names, as it does on HTTPTypes. "minor:" within RESTService's own
-    # requirement (.upToNextMinor(from: "0.0.17") at 0.0.140), so both resolve one version.
+    # requirement (.upToNextMinor(from: "0.0.17") at 0.0.141), so both resolve one version.
     ("httperrors", "https://github.com/Tyler-Keith-Thompson/HTTPErrors", "minor:0.0.18"),
     # Factories on `Container`: the REST client and the OFREP vendor's session and clock. At least
     # 1.0.34, the first that builds on Windows.

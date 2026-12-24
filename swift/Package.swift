@@ -18,7 +18,7 @@ let package = Package(
         .package(url: "https://github.com/pointfreeco/swift-custom-dump", exact: "1.7.0"),
         .package(url: "https://github.com/pointfreeco/xctest-dynamic-overlay", from: "1.9.0"),
         .package(url: "https://github.com/Tyler-Keith-Thompson/DebugDrawer", .upToNextMinor(from: "0.1.6")),
-        .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", exact: "0.0.140"),
+        .package(url: "https://github.com/Tyler-Keith-Thompson/RESTService", .upToNextMinor(from: "0.0.140")),
         .package(url: "https://github.com/Tyler-Keith-Thompson/HTTPErrors", .upToNextMinor(from: "0.0.18")),
         .package(url: "https://github.com/Tyler-Keith-Thompson/DependencyInjection", from: "1.0.35"),
         .package(url: "https://github.com/apple/swift-http-types", from: "1.8.0"),

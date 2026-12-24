@@ -1,5 +1,5 @@
 {
-  "originHash" : "b200efc9b6d18badafcc39e8be3b00c88715c2e115985b65a9185a1d4b1556f2",
+  "originHash" : "8ffb799b07fecb31c98e7474d26e98444a03ff73a1a854351d9cf244a08e31c0",
   "pins" : [
     {
       "identity" : "afluent",
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "53a588ede7189102d028626fae173940d4e2cfeb",
-        "version" : "0.0.140"
+        "revision" : "d293d1b312bf721533dee72d5b78ab186c11d4dd",
+        "version" : "0.0.141"
       }
     },
     {

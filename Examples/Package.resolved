@@ -24,8 +24,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/DebugDrawer",
       "state" : {
-        "revision" : "af27151a06e6dd2033f171186d4c9288c277b616",
-        "version" : "0.1.5"
+        "revision" : "56f75348a460e09367e411905b9424648eea4350",
+        "version" : "0.1.6"
       }
     },
     {
@@ -114,8 +114,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Tyler-Keith-Thompson/RESTService",
       "state" : {
-        "revision" : "53a588ede7189102d028626fae173940d4e2cfeb",
-        "version" : "0.0.140"
+        "revision" : "d293d1b312bf721533dee72d5b78ab186c11d4dd",
+        "version" : "0.0.141"
       }
     },
     {
